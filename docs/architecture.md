@@ -21,6 +21,10 @@ NooraGalary/
 ├── backend/
 │   └── .gitkeep
 ├── docs/
+│   ├── architecture.md
+│   ├── decisions.md
+│   ├── development-roadmap.md
+│   ├── progress.md
 │   ├── architecture/
 │   │   └── .gitkeep
 │   ├── decisions/
@@ -74,7 +78,7 @@ NooraGalary/
 | `frontend/src/types/` | Typeها و قراردادهای داده TypeScript | فقط Placeholder |
 | `frontend/src/utils/` | توابع کمکی مستقل از UI و Scene | فقط Placeholder |
 | `backend/` | محل توسعه آتی Backend | فقط Placeholder |
-| `docs/` | مستندات معماری، تصمیمات، نقشه راه و پیشرفت | مستندات اولیه در حال تکمیل |
+| `docs/` | مستندات معماری، تصمیمات، نقشه راه و پیشرفت | چهار مستند پایه در شاخه main ثبت شده‌اند |
 
 این مسئولیت‌ها نقش موردنظر پوشه‌ها را مشخص می‌کنند؛ به معنی وجود کد متناظر نیستند.
 

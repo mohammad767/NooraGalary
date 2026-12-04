@@ -1,19 +1,170 @@
 # NooraGalary
 
-A web-based, interactive 3D virtual art gallery.
+An immersive 3D virtual art gallery where visitors can explore artworks through a first-person navigation experience.
 
-## Repository structure
+## Project Overview
 
-- `frontend/` — React, TypeScript, Vite and 3D gallery application.
-- `backend/` — Django REST Framework backend (planned).
-- `docs/architecture/` — architecture documentation.
-- `docs/development/` — development guides and progress.
-- `docs/decisions/` — technical decision records.
+NooraGalary is a web-based virtual art gallery designed to provide an immersive environment for exploring and interacting with artworks.
 
-## Project status
+Visitors will be able to navigate through gallery spaces using first-person controls, inspect artworks, and access information about each piece.
 
-Initial repository structure only. Application dependencies and source code will be added incrementally during development.
+The project is being developed incrementally, following a defined roadmap and acceptance criteria for each development phase.
 
-## Development environment
+## Project Status
 
-The initial development target is Linux. See the project documentation for setup instructions as they are added.
+**Current Phase:** Phase 0 — Discovery & Setup
+
+The initial frontend foundation has been created using React, TypeScript, and Vite.
+
+The 3D environment, first-person controller, artwork interaction system, and backend have not yet been implemented.
+
+## Technology Stack
+
+### Frontend — Currently Set Up
+
+- React
+- TypeScript
+- Vite
+- ESLint
+- Prettier
+
+### Frontend — Planned
+
+- Three.js
+- React Three Fiber
+- Drei
+- React Three Rapier
+- Tailwind CSS
+
+### Backend — Planned
+
+- Python
+- Django
+- Django REST Framework
+- PostgreSQL
+
+### 3D Assets
+
+- Blender
+- glTF / GLB
+
+## Core Features
+
+The initial product scope includes:
+
+- First-person navigation through a virtual gallery.
+- WASD keyboard movement.
+- Mouse-based camera control using Pointer Lock.
+- Collision detection to prevent passing through gallery walls.
+- Interactive artwork selection.
+- Artwork information panels.
+- Loading and error states.
+- Support for multiple gallery rooms in future phases.
+
+## Project Structure
+
+```text
+NooraGalary/
+├── backend/
+│   └── .gitkeep
+│
+├── docs/
+│   ├── architecture.md
+│   ├── decisions.md
+│   ├── development-roadmap.md
+│   └── progress.md
+│
+└── frontend/
+    ├── public/
+    │   └── assets/
+    │       ├── artworks/
+    │       ├── models/
+    │       └── textures/
+    │
+    └── src/
+        ├── app/
+        ├── components/
+        │   └── ui/
+        ├── controllers/
+        ├── features/
+        ├── hooks/
+        ├── scenes/
+        ├── services/
+        ├── styles/
+        ├── types/
+        ├── utils/
+        ├── index.css
+        └── main.tsx
+```
+
+## Getting Started
+
+### Requirements
+
+- Node.js
+- npm
+- Git
+
+### Clone the Repository
+
+```bash
+git clone git@github.com:mohammad767/NooraGalary.git
+cd NooraGalary
+```
+
+### Install Frontend Dependencies
+
+```bash
+cd frontend
+npm install
+```
+
+### Start Development Server
+
+```bash
+npm run dev
+```
+
+The development server will provide a local URL, usually:
+
+```text
+http://localhost:5173
+```
+
+## Available Commands
+
+Run these commands from the `frontend/` directory.
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run build` | Type-check and create production build |
+| `npm run preview` | Preview the production build |
+| `npm run lint` | Run ESLint |
+| `npm run format` | Format project files with Prettier |
+| `npm run format:check` | Check code formatting |
+
+## Documentation
+
+Project documentation is maintained in the `docs/` directory.
+
+| File | Description |
+|---|---|
+| `architecture.md` | Technical architecture and system design |
+| `decisions.md` | Technical and architectural decisions |
+| `development-roadmap.md` | Development phases and acceptance criteria |
+| `progress.md` | Current implementation status and progress |
+
+## Development Principles
+
+- First-person navigation is the primary interaction model.
+- Development follows the defined project roadmap.
+- Each phase must satisfy its acceptance criteria before the next phase begins.
+- Planned features must not be reported as implemented.
+- Dependencies should only be introduced when required.
+- Code should remain modular, maintainable, and documented.
+- Build, lint, and formatting checks should be executed before completing significant changes.
+
+## License
+
+License information will be added later.

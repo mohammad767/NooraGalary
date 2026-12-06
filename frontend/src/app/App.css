@@ -1,48 +1,81 @@
 .app {
+  position: relative;
+  width: 100%;
   min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 2rem;
-  background: #111111;
+  overflow: hidden;
+  background: #151515;
   color: #f5f0e8;
 }
 
-.app__content {
-  width: min(100%, 720px);
-  text-align: center;
+.gallery-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.gallery-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.app__header {
+  position: absolute;
+  top: 2.5rem;
+  left: 3rem;
+  z-index: 1;
+  pointer-events: none;
 }
 
 .app__eyebrow {
-  margin-bottom: 1.5rem;
+  margin: 0 0 0.75rem;
   color: #b6a58a;
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.25em;
 }
 
-.app__content h1 {
+.app__header h1 {
   margin: 0;
   font-family: Georgia, serif;
-  font-size: clamp(3rem, 9vw, 6rem);
+  font-size: clamp(2rem, 5vw, 3.5rem);
   font-weight: 400;
   letter-spacing: -0.04em;
 }
 
 .app__description {
-  max-width: 480px;
-  margin: 1.5rem auto;
+  max-width: 360px;
+  margin-top: 0.75rem;
   color: #aaa39a;
-  font-size: 1rem;
-  line-height: 1.8;
+  font-size: 0.85rem;
+  line-height: 1.7;
 }
 
 .app__status {
-  display: inline-block;
-  margin-top: 1rem;
-  padding: 0.5rem 1rem;
+  position: absolute;
+  right: 2rem;
+  bottom: 2rem;
+  z-index: 1;
+  padding: 0.6rem 1rem;
   border: 1px solid #554b3d;
   border-radius: 999px;
+  background: rgb(21 21 21 / 75%);
   color: #c9b99f;
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   letter-spacing: 0.08em;
+  backdrop-filter: blur(8px);
+}
+
+@media (max-width: 600px) {
+  .app__header {
+    top: 1.5rem;
+    left: 1.5rem;
+    right: 1.5rem;
+  }
+
+  .app__status {
+    right: 1.5rem;
+    bottom: 1.5rem;
+  }
 }

@@ -1,71 +1,159 @@
 # وضعیت پیشرفت پروژه NooraGalary
 
-> آخرین به‌روزرسانی: 2026-12-04  
-> فاز جاری: Phase 0 — Discovery & Setup  
-> وضعیت کلی: Phase 0 در حال تکمیل؛ هنوز بسته نشده است.
+> آخرین به‌روزرسانی: 2026-12-06  
+> فاز تکمیل‌شده: Phase 0 و Phase 1  
+> فاز بعدی پیشنهادی: Phase 2 — First Gallery Room  
+> وضعیت کلی: Phase 1 تکمیل شده؛ شروع Phase 2 منوط به تأیید صریح کاربر است.
 
 ## 1. خلاصه وضعیت
 
-| مورد | وضعیت | مبنای گزارش |
+| مورد | وضعیت | شواهد |
 |---|---|---|
-| بررسی محیط توسعه | انجام‌شده طبق گزارش کاربر | گزارش محیط محلی؛ جزئیات نسخه‌ها هنوز در این سند ثبت نشده |
-| ایجاد پروژه React + Vite + TypeScript | انجام‌شده طبق گزارش کاربر | گزارش کاربر؛ فایل‌های پروژه در Snapshot فعلی GitHub موجود نیستند |
-| تنظیم ESLint | انجام‌شده طبق گزارش کاربر | گزارش کاربر؛ پیکربندی در Snapshot فعلی GitHub قابل مشاهده نیست |
-| تنظیم Prettier | انجام‌شده طبق گزارش کاربر | گزارش کاربر؛ پیکربندی در Snapshot فعلی GitHub قابل مشاهده نیست |
-| اجرای `npm run format:check` | موفق طبق گزارش کاربر | خروجی ترمینال در این بررسی در دسترس نیست |
-| اجرای `npm run lint` | موفق طبق گزارش کاربر | خروجی ترمینال در این بررسی در دسترس نیست |
-| اجرای `npm run build` | موفق طبق گزارش کاربر | خروجی ترمینال در این بررسی در دسترس نیست |
-| نمایش صفحه اولیه در مرورگر | انجام‌شده طبق گزارش کاربر | مشاهده محلی گزارش شده؛ از طریق GitHub قابل بازآزمایی نیست |
-| تکمیل مستندات اولیه | انجام‌شده | هر چهار فایل در شاخه main موجود و بررسی شده‌اند |
-| بسته‌شدن رسمی Phase 0 | انجام نشده | نیازمند تکمیل و تأیید تمام معیارهای پذیرش |
+| نیازمندی‌ها و محدوده MVP | تکمیل | Project Context بررسی شده |
+| پروژه پایه React + Vite + TypeScript | تکمیل در محیط محلی | فایل‌های Frontend در Working Tree وجود دارند |
+| نصب Three.js | تکمیل | `three@0.187.0` |
+| نصب React Three Fiber | تکمیل | `@react-three/fiber@9.8.2` |
+| ایجاد `GalleryCanvas` | تکمیل | `frontend/src/scenes/GalleryCanvas.tsx` |
+| ایجاد `GalleryScene` | تکمیل | `frontend/src/scenes/GalleryScene.tsx` |
+| ایجاد Geometryهای پایه | تکمیل | `FoundationObjects.tsx` شامل مکعب، کره و حلقه |
+| نورپردازی پایه | تکمیل | Ambient، Directional و Point Light |
+| Resize و نمایش Scene | بررسی دستی موفق | گزارش کاربر |
+| `npm run build` | موفق | خروجی Vite؛ همراه با هشدار اندازه Chunk |
+| `npm run lint` | موفق | بدون خطای گزارش‌شده |
+| `npm run format:check` | موفق | پس از اجرای `npm run format` |
+| بررسی دستی مرورگر | موفق | اشکال نمایش داده شدند؛ Refresh و Resize درست کار کردند |
+| هشدارهای Console | ثبت‌شده | یک Deprecation مربوط به Clock و یک WebGL Warning غیرمسدودکننده |
+| Commit و Push تغییرات Phase 1 | انجام‌نشده در زمان آخرین بررسی | `git status --short` تغییرات محلی را نشان داده است |
 
-## 2. بررسی Snapshot شاخه main
+## 2. نسخه‌های محیط توسعه
 
-Repository: `mohammad767/NooraGalary`  
-Branch: `main`
+| ابزار | نسخه |
+|---|---|
+| Node.js | `26.14.0` |
+| npm | `11.21.3` |
+| React | `19.3.1` |
+| React DOM | `19.3.1` |
+| TypeScript | `6.0.3` |
+| Vite | `8.4.1` |
+| Three.js | `0.187.0` |
+| React Three Fiber | `9.8.2` |
 
-ساختار ثبت‌شده در GitHub شامل موارد زیر است:
+این نسخه‌ها بر اساس خروجی‌های ارائه‌شده توسط کاربر ثبت شده‌اند و ممکن است در آینده تغییر کنند.
 
-- `README.md` و `.gitignore`
-- `backend/.gitkeep`
-- پوشه‌های مستندات `docs/architecture/`، `docs/decisions/` و `docs/development/` با فایل‌های Placeholder
-- پوشه‌های پایه Frontend در `frontend/public/` و `frontend/src/` با فایل‌های Placeholder
+## 3. جزئیات بررسی‌های Phase 1
 
-در Snapshot بررسی‌شده، فایل‌های اجرایی و پیکربندی React/Vite مانند `frontend/package.json`، `frontend/vite.config.ts` و فایل‌های ورودی برنامه مشاهده نشدند.
+### 3.1 Build
 
-این موضوع لزوماً با گزارش اجرای محلی تناقض ندارد؛ ممکن است تغییرات محلی هنوز Commit و Push نشده باشند. با این حال، تا زمان همگام‌سازی، نمی‌توان وضعیت اجرای محلی را از روی Repository بازتولید یا مستقلاً تأیید کرد.
+دستور اجراشده:
 
-## 3. کارهای ثبت‌شده در Phase 0
+```bash
+npm run build
+```
 
-### انجام‌شده یا گزارش‌شده
-- [x] Project Context به‌عنوان مرجع اصلی بررسی شده است.
-- [x] محدوده MVP و تجربه First Person مشخص است.
-- [x] ساختار اولیه Repository ایجاد شده است.
-- [x] ساختار پوشه‌ای پایه Frontend در Repository وجود دارد.
-- [x] راه‌اندازی React + Vite + TypeScript در محیط محلی گزارش شده است.
-- [x] تنظیم ESLint و Prettier در محیط محلی گزارش شده است.
-- [x] موفقیت Format Check، Lint و Build گزارش شده است.
-- [x] نمایش صفحه اولیه در مرورگر گزارش شده است.
-- [x] مستندات اولیه معماری، تصمیمات، نقشه راه و پیشرفت ایجاد شده‌اند.
+نتیجه: موفق.
 
-### باقی‌مانده
-- [ ] ثبت نسخه دقیق Node.js و npm.
-- [ ] اطمینان از وجود `package.json` و Lock File در شاخه اصلی.
-- [ ] انتقال یا همگام‌سازی فایل‌های واقعی Frontend از محیط محلی به GitHub.
-- [ ] بازبینی ساختار نهایی Frontend پس از همگام‌سازی.
-- [ ] اجرای مجدد `npm run format:check`، `npm run lint` و `npm run build` روی همان Snapshot نهایی.
-- [ ] بررسی نهایی مستندات و وضعیت Git.
-- [ ] دریافت تأیید کاربر برای بستن Phase 0.
+Vite هشدار داده است که یک یا چند Chunk پس از Minification بزرگ‌تر از `500 kB` هستند. اندازه Chunk اصلی گزارش‌شده حدود `1,138.93 kB` و اندازه Gzip آن حدود `310.98 kB` بوده است. این هشدار مانع Build نشده است.
 
-## 4. فایل‌های مستندات پایه
+### 3.2 Lint
 
-- `docs/architecture.md` — معماری فعلی و هدف، ساختار پوشه‌ها و مرزهای ارتباطی.
-- `docs/decisions.md` — تصمیمات فنی پایه و دلایل آن‌ها.
-- `docs/development-roadmap.md` — فازهای 0 تا 8 و معیارهای پذیرش.
-- `docs/progress.md` — وضعیت واقعی و کارهای باقی‌مانده.
+دستور اجراشده:
 
-## 5. قدم بعدی
+```bash
+npm run lint
+```
 
-مستندات اولیه تکمیل و در شاخه main ثبت شده‌اند. قدم بعدی همچنان همگام‌سازی فایل‌های اجرایی Frontend از محیط محلی با Repository است. پس از آن، ساختار و فایل‌های واقعی دوباره بررسی و دستورهای Format Check، Lint و Build روی همان نسخه اجرا شوند.
+نتیجه: موفق؛ خطایی گزارش نشده است.
 
-تا پیش از تکمیل این موارد و تأیید کاربر، Phase 0 باز می‌ماند. شروع Phase 1 مجاز نیست.
+### 3.3 Format
+
+ابتدا `npm run format:check` به دلیل تفاوت قالب‌بندی در شش فایل ناموفق بود. سپس دستور زیر اجرا شد:
+
+```bash
+npm run format
+```
+
+پس از آن، اجرای مجدد `npm run format:check` موفق بود.
+
+### 3.4 بررسی دستی مرورگر
+
+کاربر موارد زیر را تأیید کرده است:
+- مکعب، کره و حلقه سه‌بعدی نمایش داده می‌شوند.
+- Refresh صفحه بدون مشکل انجام می‌شود.
+- تغییر اندازه پنجره مرورگر باعث اختلال قابل مشاهده در صحنه نمی‌شود.
+- خطای بحرانی دیگری گزارش نشده است.
+
+### 3.5 هشدارهای Console
+
+**Deprecation هشدار Three.js:**
+
+```text
+THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+```
+
+جست‌وجو در وابستگی‌ها، استفاده از `new THREE.Clock()` را در فایل توزیع‌شده `@react-three/fiber` نسخه `9.8.2` نشان داده است. در کدهای Scene پروژه استفاده مستقیم از آن پیدا نشده است.
+
+**هشدار WebGL:**
+
+```text
+WebGL warning: drawElementsInstanced: Drawing to a destination rect smaller than the viewport rect.
+(This warning will only be given once)
+```
+
+کاربر نمایش صحیح Scene، Refresh و Resize را گزارش کرده است. علت داخلی هشدار به‌طور قطعی مشخص نشده و در صورت بروز اختلال رندر یا در Phase 8 دوباره بررسی می‌شود.
+
+هیچ تغییری به‌صورت دستی در فایل‌های `node_modules` اعمال نشده است.
+
+## 4. وضعیت Git در آخرین بررسی
+
+خروجی `git status --short`:
+
+```text
+ M frontend/package-lock.json
+ M frontend/package.json
+ M frontend/src/app/App.css
+ M frontend/src/app/App.tsx
+ M frontend/src/index.css
+ D frontend/src/scenes/.gitkeep
+?? frontend/src/scenes/GalleryCanvas.tsx
+?? frontend/src/scenes/GalleryScene.tsx
+?? frontend/src/scenes/objects/
+```
+
+تفسیر:
+- `M`: فایل tracked تغییر کرده است.
+- `D`: فایل Placeholder حذف شده است.
+- `??`: فایل یا پوشه جدید هنوز تحت Version Control قرار نگرفته است.
+
+این تغییرات با پیاده‌سازی Phase 1 سازگار به نظر می‌رسند، اما پیش از Commit باید Diff بازبینی شود. هنوز نباید آن‌ها را Commitشده یا Pushشده تلقی کرد.
+
+## 5. کارهای باقی‌مانده
+
+### انتشار و همگام‌سازی
+- [ ] بازبینی `git diff` و فایل‌های جدید.
+- [ ] بررسی اینکه هیچ فایل موقت یا خروجی Build ناخواسته وارد Commit نشود.
+- [ ] Commit تغییرات Frontend و مستندات.
+- [ ] Push به شاخه `main`.
+- [ ] بررسی وضعیت نهایی Working Tree.
+
+### ادامه محصول
+- [ ] دریافت تأیید صریح کاربر برای شروع Phase 2.
+- [ ] طراحی ابعاد و ساختار اولین اتاق گالری.
+- [ ] پیاده‌سازی کف، دیوارها، سقف و ورودی در Phase 2.
+
+## 6. وضعیت فازها
+
+| فاز | عنوان | وضعیت |
+|---|---|---|
+| Phase 0 | Discovery & Setup | تکمیل‌شده در محیط محلی |
+| Phase 1 | 3D Foundation | تکمیل‌شده |
+| Phase 2 | First Gallery Room | در انتظار تأیید شروع |
+| Phase 3 | First Person Controller | شروع نشده |
+| Phase 4 | Artwork System | شروع نشده |
+| Phase 5 | UI & User Experience | شروع نشده |
+| Phase 6 | Multi-Room Architecture | شروع نشده |
+| Phase 7 | Backend Integration | شروع نشده |
+| Phase 8 | Optimization & Release | شروع نشده |
+
+## 7. قاعده ادامه کار
+
+شروع فاز بعدی فقط پس از ارائه خلاصه وضعیت، توضیح محدوده و دریافت تأیید صریح کاربر مجاز است. تکمیل هر فاز باید بر اساس معیارهای پذیرش همان فاز و شواهد اجرای واقعی ثبت شود.

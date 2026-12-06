@@ -1,9 +1,12 @@
+import GalleryCanvas from '../scenes/GalleryCanvas'
 import './App.css'
 
 function App() {
   return (
     <main className="app">
-      <section className="app__content">
+      <GalleryCanvas />
+
+      <header className="app__header">
         <p className="app__eyebrow">VIRTUAL ART GALLERY</p>
 
         <h1>NooraGalary</h1>
@@ -11,9 +14,9 @@ function App() {
         <p className="app__description">
           An immersive digital space for exploring and experiencing art.
         </p>
+      </header>
 
-        <span className="app__status">Foundation in progress</span>
-      </section>
+      <div className="app__status">3D Foundation</div>
     </main>
   )
 }

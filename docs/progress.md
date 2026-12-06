@@ -1,8 +1,8 @@
 # وضعیت پیشرفت پروژه NooraGalary
 
 > آخرین به‌روزرسانی: 2026-12-06  
-> آخرین Commit مستندات: `4d9d951`  
 > Commit پیاده‌سازی Phase 2: `122daaa`  
+> وضعیت مستندات: همگام‌شده با شاخه `main`  
 > فازهای تکمیل‌شده: Phase 0، Phase 1 و Phase 2  
 > فاز بعدی: Phase 3 — First Person Controller  
 > وضعیت Phase 3: آماده‌سازی طرح فنی؛ پیاده‌سازی هنوز آغاز نشده و منتظر تأیید کاربر است.
@@ -87,12 +87,7 @@ Commit پیاده‌سازی Phase 2:
 feat(gallery): implement first gallery room
 ```
 
-پس از همگام‌سازی مستندات، Commit زیر روی `main` ثبت شد:
-
-```text
-4d9d951541c8c012414e4575a8b5409686773fca
-docs: synchronize phase 2 status and plan phase 3
-```
+پس از آن، مستندات وضعیت Phase 2 و طرح Phase 3 نیز در شاخه `main` همگام شدند.
 
 فایل‌های اصلی بررسی‌شده:
 - `frontend/src/scenes/GalleryCanvas.tsx`

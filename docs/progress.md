@@ -1,7 +1,8 @@
 # وضعیت پیشرفت پروژه NooraGalary
 
 > آخرین به‌روزرسانی: 2026-12-06  
-> آخرین Commit بررسی‌شده: `122daaa`  
+> آخرین Commit مستندات: `4d9d951`  
+> Commit پیاده‌سازی Phase 2: `122daaa`  
 > فازهای تکمیل‌شده: Phase 0، Phase 1 و Phase 2  
 > فاز بعدی: Phase 3 — First Person Controller  
 > وضعیت Phase 3: آماده‌سازی طرح فنی؛ پیاده‌سازی هنوز آغاز نشده و منتظر تأیید کاربر است.
@@ -79,11 +80,18 @@ Build موفق بود، اما Vite هشدار Chunk بزرگ‌تر از `500 k
 
 ## 4. وضعیت GitHub
 
-آخرین Commit شاخه `main` در زمان بررسی:
+Commit پیاده‌سازی Phase 2:
 
 ```text
 122daaa200251508cba897b3e5a5cb1f0a922d3f
 feat(gallery): implement first gallery room
+```
+
+پس از همگام‌سازی مستندات، Commit زیر روی `main` ثبت شد:
+
+```text
+4d9d951541c8c012414e4575a8b5409686773fca
+docs: synchronize phase 2 status and plan phase 3
 ```
 
 فایل‌های اصلی بررسی‌شده:

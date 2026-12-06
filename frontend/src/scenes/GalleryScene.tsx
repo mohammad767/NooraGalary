@@ -1,3 +1,4 @@
+import GalleryPhysics from './physics/GalleryPhysics'
 import GalleryRoom from './objects/GalleryRoom'
 
 function GalleryScene() {
@@ -18,7 +19,9 @@ function GalleryScene() {
 
       <pointLight position={[3, 3.8, 4]} color="#ffe2bd" intensity={6} distance={12} />
 
-      <GalleryRoom />
+      <GalleryPhysics>
+        <GalleryRoom />
+      </GalleryPhysics>
     </>
   )
 }

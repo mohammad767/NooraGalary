@@ -12,11 +12,11 @@ The project is being developed incrementally, following a defined roadmap and ac
 
 ## Project Status
 
-**Current Phase:** Phase 0 — Discovery & Setup
+**Current Phase:** Phase 2 — First Gallery Room (completed)
 
-The initial frontend foundation has been created using React, TypeScript, and Vite.
+The frontend foundation and the first 3D gallery room have been implemented and committed to the `main` branch. The current room includes a floor, ceiling, walls, a centered entrance, basic lighting, and an initial camera configuration.
 
-The 3D environment, first-person controller, artwork interaction system, and backend have not yet been implemented.
+The First Person Controller, artwork interaction system, and backend have not yet been implemented. Phase 3 is in technical planning and will begin only after approval.
 
 ## Technology Stack
 
@@ -30,11 +30,11 @@ The 3D environment, first-person controller, artwork interaction system, and bac
 
 ### Frontend — Planned
 
-- Three.js
-- React Three Fiber
-- Drei
-- React Three Rapier
-- Tailwind CSS
+- Three.js (installed)
+- React Three Fiber (installed)
+- Drei (planned)
+- React Three Rapier (planned; v2 compatibility reviewed for Phase 3)
+- Tailwind CSS (planned)
 
 ### Backend — Planned
 
@@ -89,6 +89,11 @@ NooraGalary/
         ├── features/
         ├── hooks/
         ├── scenes/
+        │   ├── GalleryCanvas.tsx
+        │   ├── GalleryScene.tsx
+        │   └── objects/
+        │       ├── FoundationObjects.tsx
+        │       └── GalleryRoom.tsx
         ├── services/
         ├── styles/
         ├── types/

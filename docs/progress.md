@@ -1,31 +1,36 @@
 # وضعیت پیشرفت پروژه NooraGalary
 
 > آخرین به‌روزرسانی: 2026-12-06  
-> فاز تکمیل‌شده: Phase 0 و Phase 1  
-> فاز بعدی پیشنهادی: Phase 2 — First Gallery Room  
-> وضعیت کلی: Phase 1 تکمیل شده؛ شروع Phase 2 منوط به تأیید صریح کاربر است.
+> آخرین Commit بررسی‌شده: `122daaa`  
+> فازهای تکمیل‌شده: Phase 0، Phase 1 و Phase 2  
+> فاز بعدی: Phase 3 — First Person Controller  
+> وضعیت Phase 3: آماده‌سازی طرح فنی؛ پیاده‌سازی هنوز آغاز نشده و منتظر تأیید کاربر است.
 
 ## 1. خلاصه وضعیت
 
 | مورد | وضعیت | شواهد |
 |---|---|---|
 | نیازمندی‌ها و محدوده MVP | تکمیل | Project Context بررسی شده |
-| پروژه پایه React + Vite + TypeScript | تکمیل در محیط محلی | فایل‌های Frontend در Working Tree وجود دارند |
-| نصب Three.js | تکمیل | `three@0.187.0` |
-| نصب React Three Fiber | تکمیل | `@react-three/fiber@9.8.2` |
-| ایجاد `GalleryCanvas` | تکمیل | `frontend/src/scenes/GalleryCanvas.tsx` |
-| ایجاد `GalleryScene` | تکمیل | `frontend/src/scenes/GalleryScene.tsx` |
-| ایجاد Geometryهای پایه | تکمیل | `FoundationObjects.tsx` شامل مکعب، کره و حلقه |
-| نورپردازی پایه | تکمیل | Ambient، Directional و Point Light |
-| Resize و نمایش Scene | بررسی دستی موفق | گزارش کاربر |
-| `npm run build` | موفق | خروجی Vite؛ همراه با هشدار اندازه Chunk |
-| `npm run lint` | موفق | بدون خطای گزارش‌شده |
-| `npm run format:check` | موفق | پس از اجرای `npm run format` |
-| بررسی دستی مرورگر | موفق | اشکال نمایش داده شدند؛ Refresh و Resize درست کار کردند |
-| هشدارهای Console | ثبت‌شده | یک Deprecation مربوط به Clock و یک WebGL Warning غیرمسدودکننده |
-| Commit و Push تغییرات Phase 1 | انجام‌نشده در زمان آخرین بررسی | `git status --short` تغییرات محلی را نشان داده است |
+| پروژه React + Vite + TypeScript | تکمیل | ساختار Frontend در GitHub |
+| نصب Three.js | تکمیل | `three@0.187.0` در package.json |
+| نصب React Three Fiber | تکمیل | `@react-three/fiber@9.8.2` در package.json |
+| `GalleryCanvas` | تکمیل | `frontend/src/scenes/GalleryCanvas.tsx` |
+| `GalleryScene` | تکمیل | `frontend/src/scenes/GalleryScene.tsx` |
+| Geometryهای آزمایشی Phase 1 | تکمیل | `FoundationObjects.tsx` |
+| اتاق اول گالری | تکمیل و پذیرفته‌شده | `GalleryRoom.tsx` |
+| کف، سقف، دیوارها و ورودی | تکمیل | هندسه اتاق با ورودی مرکزی |
+| نورپردازی اولیه اتاق | تکمیل | نورهای تعریف‌شده در `GalleryScene` |
+| نقطه شروع دوربین | تکمیل | موقعیت `[0, 1.6, -5.5]` و چرخش `[0, Math.PI, 0]` |
+| Build مربوط به Phase 2 | موفق طبق گزارش کاربر | `npm run build` |
+| Lint مربوط به Phase 2 | موفق طبق گزارش کاربر | `npm run lint` |
+| Format Check مربوط به Phase 2 | موفق طبق گزارش کاربر | `npm run format:check` پس از Format |
+| اجرای Development Server | موفق طبق گزارش کاربر | `npm run dev` و آدرس محلی Vite |
+| بررسی بصری اتاق | تأییدشده توسط کاربر | تصویر مرورگر بررسی و ظاهر اتاق پذیرفته شد |
+| Commit و Push فاز 2 | انجام‌شده | `122daaa` روی شاخه `main` |
+| First Person Controller | شروع نشده | در محدوده Phase 3 |
+| Rapier | نصب نشده در Commit بررسی‌شده | فقط سازگاری نسخه‌ها بررسی شده است |
 
-## 2. نسخه‌های محیط توسعه
+## 2. نسخه‌های گزارش‌شده محیط توسعه
 
 | ابزار | نسخه |
 |---|---|
@@ -40,120 +45,110 @@
 
 این نسخه‌ها بر اساس خروجی‌های ارائه‌شده توسط کاربر ثبت شده‌اند و ممکن است در آینده تغییر کنند.
 
-## 3. جزئیات بررسی‌های Phase 1
+## 3. شواهد اجرای Phase 2
 
-### 3.1 Build
-
-دستور اجراشده:
-
-```bash
-npm run build
-```
-
-نتیجه: موفق.
-
-Vite هشدار داده است که یک یا چند Chunk پس از Minification بزرگ‌تر از `500 kB` هستند. اندازه Chunk اصلی گزارش‌شده حدود `1,138.93 kB` و اندازه Gzip آن حدود `310.98 kB` بوده است. این هشدار مانع Build نشده است.
-
-### 3.2 Lint
-
-دستور اجراشده:
-
-```bash
-npm run lint
-```
-
-نتیجه: موفق؛ خطایی گزارش نشده است.
-
-### 3.3 Format
-
-ابتدا `npm run format:check` به دلیل تفاوت قالب‌بندی در شش فایل ناموفق بود. سپس دستور زیر اجرا شد:
+کاربر اجرای دستورهای زیر را از پوشه `frontend` گزارش کرده است:
 
 ```bash
 npm run format
+npm run format:check
+npm run lint
+npm run build
+npm run dev
 ```
 
-پس از آن، اجرای مجدد `npm run format:check` موفق بود.
+نتایج گزارش‌شده:
+- Format Check موفق بود.
+- Lint موفق بود.
+- Build موفق بود.
+- Development Server اجرا شد و آدرس محلی Vite را نمایش داد.
+- بررسی دستی مرورگر انجام شد و کاربر اتاق را از نظر بصری پذیرفت.
 
-### 3.4 بررسی دستی مرورگر
+### 3.1 Build و Bundle
 
-کاربر موارد زیر را تأیید کرده است:
-- مکعب، کره و حلقه سه‌بعدی نمایش داده می‌شوند.
-- Refresh صفحه بدون مشکل انجام می‌شود.
-- تغییر اندازه پنجره مرورگر باعث اختلال قابل مشاهده در صحنه نمی‌شود.
-- خطای بحرانی دیگری گزارش نشده است.
+Build موفق بود، اما Vite هشدار Chunk بزرگ‌تر از `500 kB` گزارش کرد. اندازه Chunk اصلی گزارش‌شده حدود `1,139.97 kB` و اندازه Gzip حدود `311.05 kB` بود. این هشدار مانع Build نشد و بهینه‌سازی آن به Phase 8 موکول شده است.
 
-### 3.5 هشدارهای Console
+### 3.2 هشدارهای Console
 
-**Deprecation هشدار Three.js:**
+در مراحل قبلی این موارد ثبت شده‌اند:
+
+- Deprecation مربوط به `THREE.Clock` در کد توزیع‌شده `@react-three/fiber@9.8.2`.
+- هشدار WebGL با متن `Drawing to a destination rect smaller than the viewport rect`.
+
+کاربر نمایش صحنه و اتاق، Refresh و Resize را بدون اختلال قابل مشاهده گزارش کرده است. علت داخلی هشدار WebGL به‌طور قطعی مشخص نشده است. هیچ تغییری به‌صورت دستی در `node_modules` اعمال نشده است.
+
+## 4. وضعیت GitHub
+
+آخرین Commit شاخه `main` در زمان بررسی:
 
 ```text
-THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+122daaa200251508cba897b3e5a5cb1f0a922d3f
+feat(gallery): implement first gallery room
 ```
 
-جست‌وجو در وابستگی‌ها، استفاده از `new THREE.Clock()` را در فایل توزیع‌شده `@react-three/fiber` نسخه `9.8.2` نشان داده است. در کدهای Scene پروژه استفاده مستقیم از آن پیدا نشده است.
+فایل‌های اصلی بررسی‌شده:
+- `frontend/src/scenes/GalleryCanvas.tsx`
+- `frontend/src/scenes/GalleryScene.tsx`
+- `frontend/src/scenes/objects/GalleryRoom.tsx`
+- `frontend/package.json`
 
-**هشدار WebGL:**
+این گزارش وضعیت شاخه GitHub را ثبت می‌کند. Working Tree محلی کاربر از طریق این بررسی قابل مشاهده نیست.
 
-```text
-WebGL warning: drawElementsInstanced: Drawing to a destination rect smaller than the viewport rect.
-(This warning will only be given once)
-```
+## 5. بررسی مقدماتی Phase 3
 
-کاربر نمایش صحیح Scene، Refresh و Resize را گزارش کرده است. علت داخلی هشدار به‌طور قطعی مشخص نشده و در صورت بروز اختلال رندر یا در Phase 8 دوباره بررسی می‌شود.
+### 5.1 وضعیت دوربین و اتاق
 
-هیچ تغییری به‌صورت دستی در فایل‌های `node_modules` اعمال نشده است.
+- دوربین فعلی در `[0, 1.6, -5.5]` قرار دارد.
+- چرخش اولیه دوربین `[0, Math.PI, 0]` است.
+- اتاق عرض ۱۲، طول ۱۶ و ارتفاع ۴٫۵ واحد دارد.
+- ورودی مرکزی در دیوار جلو باید در طراحی Colliderها باز بماند.
+- هندسه بصری `GalleryRoom` باید بدون تغییر حفظ شود.
 
-## 4. وضعیت Git در آخرین بررسی
+### 5.2 بررسی سازگاری Rapier
 
-خروجی `git status --short`:
+مستندات رسمی `@react-three/rapier` نسخه 2 را سازگار با React 19 و React Three Fiber 9 معرفی می‌کند. نسخه پایدار بررسی‌شده `2.2.0` است و Peer Dependencyهای اعلام‌شده آن با نسخه‌های فعلی پروژه تطبیق دارند. این نتیجه فقط ارزیابی سازگاری نسخه‌هاست؛ نصب، Build و اجرای Rapier هنوز در پروژه انجام نشده است.
 
-```text
- M frontend/package-lock.json
- M frontend/package.json
- M frontend/src/app/App.css
- M frontend/src/app/App.tsx
- M frontend/src/index.css
- D frontend/src/scenes/.gitkeep
-?? frontend/src/scenes/GalleryCanvas.tsx
-?? frontend/src/scenes/GalleryScene.tsx
-?? frontend/src/scenes/objects/
-```
+### 5.3 تصمیم فنی پیشنهادی برای بررسی در زمان اجرا
 
-تفسیر:
-- `M`: فایل tracked تغییر کرده است.
-- `D`: فایل Placeholder حذف شده است.
-- `??`: فایل یا پوشه جدید هنوز تحت Version Control قرار نگرفته است.
+- استفاده از Kinematic Character Controller و Capsule Collider برای بازدیدکننده.
+- استفاده از Colliderهای Fixed برای کف و دیوارها.
+- جداسازی Input، Pointer Lock، Mouse Look، Movement و Physics.
+- نگهداری ارتفاع چشم ۱٫۶ و جهت اولیه دوربین فعلی با انتقال آن به Player Rig.
+- محاسبه حرکت با Delta Time و نرمال‌سازی بردار حرکت.
 
-این تغییرات با پیاده‌سازی Phase 1 سازگار به نظر می‌رسند، اما پیش از Commit باید Diff بازبینی شود. هنوز نباید آن‌ها را Commitشده یا Pushشده تلقی کرد.
+## 6. کارهای باقی‌مانده
 
-## 5. کارهای باقی‌مانده
+### Phase 3 — پیش از پیاده‌سازی
+- [x] بررسی آخرین Commit و فایل‌های اصلی GitHub.
+- [x] بررسی وضعیت فعلی مستندات و تشخیص موارد قدیمی.
+- [x] بررسی سازگاری نسخه Rapier با وابستگی‌های فعلی.
+- [x] همگام‌سازی مستندات Phase 2.
+- [ ] دریافت تأیید کاربر برای شروع پیاده‌سازی Phase 3.
 
-### انتشار و همگام‌سازی
-- [ ] بازبینی `git diff` و فایل‌های جدید.
-- [ ] بررسی اینکه هیچ فایل موقت یا خروجی Build ناخواسته وارد Commit نشود.
-- [ ] Commit تغییرات Frontend و مستندات.
-- [ ] Push به شاخه `main`.
-- [ ] بررسی وضعیت نهایی Working Tree.
+### Phase 3 — پس از تأیید
+- [ ] نصب و بررسی عملی Rapier.
+- [ ] پیاده‌سازی Input و Pointer Lock.
+- [ ] پیاده‌سازی Mouse Look و محدودیت Pitch.
+- [ ] پیاده‌سازی حرکت WASD، نرمال‌سازی و Delta Time.
+- [ ] پیاده‌سازی Character Controller و Colliderهای اتاق.
+- [ ] اجرای Build، Lint و Format Check.
+- [ ] تست دستی حرکت، نگاه، برخورد و چرخه Pointer Lock.
+- [ ] ثبت نتایج واقعی و آماده‌سازی Commit.
 
-### ادامه محصول
-- [ ] دریافت تأیید صریح کاربر برای شروع Phase 2.
-- [ ] طراحی ابعاد و ساختار اولین اتاق گالری.
-- [ ] پیاده‌سازی کف، دیوارها، سقف و ورودی در Phase 2.
-
-## 6. وضعیت فازها
+## 7. وضعیت فازها
 
 | فاز | عنوان | وضعیت |
 |---|---|---|
-| Phase 0 | Discovery & Setup | تکمیل‌شده در محیط محلی |
+| Phase 0 | Discovery & Setup | تکمیل‌شده |
 | Phase 1 | 3D Foundation | تکمیل‌شده |
-| Phase 2 | First Gallery Room | در انتظار تأیید شروع |
-| Phase 3 | First Person Controller | شروع نشده |
+| Phase 2 | First Gallery Room | تکمیل‌شده و Commit شده |
+| Phase 3 | First Person Controller | در انتظار تأیید شروع پیاده‌سازی |
 | Phase 4 | Artwork System | شروع نشده |
 | Phase 5 | UI & User Experience | شروع نشده |
 | Phase 6 | Multi-Room Architecture | شروع نشده |
 | Phase 7 | Backend Integration | شروع نشده |
 | Phase 8 | Optimization & Release | شروع نشده |
 
-## 7. قاعده ادامه کار
+## 8. قاعده ادامه کار
 
-شروع فاز بعدی فقط پس از ارائه خلاصه وضعیت، توضیح محدوده و دریافت تأیید صریح کاربر مجاز است. تکمیل هر فاز باید بر اساس معیارهای پذیرش همان فاز و شواهد اجرای واقعی ثبت شود.
+شروع پیاده‌سازی هر فاز فقط پس از ارائه طرح فنی و دریافت تأیید صریح کاربر مجاز است. موفقیت تست‌ها فقط بر اساس اجرای واقعی و شواهد ثبت می‌شود. هیچ قابلیت Phase 4 یا فازهای بعدی نباید در Phase 3 وارد شود.

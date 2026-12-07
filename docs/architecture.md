@@ -232,3 +232,53 @@ Build تولیدی موفق بوده است. با این حال Vite هشدار 
 - `docs/decisions.md` — سوابق تصمیمات فنی.
 - `docs/development-roadmap.md` — فازها و معیارهای پذیرش.
 - `docs/progress.md` — وضعیت اجرایی و شواهد پیشرفت.
+
+<!-- PHASE_3_ARCHITECTURE -->
+
+## Phase 3 — First Person Controller
+
+### Architecture
+
+The first-person controller is responsible for visitor movement,
+camera rotation, input handling, and collision-aware navigation.
+
+### File Structure
+
+- controllers/first-person/FirstPersonController.tsx
+- controllers/first-person/constants.ts
+- controllers/first-person/types.ts
+- controllers/first-person/hooks/useFirstPersonInput.ts
+- controllers/first-person/hooks/usePointerLock.ts
+- controllers/utils/movement.ts
+- scenes/physics/GalleryPhysics.tsx
+- scenes/objects/GalleryRoomColliders.tsx
+
+### Technologies
+
+| Technology | Purpose |
+|---|---|
+| React Three Fiber | React integration with Three.js |
+| Rapier | Physics and collision detection |
+| Kinematic Character Controller | Player movement |
+| Pointer Lock API | Mouse camera control |
+
+### Implemented Features
+
+- WASD movement
+- Diagonal movement normalization
+- Frame-independent movement
+- Pointer Lock
+- Camera yaw and pitch
+- Pitch limitation of ±85 degrees
+- Gravity
+- Capsule collider
+- Room collision boundaries
+- Entrance collision handling
+- Input reset after focus loss
+
+### Known Issue
+
+Mouse Look does not work correctly while WASD movement is active.
+This issue has been deferred for a future maintenance pass.
+
+<!-- END_PHASE_3_ARCHITECTURE -->

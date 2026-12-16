@@ -9,7 +9,6 @@ function App() {
   const { selectedArtworkId, selectArtwork, clearSelection } = useArtworkSelection()
   const [controllerEnabled, setControllerEnabled] = useState(true)
   const [isPointerLocked, setIsPointerLocked] = useState(false)
-  const [pointerLockError, setPointerLockError] = useState<string | null>(null)
   const [resumeRequest, setResumeRequest] = useState<(() => Promise<void>) | null>(null)
 
   const selectedArtwork = useMemo(
@@ -26,13 +25,13 @@ function App() {
   )
 
   const handleArtworkClose = useCallback(() => {
-    clearSelection()
-    setControllerEnabled(true)
-
-    // The close-button click is a user gesture, so Pointer Lock can be requested here.
+    // Request Pointer Lock synchronously within the close-button click gesture.
     if (resumeRequest) {
       void resumeRequest()
     }
+
+    clearSelection()
+    setControllerEnabled(true)
   }, [clearSelection, resumeRequest])
 
   const handleResumeRequestReady = useCallback(
@@ -48,7 +47,6 @@ function App() {
         controllerEnabled={controllerEnabled}
         onArtworkSelect={handleArtworkSelect}
         onPointerLockChange={setIsPointerLocked}
-        onPointerLockError={setPointerLockError}
         onResumeRequestReady={handleResumeRequestReady}
       />
 
@@ -65,12 +63,6 @@ function App() {
           <div aria-hidden="true" className="gallery-crosshair" />
           <div className="gallery__interaction-hint">Aim at an artwork and press E to inspect</div>
         </>
-      )}
-
-      {!isPointerLocked && controllerEnabled && !selectedArtwork && (
-        <div className="gallery__start-hint">
-          {pointerLockError ?? 'Click inside the gallery to start exploring'}
-        </div>
       )}
 
       {selectedArtwork && (

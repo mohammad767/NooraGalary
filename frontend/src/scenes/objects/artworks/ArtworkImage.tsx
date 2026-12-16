@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { SRGBColorSpace, Texture, type Texture as TextureType } from 'three'
+import { SRGBColorSpace, Texture } from 'three'
 
 interface ArtworkImageProps {
   artworkId: string
@@ -16,7 +16,7 @@ function ArtworkImage({
   height,
   onAspectRatioChange,
 }: ArtworkImageProps) {
-  const [texture, setTexture] = useState<TextureType | null>(null)
+  const [texture, setTexture] = useState<Texture | null>(null)
   const [hasError, setHasError] = useState(false)
 
   useEffect(() => {

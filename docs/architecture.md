@@ -323,6 +323,65 @@ camera rotation, input handling, and collision-aware navigation.
 ### Known Issue
 
 Mouse Look does not work correctly while WASD movement is active.
-This issue has been deferred for a future maintenance pass.
+The user explicitly deferred investigation and resolution to the final maintenance pass. This remains an open known issue; it is not considered fixed or fully accepted.
 
 <!-- END_PHASE_3_ARCHITECTURE -->
+
+
+<!-- PHASE_4_ARCHITECTURE -->
+
+## Phase 4 — Artwork System (Planned)
+
+### Architectural Boundaries
+
+- Artwork domain data and mock records live outside the 3D rendering components.
+- Scene components receive typed artwork data and are responsible only for rendering frames and image surfaces.
+- Artwork selection state is owned by the application/feature layer; the 3D scene reports an `artworkId` rather than controlling UI components directly.
+- The information panel consumes selected artwork data and must not depend on Three.js object instances.
+- The existing gallery room geometry and its physics colliders remain unchanged.
+
+### Proposed File Structure
+
+```text
+features/artworks/
+  data/mockArtworks.ts
+  components/ArtworkInfoPanel.tsx
+  hooks/useArtworkSelection.ts
+  types/artwork.types.ts
+scenes/objects/artworks/
+  ArtworkFrame.tsx
+  ArtworkImage.tsx
+  GalleryArtworks.tsx
+controllers/first-person/hooks/
+  useArtworkRaycast.ts
+```
+
+This is a proposed structure, not a claim that these files already exist. The final structure may be simplified during implementation.
+
+### Artwork Data Contract
+
+The domain model should include:
+- `id`, `title`, `description`, `artistName`, `imageUrl`.
+- Optional metadata such as `year`, `medium`, and `dimensions`.
+- Placement data: `roomId`, `position`, `rotation`, and `scale`.
+
+### Rendering and Selection
+
+- Render each artwork as a frame plus an image surface.
+- Load image textures with explicit loading/error handling.
+- Derive display dimensions from the source image aspect ratio to avoid distortion.
+- Use a center-screen ray from the first-person camera to detect eligible artwork targets, with a configurable maximum interaction distance.
+- Select the nearest valid artwork hit and expose its ID to the feature/application layer.
+
+### Panel and Controller Lifecycle
+
+- Opening the information panel disables player movement, clears pressed input state, and exits Pointer Lock.
+- Closing the panel does not assume browsers will grant Pointer Lock automatically.
+- Show an explicit Resume interaction; request Pointer Lock directly from the user's click handler, then re-enable the controller after lock succeeds.
+- If Pointer Lock is denied or unavailable, keep the controller paused and show a recoverable instruction.
+
+### Scope
+
+Phase 4 includes the artwork information panel and the interaction lifecycle required for artwork inspection. General site navigation, landing page, loading experience, and broader UX polish remain in Phase 5.
+
+<!-- END_PHASE_4_ARCHITECTURE -->

@@ -36,6 +36,7 @@ import type { FirstPersonControllerProps } from './types'
 function FirstPersonController({
   enabled = true,
   onPointerLockChange,
+  onPointerLockError,
   onResumeRequestReady,
 }: FirstPersonControllerProps) {
   const { camera, gl } = useThree()
@@ -53,7 +54,7 @@ function FirstPersonController({
   const yaw = useRef(camera.rotation.y)
   const pitch = useRef(camera.rotation.x)
 
-  const { isLocked, requestLock, exitLock } = usePointerLock(gl.domElement)
+  const { isLocked, error, requestLock, exitLock } = usePointerLock(gl.domElement)
 
   const inputRef = useFirstPersonInput(isLocked)
 
@@ -68,6 +69,10 @@ function FirstPersonController({
   useEffect(() => {
     onPointerLockChange?.(isLocked)
   }, [isLocked, onPointerLockChange])
+
+  useEffect(() => {
+    onPointerLockError?.(error)
+  }, [error, onPointerLockError])
 
   // Create and dispose the Rapier character controller.
   useEffect(() => {

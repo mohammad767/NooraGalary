@@ -12,11 +12,11 @@ The project is being developed incrementally, following a defined roadmap and ac
 
 ## Project Status
 
-**Current Phase:** Phase 4 — Artwork System (initial implementation on `feature/phase-4-artwork-system`; verification pending)
+**Current Phase:** Phase 4 hardening — per-artwork texture error isolation
 
-The frontend foundation, first 3D gallery room, and First Person Controller have been implemented on the `main` branch. The controller uses Rapier for physics and room collision boundaries. One known issue remains: Mouse Look does not behave correctly while WASD movement is active. At the user's request, investigation of this issue is deferred to the final maintenance pass; it is not considered fixed.
+The frontend foundation, first 3D gallery room, and First Person Controller are implemented. The controller uses Rapier for physics and room collision boundaries. One known issue remains: Mouse Look does not behave correctly while WASD movement is active. At the user's request, investigation of this issue is deferred to the final maintenance pass; it is not considered fixed.
 
-Phase 3 is conditionally accepted for continuing development. Phase 4 has an initial implementation on the separate `feature/phase-4-artwork-system` branch: mock artwork data, 3D frames and images, center-screen raycasting with `E` selection, an information panel, and controller pause/resume. Build, lint, format, and browser verification are still pending; the branch has not been merged into `main`.
+Phase 3 is conditionally accepted for continuing development. Phase 4's artwork system (six mock artworks, 3D frames and images, center-screen raycasting with `E` selection, artwork information panel, and controller pause/resume) has been merged into `main`. A follow-up hardening branch, `fix/phase-4-texture-error-boundary`, isolates image-loading/rendering failures per artwork and updates the project documentation. This branch still requires local build, lint, format, and broken-image regression checks before it should be merged. The `main` branch has not been changed by this follow-up.
 
 ## Technology Stack
 
@@ -93,7 +93,21 @@ NooraGalary/
         │   ├── GalleryScene.tsx
         │   └── objects/
         │       ├── FoundationObjects.tsx
-        │       └── GalleryRoom.tsx
+        │       ├── GalleryRoom.tsx
+        │       └── artworks/
+        │           ├── ArtworkErrorBoundary.tsx
+        │           ├── ArtworkFrame.tsx
+        │           ├── ArtworkImage.tsx
+        │           └── GalleryArtworks.tsx
+        ├── features/
+        │   └── artworks/
+        │       ├── components/
+        │       ├── data/
+        │       ├── hooks/
+        │       ├── types/
+        │       └── utils/
+        └── controllers/
+            └── first-person/
         ├── services/
         ├── styles/
         ├── types/

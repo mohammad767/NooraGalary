@@ -1,9 +1,9 @@
 # معماری فنی پروژه NooraGalary
 
-> وضعیت سند: بازبینی‌شده پس از تکمیل Phase 2  
-> آخرین بازبینی: 2026-12-06  
-> Commit مبنای بررسی کد Phase 2: `122daaa`  
-> وضعیت مستندات: همگام‌شده با شاخه `main`  
+> وضعیت سند: بازبینی‌شده پس از پیاده‌سازی Phase 4 و اصلاح مدیریت خطای Texture  
+> آخرین بازبینی: 2026-12-16  
+> شاخه مبنای اصلاح جاری: `fix/phase-4-texture-error-boundary` (مشتق از `main`)  
+> وضعیت: تغییرات این شاخه در انتظار Build و تست دستی محلی هستند  
 > مرجع محصول و معماری: `Virtual Art Gallery Project Context`
 
 ## 1. هدف و محدوده
@@ -16,13 +16,12 @@ NooraGalary یک گالری هنری سه‌بعدی تحت وب است. تجر�
 
 آخرین وضعیت بررسی‌شده در GitHub:
 
-- شاخه مبنای Phase 3: `main`، Commit `f2843d3`.
-- شاخه توسعه Phase 4: `feature/phase-4-artwork-system`.
-- Phase 4 شامل Artwork Model، Mock Data، رندر تابلو، Raycasting، پنل اطلاعات و چرخه توقف/ازسرگیری کنترلر است.
+- `main` شامل ادغام Phase 4 در Commit `7989353` و به‌روزرسانی مستندات در Commit `93cbade` است.
+- شاخه جاری `fix/phase-4-texture-error-boundary` از `main` ساخته شده است.
+- این شاخه Error Boundary مستقل برای هر تصویر Artwork و همگام‌سازی مستندات را اضافه می‌کند.
+- تغییرات شاخه جاری هنوز در محیط محلی کاربر Build و تست نشده‌اند.
 
-Working Tree محلی کاربر از طریق GitHub قابل مشاهده نیست؛ Build و تست مرورگر باید در محیط محلی انجام شوند.
-
-این بررسی از طریق GitHub انجام شده است. وضعیت Working Tree محلی کاربر از راه دور قابل مشاهده نیست و درباره تمیزبودن آن ادعایی نمی‌شود.
+Working Tree محلی کاربر از طریق GitHub قابل مشاهده نیست؛ بنابراین وضعیت فایل‌های محلی و نتایج تست این شاخه باید توسط کاربر بررسی شوند.
 
 ### 2.1 ساختار مرتبط با پیاده‌سازی فعلی
 
@@ -120,6 +119,7 @@ NooraGalary/
 - ترکیب `GalleryRoom` و Colliderهای آن.
 - میزبانی `FirstPersonController` در محدوده Physics.
 - رندر آثار سالن جاری از Mock Data با `GalleryArtworks`.
+- جداسازی هر Artwork در Error Boundary مستقل برای جلوگیری از انتشار خطای Texture به کل صحنه.
 
 ### 4.4 `GalleryRoom`
 
@@ -242,7 +242,7 @@ Backend پس از تثبیت هسته Frontend و مطابق نقشه راه ت�
 
 در معماری هدف، محیط سه‌بعدی در محدوده‌ای مشخص مانند `GalleryCanvas` میزبانی می‌شود. UI وضعیت‌های سطح محصول را مدیریت می‌کند و Scene مسئول رندر محیط و تعاملات سه‌بعدی است.
 
-قابلیت‌های آتی شامل انتقال وضعیت Loading و Error، انتخاب Artwork با Raycasting، نمایش پنل اطلاعات، غیرفعال‌کردن کنترلر هنگام بازبودن پنل یا منو و بازگرداندن کنترل پس از بستن آن است. این سیستم Artwork و پنل اطلاعات در Phase 4 پیاده‌سازی می‌شوند؛ رابط عمومی سایت و UX گسترده‌تر در Phase 5 باقی می‌مانند.
+سیستم Artwork، Raycasting، پنل اطلاعات و چرخه توقف/ازسرگیری کنترلر در Phase 4 پیاده‌سازی شده‌اند. در شاخه سخت‌سازی جاری، خطای بارگذاری Texture نیز در مرز هر Artwork مهار می‌شود. Landing Page، منوها و UX عمومی‌تر همچنان در Phase 5 قرار دارند.
 
 ## 9. هشدارهای شناخته‌شده
 
@@ -329,17 +329,18 @@ The user explicitly deferred investigation and resolution to the final maintenan
 
 <!-- PHASE_4_ARCHITECTURE -->
 
-## Phase 4 — Artwork System (Planned)
+## Phase 4 — Artwork System (Implemented)
 
 ### Architectural Boundaries
 
 - Artwork domain data and mock records live outside the 3D rendering components.
-- Scene components receive typed artwork data and are responsible only for rendering frames and image surfaces.
-- Artwork selection state is owned by the application/feature layer; the 3D scene reports an `artworkId` rather than controlling UI components directly.
-- The information panel consumes selected artwork data and must not depend on Three.js object instances.
-- The existing gallery room geometry and its physics colliders remain unchanged.
+- Scene components receive typed artwork data and are responsible for rendering frames and image surfaces.
+- Artwork selection state is owned by the feature layer; the 3D scene reports an `artworkId`.
+- The information panel consumes selected artwork data and does not depend on Three.js object instances.
+- Each image-loading subtree has its own React Error Boundary inside the R3F Canvas context.
+- The existing gallery room geometry and physics colliders remain unchanged.
 
-### Proposed File Structure
+### Implemented File Structure
 
 ```text
 features/artworks/
@@ -347,7 +348,9 @@ features/artworks/
   components/ArtworkInfoPanel.tsx
   hooks/useArtworkSelection.ts
   types/artwork.types.ts
+  utils/artworkPlacement.ts
 scenes/objects/artworks/
+  ArtworkErrorBoundary.tsx
   ArtworkFrame.tsx
   ArtworkImage.tsx
   GalleryArtworks.tsx
@@ -355,33 +358,32 @@ controllers/first-person/hooks/
   useArtworkRaycast.ts
 ```
 
-This is a proposed structure, not a claim that these files already exist. The final structure may be simplified during implementation.
-
 ### Artwork Data Contract
 
-The domain model should include:
-- `id`, `title`, `description`, `artistName`, `imageUrl`.
+The domain model includes:
+- `id`, `title`, `description`, `artistName`, and `imageUrl`.
 - Optional metadata such as `year`, `medium`, and `dimensions`.
 - Placement data: `roomId`, `position`, `rotation`, and `scale`.
 
-### Rendering and Selection
+### Rendering and Failure Isolation
 
-- Render each artwork as a frame plus an image surface.
-- Load image textures with explicit loading/error handling.
-- Derive display dimensions from the source image aspect ratio to avoid distortion.
-- Use a center-screen ray from the first-person camera to detect eligible artwork targets, with a configurable maximum interaction distance.
-- Select the nearest valid artwork hit and expose its ID to the feature/application layer.
+- `ArtworkFrame.tsx` renders frame geometry independently of the image subtree.
+- `ArtworkImage.tsx` loads image textures with `TextureLoader`, sets the texture color space to sRGB, and disposes its cloned texture on unmount.
+- `Suspense` renders a temporary placeholder while the texture is loading.
+- `ArtworkErrorBoundary.tsx` catches a rejected texture load/render error for that artwork and renders a local placeholder plane.
+- The Error Boundary wraps the Suspense subtree and is instantiated per `ArtworkFrame`; one failed image therefore does not replace the entire gallery scene.
+- No additional runtime dependency is required.
 
-### Panel and Controller Lifecycle
+### Selection and Controller Lifecycle
 
-- Opening the information panel disables player movement, clears pressed input state, and exits Pointer Lock.
-- Closing the panel does not assume browsers will grant Pointer Lock automatically.
-- Show an explicit Resume interaction; request Pointer Lock directly from the user's click handler, then re-enable the controller after lock succeeds.
-- If Pointer Lock is denied or unavailable, keep the controller paused and show a recoverable instruction.
+- Center-screen raycasting selects the nearest valid artwork within the configured interaction distance.
+- The visitor presses `E` to select the currently targeted artwork.
+- Opening the information panel disables movement and exits Pointer Lock.
+- Resuming the visit requests Pointer Lock directly from the user's click handler.
 
 ### Scope
 
-Phase 4 includes the artwork information panel and the interaction lifecycle required for artwork inspection. General site navigation, landing page, loading experience, and broader UX polish remain in Phase 5.
+The artwork system and its interaction lifecycle are implemented. General site navigation, landing page, loading experience, and broader UX polish remain in Phase 5.
 
 <!-- END_PHASE_4_ARCHITECTURE -->
 
@@ -398,7 +400,9 @@ Phase 4 includes the artwork information panel and the interaction lifecycle req
 ### Rendering
 
 - `scenes/objects/artworks/ArtworkFrame.tsx` renders the frame and derives image dimensions from the loaded image aspect ratio.
-- `ArtworkImage.tsx` loads image textures with `TextureLoader`, sets the texture color space to sRGB, and displays a fallback material on load failure.
+- `ArtworkImage.tsx` loads image textures with `TextureLoader` and sets the texture color space to sRGB.
+- `ArtworkErrorBoundary.tsx` catches a failed image subtree per artwork; its fallback plane preserves the frame and sibling artworks.
+- `Suspense` remains responsible for the temporary loading placeholder; it is not used as an error handler.
 - `GalleryArtworks.tsx` composes the artwork instances in the scene.
 - No additional runtime dependency was introduced.
 
@@ -419,4 +423,4 @@ Phase 4 includes the artwork information panel and the interaction lifecycle req
 
 ### Verification Status
 
-This snapshot records implementation, not acceptance. Build, lint, formatting, and browser interaction checks have not been run in the user's local environment. The known Phase 3 Mouse Look issue remains deferred to the final maintenance pass.
+The base Phase 4 implementation was merged into `main` and its normal artwork interactions were reported as manually tested by the user. The per-artwork Error Boundary in `fix/phase-4-texture-error-boundary` is a follow-up hardening change. Build, lint, format, and the deliberate broken-image regression test for this branch are still pending local execution. The known Phase 3 Mouse Look issue remains deferred to the final maintenance pass.

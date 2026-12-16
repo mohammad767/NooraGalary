@@ -25,9 +25,6 @@ function ArtworkImage({
     image.crossOrigin = 'anonymous'
     image.decoding = 'async'
 
-    setTexture(null)
-    setHasError(false)
-
     image.onload = () => {
       if (!isActive) {
         return

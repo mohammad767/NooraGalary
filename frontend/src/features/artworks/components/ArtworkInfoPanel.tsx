@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Artwork } from '../types/artwork.types'
 
 interface ArtworkInfoPanelProps {
@@ -6,6 +7,8 @@ interface ArtworkInfoPanelProps {
 }
 
 function ArtworkInfoPanel({ artwork, onClose }: ArtworkInfoPanelProps) {
+  const [imageFailed, setImageFailed] = useState(false)
+
   return (
     <div className="artwork-panel-backdrop">
       <aside
@@ -24,11 +27,16 @@ function ArtworkInfoPanel({ artwork, onClose }: ArtworkInfoPanelProps) {
         </button>
 
         <div className="artwork-panel__image-wrap">
-          <img
-            alt={artwork.title}
-            className="artwork-panel__image"
-            src={artwork.imageUrl}
-          />
+          {imageFailed ? (
+            <p className="artwork-panel__image-error">Artwork image is unavailable.</p>
+          ) : (
+            <img
+              alt={artwork.title}
+              className="artwork-panel__image"
+              onError={() => setImageFailed(true)}
+              src={artwork.imageUrl}
+            />
+          )}
         </div>
 
         <div className="artwork-panel__content">

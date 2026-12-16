@@ -36,7 +36,6 @@ import type { FirstPersonControllerProps } from './types'
 function FirstPersonController({
   enabled = true,
   onPointerLockChange,
-  onPointerLockError,
   onResumeRequestReady,
 }: FirstPersonControllerProps) {
   const { camera, gl } = useThree()
@@ -54,7 +53,7 @@ function FirstPersonController({
   const yaw = useRef(camera.rotation.y)
   const pitch = useRef(camera.rotation.x)
 
-  const { isLocked, error, requestLock, exitLock } = usePointerLock(gl.domElement)
+  const { isLocked, requestLock, exitLock } = usePointerLock(gl.domElement)
 
   const inputRef = useFirstPersonInput(isLocked)
 
@@ -71,15 +70,9 @@ function FirstPersonController({
   }, [isLocked, onPointerLockChange])
 
   useEffect(() => {
-    onPointerLockError?.(error)
-  }, [error, onPointerLockError])
-
-  // Create and dispose the Rapier character controller.
-  useEffect(() => {
     const characterController = world.createCharacterController(CHARACTER_CONTROLLER_OFFSET)
 
     characterController.setSlideEnabled(true)
-
     characterControllerRef.current = characterController
 
     return () => {
@@ -88,7 +81,6 @@ function FirstPersonController({
     }
   }, [world])
 
-  // Handle Pointer Lock.
   useEffect(() => {
     const canvas = gl.domElement
 
@@ -108,7 +100,6 @@ function FirstPersonController({
     }
   }, [enabled, gl.domElement, requestLock, exitLock])
 
-  // Handle mouse movement. The known Mouse Look issue remains deferred.
   useEffect(() => {
     const handleMouseMove = (event: MouseEvent) => {
       const isPointerLocked = document.pointerLockElement === gl.domElement
@@ -119,22 +110,16 @@ function FirstPersonController({
 
       yaw.current -= event.movementX * MOUSE_SENSITIVITY
       pitch.current -= event.movementY * MOUSE_SENSITIVITY
-
       pitch.current = Math.max(-MAX_LOOK_ANGLE, Math.min(MAX_LOOK_ANGLE, pitch.current))
     }
 
-    const handlePointerLockChange = () => {}
-
     document.addEventListener('mousemove', handleMouseMove)
-    document.addEventListener('pointerlockchange', handlePointerLockChange)
 
     return () => {
       document.removeEventListener('mousemove', handleMouseMove)
-      document.removeEventListener('pointerlockchange', handlePointerLockChange)
     }
   }, [enabled, gl.domElement])
 
-  // Calculate movement before each physics step.
   useBeforePhysicsStep(() => {
     const body = bodyRef.current
     const collider = colliderRef.current
@@ -185,14 +170,12 @@ function FirstPersonController({
     }
   })
 
-  // Synchronize camera position after each physics step.
   useAfterPhysicsStep(() => {
     const body = bodyRef.current
 
     if (!body) return
 
     const position = body.translation()
-
     camera.position.set(position.x, position.y + PLAYER_EYE_HEIGHT, position.z)
   })
 

@@ -145,7 +145,7 @@ feat(gallery): implement first gallery room
 | Phase 1 | 3D Foundation | تکمیل‌شده |
 | Phase 2 | First Gallery Room | تکمیل‌شده و Commit شده |
 | Phase 3 | First Person Controller | پیاده‌سازی‌شده؛ پذیرش مشروط با Mouse Look به‌عنوان Known Issue |
-| Phase 4 | Artwork System | پیاده‌سازی اولیه انجام شده؛ در انتظار تست و تأیید کاربر |
+| Phase 4 | Artwork System | پیاده‌سازی تکمیل شده؛ در انتظار تست و پذیرش نهایی |
 | Phase 5 | UI & User Experience | شروع نشده |
 | Phase 6 | Multi-Room Architecture | شروع نشده |
 | Phase 7 | Backend Integration | شروع نشده |
@@ -159,39 +159,59 @@ feat(gallery): implement first gallery room
 - `features/artworks/data/mockArtworks.ts`: شش رکورد Mock برای سالن اصلی.
 - `features/artworks/utils/artworkPlacement.ts`: فیلترکردن آثار بر اساس Room ID.
 - `features/artworks/hooks/useArtworkSelection.ts`: وضعیت انتخاب اثر.
-- `features/artworks/components/ArtworkInfoPanel.tsx`: پنل اطلاعات و خطای بارگذاری تصویر UI.
+- `features/artworks/components/ArtworkInfoPanel.tsx`: پنل اطلاعات اثر.
 - `scenes/objects/artworks/ArtworkFrame.tsx`: قاب و اندازه‌گذاری متناسب با نسبت تصویر.
 - `scenes/objects/artworks/ArtworkImage.tsx`: بارگذاری Texture و مدیریت خطای بارگذاری.
 - `scenes/objects/artworks/GalleryArtworks.tsx`: ترکیب آثار در Scene.
 - `controllers/first-person/hooks/useArtworkRaycast.ts`: Raycast از مرکز دید و انتخاب با کلید E.
-- `app/components/ResumeVisitOverlay.tsx`: رابط ازسرگیری بازدید پس از بستن پنل.
 
 ### 8.2 اتصال اجزا
 
 - آثار Mock در `GalleryScene` بر اساس Room ID فیلتر و رندر می‌شوند.
 - انتخاب اثر از طریق Raycast مرکز دوربین و کلید `E` انجام می‌شود.
-- هنگام انتخاب، کنترلر غیرفعال و Pointer Lock آزاد می‌شود.
-- بستن پنل، Overlay ادامه بازدید را نمایش می‌دهد.
-- درخواست Pointer Lock مجدد از کلیک کاربر انجام می‌شود؛ خطای درخواست نیز به رابط منتقل می‌شود.
-- هیچ Dependency جدیدی اضافه نشده است و هندسه اتاق و Colliderها تغییر نکرده‌اند.
+- هنگام انتخاب اثر، کنترلر غیرفعال و Pointer Lock آزاد می‌شود.
+- با بستن پنل اطلاعات، درخواست Pointer Lock مستقیماً از رویداد کلیک انجام می‌شود و کاربر به گالری بازمی‌گردد.
+- Overlay میانی ادامه بازدید از جریان فعلی حذف شده است.
+- هیچ Dependency جدیدی اضافه نشده و هندسه اتاق و Colliderها تغییر نکرده‌اند.
 
-### 8.3 وضعیت بررسی و تست
+### 8.3 اصلاحات انجام‌شده
 
-- بازبینی ایستای فایل‌ها از طریق GitHub انجام شده است.
-- Build، Lint و Format Check در محیط محلی اجرا نشده‌اند.
-- تست مرورگر و بررسی بصری محل تابلوها و Raycast هنوز انجام نشده است.
+- رفع مشکل Texture با Clone کردن Texture کش‌شده، بدون تغییر دادن Loader Cache.
+- اصلاح جریان بستن پنل و بازگشت مستقیم به گالری.
+- حذف وابستگی‌های غیرضروری مربوط به نمایش خطای Pointer Lock.
+
+### 8.4 وضعیت بررسی و تست
+
+- بازبینی ایستای تغییرات از طریق GitHub انجام شده است.
+- تصاویر آثار قبلاً پس از اصلاح Texture به‌درستی نمایش داده شده‌اند.
+- Format Check، Lint و Build هنوز در محیط محلی اجرا نشده‌اند.
+- تست نهایی مرورگر و بررسی کامل تعاملات هنوز باقی مانده است.
 - اسکریپت تست خودکار مستقل در `package.json` وجود ندارد.
-- بنابراین Phase 4 **پیاده‌سازی اولیه‌شده، اما هنوز پذیرفته‌نشده** است.
 
-### 8.4 گام بعدی
+### 8.5 تست‌های باقی‌مانده
 
-1. دریافت شاخه `feature/phase-4-artwork-system` در محیط محلی.
-2. اجرای Format Check، Lint و Build و اصلاح خطاهای احتمالی.
-3. تست دستی بارگذاری تصاویر، هدف‌گیری با مرکز دید، انتخاب با `E`، پنل و Resume.
-4. ثبت نتایج واقعی و اصلاح مشکلات مشاهده‌شده.
-5. پس از تأیید کاربر، ادغام تغییرات در `main`.
+- [ ] بررسی نمایش تصاویر آثار در صحنه سه‌بعدی.
+- [ ] بررسی بارگذاری موفق هر شش تصویر.
+- [ ] بررسی انتخاب اثر با کلید `E`.
+- [ ] بررسی نمایش اطلاعات اثر صحیح.
+- [ ] بررسی بازگشت مستقیم به گالری با بستن پنل.
+- [ ] بررسی ازسرگیری کنترلر و Pointer Lock.
+- [ ] بررسی رفتار کلید Escape.
+- [ ] اجرای `npm run format:check`.
+- [ ] اجرای `npm run lint`.
+- [ ] اجرای `npm run build`.
 
-Known Issue مربوط به Mouse Look طبق تصمیم کاربر تا مرحله پایانی پروژه به تعویق افتاده است.
+### 8.6 Known Issues
+
+- مشکل Mouse Look طبق تصمیم کاربر تا مرحله پایانی پروژه به تعویق افتاده است.
+
+### 8.7 گام بعدی
+
+1. اجرای بررسی‌های خودکار.
+2. انجام تست‌های دستی مرورگر.
+3. ثبت نتایج واقعی و اصلاح مشکلات احتمالی.
+4. دریافت تأیید کاربر برای پذیرش Phase 4.
+5. ادغام در `main` پس از تأیید صریح کاربر.
 
 ## 9. قاعده ادامه کار
 

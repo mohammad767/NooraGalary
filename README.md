@@ -12,11 +12,11 @@ The project is being developed incrementally, following a defined roadmap and ac
 
 ## Project Status
 
-**Current Phase:** Phase 4 — Artwork System (planning; implementation not started)
+**Current Phase:** Phase 4 — Artwork System (initial implementation on `feature/phase-4-artwork-system`; verification pending)
 
 The frontend foundation, first 3D gallery room, and First Person Controller have been implemented on the `main` branch. The controller uses Rapier for physics and room collision boundaries. One known issue remains: Mouse Look does not behave correctly while WASD movement is active. At the user's request, investigation of this issue is deferred to the final maintenance pass; it is not considered fixed.
 
-Phase 3 is conditionally accepted for continuing development. Phase 4 is now in technical planning and will add mock artwork data, 3D artwork rendering, center-screen selection, and an artwork information panel. Phase 4 implementation has not started.
+Phase 3 is conditionally accepted for continuing development. Phase 4 has an initial implementation on the separate `feature/phase-4-artwork-system` branch: mock artwork data, 3D frames and images, center-screen raycasting with `E` selection, an information panel, and controller pause/resume. Build, lint, format, and browser verification are still pending; the branch has not been merged into `main`.
 
 ## Technology Stack
 

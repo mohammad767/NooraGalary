@@ -5,6 +5,7 @@ interface GalleryCanvasProps {
   controllerEnabled: boolean
   onArtworkSelect: (artworkId: string) => void
   onPointerLockChange: (isLocked: boolean) => void
+  onPointerLockError: (error: string | null) => void
   onResumeRequestReady: (request: (() => Promise<void>) | null) => void
 }
 
@@ -12,6 +13,7 @@ function GalleryCanvas({
   controllerEnabled,
   onArtworkSelect,
   onPointerLockChange,
+  onPointerLockError,
   onResumeRequestReady,
 }: GalleryCanvasProps) {
   return (
@@ -34,6 +36,7 @@ function GalleryCanvas({
           controllerEnabled={controllerEnabled}
           onArtworkSelect={onArtworkSelect}
           onPointerLockChange={onPointerLockChange}
+          onPointerLockError={onPointerLockError}
           onResumeRequestReady={onResumeRequestReady}
         />
       </Canvas>

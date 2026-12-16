@@ -140,7 +140,7 @@ NooraGalary/
 - ترکیب `GalleryRoom` و Colliderهای آن.
 - میزبانی `FirstPersonController` در محدوده Physics.
 - رندر آثار سالن جاری از Mock Data با `GalleryArtworks`.
-- جداسازی هر Artwork در Error Boundary مستقل برای جلوگیری از انتشار خطای Texture به کل صحنه.
+- ترکیب `GalleryArtworks` برای رندر آثار؛ هر `ArtworkFrame` زیرشاخه تصویر خود را در Error Boundary مستقل نگه می‌دارد.
 
 ### 4.4 `GalleryRoom`
 

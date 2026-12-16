@@ -10,6 +10,7 @@ interface GallerySceneProps {
   controllerEnabled: boolean
   onArtworkSelect: (artworkId: string) => void
   onPointerLockChange: (isLocked: boolean) => void
+  onPointerLockError: (error: string | null) => void
   onResumeRequestReady: (request: (() => Promise<void>) | null) => void
 }
 
@@ -19,6 +20,7 @@ function GalleryScene({
   controllerEnabled,
   onArtworkSelect,
   onPointerLockChange,
+  onPointerLockError,
   onResumeRequestReady,
 }: GallerySceneProps) {
   return (
@@ -47,6 +49,7 @@ function GalleryScene({
         <FirstPersonController
           enabled={controllerEnabled}
           onPointerLockChange={onPointerLockChange}
+          onPointerLockError={onPointerLockError}
           onResumeRequestReady={onResumeRequestReady}
         />
       </GalleryPhysics>

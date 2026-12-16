@@ -310,3 +310,8 @@
     bottom: 5rem;
   }
 }
+
+.artwork-panel__image-error {
+  color: #b9b1a5;
+  font-size: 0.85rem;
+}

@@ -21,22 +21,33 @@ function ArtworkFrame({ artwork, isTargeted }: ArtworkFrameProps) {
   const outerWidth = imageWidth + frameBorder * 2
   const outerHeight = imageHeight + frameBorder * 2
   const frameColor = isTargeted ? '#d7b77b' : '#6f5639'
+  const frameDepth = 0.07
+  const frameZ = 0.025
+  const barHeight = frameBorder
+  const barWidth = frameBorder
 
   return (
     <group scale={artwork.placement.scale}>
-      <mesh position={[0, 0, -0.015]}>
+      <mesh position={[0, 0, -0.02]}>
         <planeGeometry args={[outerWidth, outerHeight]} />
         <meshStandardMaterial color="#2a241e" roughness={0.75} />
       </mesh>
 
-      <mesh position={[0, 0, 0.005]}>
-        <boxGeometry args={[outerWidth, outerHeight, 0.07]} />
+      <mesh position={[0, imageHeight / 2 + frameBorder / 2, frameZ]}>
+        <boxGeometry args={[outerWidth, barHeight, frameDepth]} />
         <meshStandardMaterial color={frameColor} metalness={0.55} roughness={0.38} />
       </mesh>
-
-      <mesh position={[0, 0, 0.045]}>
-        <planeGeometry args={[imageWidth, imageHeight]} />
-        <meshStandardMaterial color="#28231e" />
+      <mesh position={[0, -imageHeight / 2 - frameBorder / 2, frameZ]}>
+        <boxGeometry args={[outerWidth, barHeight, frameDepth]} />
+        <meshStandardMaterial color={frameColor} metalness={0.55} roughness={0.38} />
+      </mesh>
+      <mesh position={[-imageWidth / 2 - frameBorder / 2, 0, frameZ]}>
+        <boxGeometry args={[barWidth, imageHeight, frameDepth]} />
+        <meshStandardMaterial color={frameColor} metalness={0.55} roughness={0.38} />
+      </mesh>
+      <mesh position={[imageWidth / 2 + frameBorder / 2, 0, frameZ]}>
+        <boxGeometry args={[barWidth, imageHeight, frameDepth]} />
+        <meshStandardMaterial color={frameColor} metalness={0.55} roughness={0.38} />
       </mesh>
 
       <ArtworkImage

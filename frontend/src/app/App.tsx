@@ -10,6 +10,7 @@ function App() {
   const { selectedArtworkId, selectArtwork, clearSelection } = useArtworkSelection()
   const [controllerEnabled, setControllerEnabled] = useState(true)
   const [isPointerLocked, setIsPointerLocked] = useState(false)
+  const [pointerLockError, setPointerLockError] = useState<string | null>(null)
   const [resumeRequest, setResumeRequest] = useState<(() => Promise<void>) | null>(null)
 
   const selectedArtwork = useMemo(
@@ -45,6 +46,7 @@ function App() {
         controllerEnabled={controllerEnabled}
         onArtworkSelect={handleArtworkSelect}
         onPointerLockChange={setIsPointerLocked}
+        onPointerLockError={setPointerLockError}
         onResumeRequestReady={handleResumeRequestReady}
       />
 
@@ -64,7 +66,7 @@ function App() {
       )}
 
       {!isPointerLocked && controllerEnabled && !selectedArtwork && (
-        <div className="gallery__start-hint">Click inside the gallery to start exploring</div>
+        <div className="gallery__start-hint">{pointerLockError ?? 'Click inside the gallery to start exploring'}</div>
       )}
 
       {!selectedArtwork && !controllerEnabled && <ResumeVisitOverlay onResume={handleResume} />}

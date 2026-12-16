@@ -66,13 +66,15 @@ function App() {
       )}
 
       {!isPointerLocked && controllerEnabled && !selectedArtwork && (
-        <div className="gallery__start-hint">{pointerLockError ?? 'Click inside the gallery to start exploring'}</div>
+        <div className="gallery__start-hint">
+          {pointerLockError ?? 'Click inside the gallery to start exploring'}
+        </div>
       )}
 
       {!selectedArtwork && !controllerEnabled && <ResumeVisitOverlay onResume={handleResume} />}
 
       {selectedArtwork && (
-        <ArtworkInfoPanel artwork={selectedArtwork} onClose={clearSelection} />
+        <ArtworkInfoPanel key={selectedArtwork.id} artwork={selectedArtwork} onClose={clearSelection} />
       )}
 
       <div className="app__status">WASD Move · E Inspect · Esc Release Mouse</div>

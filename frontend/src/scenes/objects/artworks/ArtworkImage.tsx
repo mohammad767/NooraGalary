@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { SRGBColorSpace, TextureLoader, type Texture } from 'three'
+import { SRGBColorSpace, Texture, type Texture as TextureType } from 'three'
 
 interface ArtworkImageProps {
   artworkId: string
@@ -16,41 +16,55 @@ function ArtworkImage({
   height,
   onAspectRatioChange,
 }: ArtworkImageProps) {
-  const [texture, setTexture] = useState<Texture | null>(null)
+  const [texture, setTexture] = useState<TextureType | null>(null)
   const [hasError, setHasError] = useState(false)
 
   useEffect(() => {
     let isActive = true
-    const loader = new TextureLoader()
-    const loadedTexture = loader.load(
-      imageUrl,
-      (loaded) => {
-        if (!isActive) {
-          loaded.dispose()
-          return
-        }
+    const image = new Image()
+    image.crossOrigin = 'anonymous'
+    image.decoding = 'async'
 
-        loaded.colorSpace = SRGBColorSpace
-        setTexture(loaded)
+    setTexture(null)
+    setHasError(false)
 
-        const image = loaded.image as HTMLImageElement
-        if (image.width > 0 && image.height > 0) {
-          onAspectRatioChange(image.width / image.height)
-        }
-      },
-      undefined,
-      () => {
-        if (isActive) {
-          setHasError(true)
-        }
-      },
-    )
+    image.onload = () => {
+      if (!isActive) {
+        return
+      }
+
+      const nextTexture = new Texture(image)
+      nextTexture.colorSpace = SRGBColorSpace
+      nextTexture.needsUpdate = true
+
+      setTexture(nextTexture)
+
+      if (image.naturalWidth > 0 && image.naturalHeight > 0) {
+        onAspectRatioChange(image.naturalWidth / image.naturalHeight)
+      }
+    }
+
+    image.onerror = () => {
+      if (isActive) {
+        setHasError(true)
+      }
+    }
+
+    image.src = imageUrl
 
     return () => {
       isActive = false
-      loadedTexture.dispose()
+      image.onload = null
+      image.onerror = null
+      image.src = ''
     }
   }, [imageUrl, onAspectRatioChange])
+
+  useEffect(() => {
+    return () => {
+      texture?.dispose()
+    }
+  }, [texture])
 
   return (
     <mesh userData={{ artworkId }} position={[0, 0, 0.065]}>

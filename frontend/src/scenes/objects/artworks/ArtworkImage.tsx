@@ -53,7 +53,7 @@ function ArtworkImage({
   }, [imageUrl, onAspectRatioChange])
 
   return (
-    <mesh userData={{ artworkId }} position={[0, 0, 0.025]}>
+    <mesh userData={{ artworkId }} position={[0, 0, 0.065]}>
       <planeGeometry args={[width, height]} />
       <meshBasicMaterial
         color={texture ? '#ffffff' : hasError ? '#493c35' : '#82796d'}

@@ -1,10 +1,10 @@
 # وضعیت پیشرفت پروژه NooraGalary
 
 > آخرین به‌روزرسانی: 2026-12-16
-> آخرین Commit بررسی‌شده: `7989353` — ادغام Phase 4 در `main`
-> شاخه مبنای توسعه: `main`
-> وضعیت: Phase 4 تکمیل، تست و توسط کاربر پذیرفته شده و در `main` ادغام شده است.
-> فاز جاری: Phase 5 — UI & User Experience
+> Commit مبنای اصلاح: `93cbade` — آخرین به‌روزرسانی مستندات روی `main`
+> شاخه جاری: `fix/phase-4-texture-error-boundary`
+> وضعیت: Phase 4 در `main` ادغام شده؛ سخت‌سازی Error Boundary در این شاخه پیاده‌سازی و در انتظار تست محلی است.
+> فاز بعدی: Phase 5 — UI & User Experience (پس از تأیید و Merge اصلاح جاری)
 
 
 ## 1. خلاصه وضعیت
@@ -145,7 +145,7 @@ feat(gallery): implement first gallery room
 | Phase 1 | 3D Foundation | تکمیل‌شده |
 | Phase 2 | First Gallery Room | تکمیل‌شده و Commit شده |
 | Phase 3 | First Person Controller | پیاده‌سازی‌شده؛ پذیرش مشروط با Mouse Look به‌عنوان Known Issue |
-| Phase 4 | Artwork System | تکمیل‌شده، تست‌شده، پذیرفته‌شده و ادغام‌شده در `main` |
+| Phase 4 | Artwork System | نسخه پایه در `main` پذیرفته و ادغام شده؛ اصلاح ایزوله‌سازی خطای Texture در شاخه جاری در انتظار تست محلی |
 | Phase 5 | UI & User Experience | شروع نشده |
 | Phase 6 | Multi-Room Architecture | شروع نشده |
 | Phase 7 | Backend Integration | شروع نشده |
@@ -160,8 +160,9 @@ feat(gallery): implement first gallery room
 - `features/artworks/utils/artworkPlacement.ts`: فیلترکردن آثار بر اساس Room ID.
 - `features/artworks/hooks/useArtworkSelection.ts`: وضعیت انتخاب اثر.
 - `features/artworks/components/ArtworkInfoPanel.tsx`: پنل اطلاعات اثر.
-- `scenes/objects/artworks/ArtworkFrame.tsx`: قاب و اندازه‌گذاری متناسب با نسبت تصویر.
-- `scenes/objects/artworks/ArtworkImage.tsx`: بارگذاری Texture و مدیریت خطای بارگذاری.
+- `scenes/objects/artworks/ArtworkFrame.tsx`: قاب و اندازه‌گذاری متناسب با نسبت تصویر؛ جداسازی زیرشاخه تصویر از هندسه قاب.
+- `scenes/objects/artworks/ArtworkImage.tsx`: بارگذاری Texture و تنظیم Color Space.
+- `scenes/objects/artworks/ArtworkErrorBoundary.tsx`: مرز خطای مستقل برای هر Artwork و نمایش Placeholder محلی در صورت شکست بارگذاری/رندر تصویر.
 - `scenes/objects/artworks/GalleryArtworks.tsx`: ترکیب آثار در Scene.
 - `controllers/first-person/hooks/useArtworkRaycast.ts`: Raycast از مرکز دید و انتخاب با کلید E.
 
@@ -177,6 +178,9 @@ feat(gallery): implement first gallery room
 ### 8.3 اصلاحات انجام‌شده
 
 - رفع مشکل Texture با Clone کردن Texture کش‌شده، بدون تغییر دادن Loader Cache.
+- افزودن Error Boundary مستقل برای هر تصویر؛ Error Boundary دور `Suspense` قرار گرفته و Fallback آن درون R3F Canvas یک Plane جایگزین رندر می‌کند.
+- هندسه قاب خارج از Error Boundary باقی مانده است؛ خطای یک تصویر نباید قاب یا Artworkهای دیگر را از Scene حذف کند.
+- Dependency جدیدی اضافه نشده است.
 - اصلاح جریان بستن پنل و بازگشت مستقیم به گالری.
 - حذف وابستگی‌های غیرضروری مربوط به نمایش خطای Pointer Lock.
 
@@ -189,9 +193,11 @@ feat(gallery): implement first gallery room
 - `npm run build` — موفق.
 - تست دستی مرورگر — موفق؛ نمایش تصاویر آثار، انتخاب با کلید `E`، نمایش پنل اطلاعات اثر صحیح، توقف کنترلر هنگام بازبودن پنل، بستن پنل و بازگشت مستقیم به گالری، ازسرگیری کنترل و Pointer Lock و رفتار Escape بررسی و تأیید شده‌اند.
 
-اسکریپت تست خودکار مستقل در `package.json` تعریف نشده است؛ بنابراین پذیرش این فاز بر اساس بررسی‌های خودکار موجود و تست دستی گزارش‌شده توسط کاربر انجام شده است.
+اسکریپت تست خودکار مستقل در `package.json` تعریف نشده است. تست‌های قبلی کاربر پیش از اضافه‌شدن Error Boundary اجرا شده‌اند؛ بنابراین برای شاخه اصلاح، نتیجه Build/Lint/Format و تست دستی خطای عمدی تصویر هنوز نامشخص است و باید محلی اجرا شود.
 
-### 8.5 نتیجه پذیرش
+### 8.5 پذیرش نسخه پایه و وضعیت اصلاح جاری
+
+موارد زیر مربوط به نسخه پایه Phase 4 هستند و قبلاً توسط کاربر گزارش شده‌اند:
 
 - [x] نمایش تصاویر آثار در صحنه سه‌بعدی.
 - [x] بررسی بارگذاری تصاویر شش اثر.
@@ -200,14 +206,22 @@ feat(gallery): implement first gallery room
 - [x] بازگشت مستقیم به گالری با بستن پنل.
 - [x] ازسرگیری کنترلر و Pointer Lock.
 - [x] بررسی رفتار کلید Escape.
-- [x] اجرای `npm run format:check`.
-- [x] اجرای `npm run lint`.
-- [x] اجرای `npm run build`.
-- [x] تأیید نهایی کاربر.
+- [x] اجرای `npm run format:check`، `npm run lint` و `npm run build` روی نسخه پایه.
+- [x] تأیید و Merge نسخه پایه توسط کاربر.
 
-### 8.6 Known Issues
+موارد جدید این شاخه هنوز تأیید نشده‌اند:
+
+- [x] پیاده‌سازی Error Boundary مستقل برای هر Artwork.
+- [ ] اجرای مجدد `npm run format:check`.
+- [ ] اجرای مجدد `npm run lint`.
+- [ ] اجرای مجدد `npm run build`.
+- [ ] تست URL نامعتبر برای یک Artwork و اطمینان از باقی‌ماندن قاب و پنج Artwork دیگر.
+- [ ] تأیید کاربر برای Merge شاخه اصلاح.
+
+### 8.6 Known Issues و موارد در انتظار
 
 - مشکل Mouse Look طبق تصمیم قبلی کاربر تا مرحله پایانی پروژه به تعویق افتاده است. این مورد مربوط به Phase 3 است و در این فاز رفع نشده است.
+- Error Boundary جدید از نظر کد پیاده‌سازی شده، اما رفتار آن در برابر URL تصویر نامعتبر هنوز در مرورگر تأیید نشده است.
 
 ### 8.7 ادغام در main
 
@@ -225,7 +239,7 @@ d2f2348 feat: complete artwork system
 
 ### 8.8 گام بعدی
 
-شروع Phase 5 — UI & User Experience؛ ابتدا بررسی وضعیت فعلی UI و تقسیم کارهای فاز به تسک‌های کوچک با معیار پذیرش مشخص.
+ابتدا شاخه `fix/phase-4-texture-error-boundary` را در محیط محلی دریافت و تست کن. پس از موفقیت Build/Lint/Format و تست دستی خرابی یک تصویر، نتیجه را ثبت و شاخه را با تأیید کاربر در `main` ادغام کن. سپس وارد برنامه‌ریزی اجرایی Phase 5 — UI & User Experience شو.
 
 ## 9. قاعده ادامه کار
 

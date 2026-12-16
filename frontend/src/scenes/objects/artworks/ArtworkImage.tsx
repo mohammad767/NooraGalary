@@ -53,7 +53,6 @@ function ArtworkImage({
       isActive = false
       image.onload = null
       image.onerror = null
-      image.src = ''
     }
   }, [imageUrl, onAspectRatioChange])
 

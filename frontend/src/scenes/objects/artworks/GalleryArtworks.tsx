@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { Group } from 'three'
+import type { Group } from 'three'
 import type { Artwork } from '../../../features/artworks/types/artwork.types'
 import useArtworkRaycast from '../../../controllers/first-person/hooks/useArtworkRaycast'
 import ArtworkFrame from './ArtworkFrame'

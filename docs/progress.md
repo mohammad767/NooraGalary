@@ -1,7 +1,7 @@
 # وضعیت پیشرفت پروژه NooraGalary
 
 > آخرین به‌روزرسانی: 2026-12-16
-> آخرین Commit بررسی‌شده: شاخه `feature/phase-4-artwork-system` — آخرین تغییر `da4f513`
+> آخرین Commit بررسی‌شده: شاخه `feature/phase-4-artwork-system` — snapshot فعلی پس از پیاده‌سازی اولیه Phase 4
 > شاخه مبنای توسعه: `main` با Phase 3 پیاده‌سازی‌شده و پذیرش مشروط
 > وضعیت: پیاده‌سازی اولیه Phase 4 انجام شده؛ تست محلی و تأیید بصری در انتظار است.
 > فاز جاری: Phase 4 — Artwork System

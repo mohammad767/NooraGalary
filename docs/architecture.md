@@ -41,13 +41,34 @@ NooraGalary/
         ├── app/
         │   ├── App.tsx
         │   └── App.css
+        ├── controllers/
+        │   └── first-person/
+        │       ├── FirstPersonController.tsx
+        │       └── hooks/
+        │           ├── useArtworkRaycast.ts
+        │           ├── useFirstPersonInput.ts
+        │           └── usePointerLock.ts
+        ├── features/
+        │   └── artworks/
+        │       ├── components/ArtworkInfoPanel.tsx
+        │       ├── data/mockArtworks.ts
+        │       ├── hooks/useArtworkSelection.ts
+        │       ├── types/artwork.types.ts
+        │       └── utils/artworkPlacement.ts
+        ├── scenes/
+        │   ├── GalleryCanvas.tsx
+        │   ├── GalleryScene.tsx
+        │   ├── physics/
+        │   └── objects/
+        │       ├── FoundationObjects.tsx
+        │       ├── GalleryRoom.tsx
+        │       └── artworks/
+        │           ├── ArtworkErrorBoundary.tsx
+        │           ├── ArtworkFrame.tsx
+        │           ├── ArtworkImage.tsx
+        │           └── GalleryArtworks.tsx
         ├── index.css
-        └── scenes/
-            ├── GalleryCanvas.tsx
-            ├── GalleryScene.tsx
-            └── objects/
-                ├── FoundationObjects.tsx
-                └── GalleryRoom.tsx
+        └── main.tsx
 ```
 
 این فهرست، ساختار مرتبط با بخش‌های اجرایی بررسی‌شده است و فهرست کامل همه فایل‌های Repository نیست. پوشه‌های `controllers`، `features`، `hooks` و سایر پوشه‌های پایه در صورت نیاز توسعه می‌یابند؛ وجود آن‌ها به معنی وجود قابلیت اجرایی نیست.

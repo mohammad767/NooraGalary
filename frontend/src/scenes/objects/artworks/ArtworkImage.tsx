@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { SRGBColorSpace, Texture } from 'three'
+import { useEffect } from 'react'
+import { useLoader } from '@react-three/fiber'
+import { SRGBColorSpace, TextureLoader } from 'three'
 
 interface ArtworkImageProps {
   artworkId: string
@@ -16,60 +17,26 @@ function ArtworkImage({
   height,
   onAspectRatioChange,
 }: ArtworkImageProps) {
-  const [texture, setTexture] = useState<Texture | null>(null)
-  const [hasError, setHasError] = useState(false)
+  const texture = useLoader(TextureLoader, imageUrl)
+
+  // Artwork images are color data, so render them in the sRGB color space.
+  if (texture.colorSpace !== SRGBColorSpace) {
+    texture.colorSpace = SRGBColorSpace
+    texture.needsUpdate = true
+  }
 
   useEffect(() => {
-    let isActive = true
-    const image = new Image()
-    image.crossOrigin = 'anonymous'
-    image.decoding = 'async'
+    const image = texture.image as HTMLImageElement
 
-    image.onload = () => {
-      if (!isActive) {
-        return
-      }
-
-      const nextTexture = new Texture(image)
-      nextTexture.colorSpace = SRGBColorSpace
-      nextTexture.needsUpdate = true
-
-      setTexture(nextTexture)
-
-      if (image.naturalWidth > 0 && image.naturalHeight > 0) {
-        onAspectRatioChange(image.naturalWidth / image.naturalHeight)
-      }
+    if (image.naturalWidth > 0 && image.naturalHeight > 0) {
+      onAspectRatioChange(image.naturalWidth / image.naturalHeight)
     }
-
-    image.onerror = () => {
-      if (isActive) {
-        setHasError(true)
-      }
-    }
-
-    image.src = imageUrl
-
-    return () => {
-      isActive = false
-      image.onload = null
-      image.onerror = null
-    }
-  }, [imageUrl, onAspectRatioChange])
-
-  useEffect(() => {
-    return () => {
-      texture?.dispose()
-    }
-  }, [texture])
+  }, [texture, onAspectRatioChange])
 
   return (
     <mesh userData={{ artworkId }} position={[0, 0, 0.065]}>
       <planeGeometry args={[width, height]} />
-      <meshBasicMaterial
-        color={texture ? '#ffffff' : hasError ? '#493c35' : '#82796d'}
-        map={texture ?? undefined}
-        toneMapped={false}
-      />
+      <meshBasicMaterial map={texture} toneMapped={false} />
     </mesh>
   )
 }

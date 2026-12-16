@@ -67,27 +67,33 @@ The initial product scope includes:
 NooraGalary/
 ├── backend/
 │   └── .gitkeep
-│
 ├── docs/
 │   ├── architecture.md
 │   ├── decisions.md
 │   ├── development-roadmap.md
 │   └── progress.md
-│
 └── frontend/
     ├── public/
     │   └── assets/
     │       ├── artworks/
     │       ├── models/
     │       └── textures/
-    │
     └── src/
         ├── app/
-        ├── components/
-        │   └── ui/
         ├── controllers/
+        │   └── first-person/
+        │       ├── FirstPersonController.tsx
+        │       └── hooks/
+        │           ├── useArtworkRaycast.ts
+        │           ├── useFirstPersonInput.ts
+        │           └── usePointerLock.ts
         ├── features/
-        ├── hooks/
+        │   └── artworks/
+        │       ├── components/ArtworkInfoPanel.tsx
+        │       ├── data/mockArtworks.ts
+        │       ├── hooks/useArtworkSelection.ts
+        │       ├── types/artwork.types.ts
+        │       └── utils/artworkPlacement.ts
         ├── scenes/
         │   ├── GalleryCanvas.tsx
         │   ├── GalleryScene.tsx
@@ -99,15 +105,6 @@ NooraGalary/
         │           ├── ArtworkFrame.tsx
         │           ├── ArtworkImage.tsx
         │           └── GalleryArtworks.tsx
-        ├── features/
-        │   └── artworks/
-        │       ├── components/
-        │       ├── data/
-        │       ├── hooks/
-        │       ├── types/
-        │       └── utils/
-        └── controllers/
-            └── first-person/
         ├── services/
         ├── styles/
         ├── types/

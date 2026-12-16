@@ -116,11 +116,10 @@ NooraGalary/
 مسیر: `frontend/src/scenes/GalleryScene.tsx`
 
 مسئولیت:
-- تعریف پس‌زمینه صحنه.
-- افزودن نور محیطی (`ambientLight`).
-- افزودن نور جهت‌دار (`directionalLight`).
-- افزودن نورهای نقطه‌ای (`pointLight`).
-- واردکردن و نمایش `GalleryRoom`.
+- تعریف پس‌زمینه صحنه و نورپردازی.
+- ترکیب `GalleryRoom` و Colliderهای آن.
+- میزبانی `FirstPersonController` در محدوده Physics.
+- رندر آثار سالن جاری از Mock Data با `GalleryArtworks`.
 
 ### 4.4 `GalleryRoom`
 
@@ -176,7 +175,7 @@ UI / Pages
 
 این نمودار معماری هدف را نمایش می‌دهد؛ اجزای آن هنوز به‌طور کامل پیاده‌سازی نشده‌اند.
 
-## 6. طراحی هدف Phase 3 — First Person Controller
+## 6. معماری پیاده‌سازی‌شده Phase 3 — First Person Controller
 
 Phase 3 باید کنترلر را از Canvas و هندسه اتاق جدا نگه دارد. طراحی پیشنهادی:
 
@@ -213,7 +212,7 @@ Phase 3 باید کنترلر را از Canvas و هندسه اتاق جدا ن�
 - `react ^19`
 - `three >=0.159.0`
 
-نسخه‌های پروژه (`@react-three/fiber@9.8.2`، `react@19.3.1` و `three@0.187.0`) در این محدوده‌ها قرار دارند. این ارزیابی، بررسی محدوده نسخه‌هاست و جایگزین نصب و Build واقعی نیست. نصب Rapier و آزمون عملی آن باید در شروع پیاده‌سازی Phase 3 انجام شود.
+نسخه‌های پروژه (`@react-three/fiber@9.8.2`، `react@19.3.1` و `three@0.187.0`) در این محدوده‌ها قرار دارند. `@react-three/rapier@2.2.0` در پروژه نصب و در کنترلر استفاده شده است. Build و تست محلی شاخه فعلی Phase 4 هنوز باید اجرا شوند.
 
 مستندات مرجع: [@react-three/rapier](https://pmndrs.github.io/react-three-rapier/) و [React Three Fiber](https://r3f.docs.pmnd.rs/getting-started/introduction).
 

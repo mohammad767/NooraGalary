@@ -1,7 +1,20 @@
 import { Canvas } from '@react-three/fiber'
+import type { Artwork } from '../features/artworks/types/artwork.types'
 import GalleryScene from './GalleryScene'
 
-function GalleryCanvas() {
+interface GalleryCanvasProps {
+  controllerEnabled: boolean
+  onArtworkSelect: (artworkId: string) => void
+  onPointerLockChange: (isLocked: boolean) => void
+  onResumeRequestReady: (request: (() => Promise<void>) | null) => void
+}
+
+function GalleryCanvas({
+  controllerEnabled,
+  onArtworkSelect,
+  onPointerLockChange,
+  onResumeRequestReady,
+}: GalleryCanvasProps) {
   return (
     <div className="gallery-canvas">
       <Canvas
@@ -18,7 +31,12 @@ function GalleryCanvas() {
           alpha: false,
         }}
       >
-        <GalleryScene />
+        <GalleryScene
+          controllerEnabled={controllerEnabled}
+          onArtworkSelect={onArtworkSelect}
+          onPointerLockChange={onPointerLockChange}
+          onResumeRequestReady={onResumeRequestReady}
+        />
       </Canvas>
     </div>
   )

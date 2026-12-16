@@ -1,0 +1,88 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { Raycaster, Vector2, type Group, type Object3D } from 'three'
+
+const MAX_ARTWORK_INTERACTION_DISTANCE = 6
+
+interface UseArtworkRaycastOptions {
+  targetGroup: React.RefObject<Group | null>
+  enabled: boolean
+  onSelect: (artworkId: string) => void
+}
+
+function findArtworkId(object: Object3D): string | null {
+  let current: Object3D | null = object
+
+  while (current) {
+    const artworkId = current.userData.artworkId
+
+    if (typeof artworkId === 'string') {
+      return artworkId
+    }
+
+    current = current.parent
+  }
+
+  return null
+}
+
+function useArtworkRaycast({ targetGroup, enabled, onSelect }: UseArtworkRaycastOptions) {
+  const { camera, gl } = useThree()
+  const raycaster = useMemo(() => new Raycaster(), [])
+  const screenCenter = useMemo(() => new Vector2(0, 0), [])
+  const hoveredArtworkRef = useRef<string | null>(null)
+  const [hoveredArtworkId, setHoveredArtworkId] = useState<string | null>(null)
+
+  useFrame(() => {
+    let nextArtworkId: string | null = null
+
+    if (enabled && document.pointerLockElement === gl.domElement && targetGroup.current) {
+      raycaster.setFromCamera(screenCenter, camera)
+
+      const intersections = raycaster.intersectObjects(targetGroup.current.children, true)
+      const nearestArtwork = intersections.find(
+        (intersection) => intersection.distance <= MAX_ARTWORK_INTERACTION_DISTANCE,
+      )
+
+      if (nearestArtwork) {
+        nextArtworkId = findArtworkId(nearestArtwork.object)
+      }
+    }
+
+    if (hoveredArtworkRef.current !== nextArtworkId) {
+      hoveredArtworkRef.current = nextArtworkId
+      setHoveredArtworkId(nextArtworkId)
+    }
+  })
+
+  useEffect(() => {
+    if (!enabled) return
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.code !== 'KeyE' ||
+        event.repeat ||
+        document.pointerLockElement !== gl.domElement
+      ) {
+        return
+      }
+
+      const artworkId = hoveredArtworkRef.current
+
+      if (!artworkId) return
+
+      event.preventDefault()
+      onSelect(artworkId)
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [enabled, gl.domElement, onSelect])
+
+  return hoveredArtworkId
+}
+
+export default useArtworkRaycast

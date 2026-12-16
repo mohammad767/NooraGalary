@@ -1,5 +1,4 @@
 import { Canvas } from '@react-three/fiber'
-import type { Artwork } from '../features/artworks/types/artwork.types'
 import GalleryScene from './GalleryScene'
 
 interface GalleryCanvasProps {

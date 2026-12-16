@@ -1,4 +1,5 @@
 import { mockArtworks } from '../features/artworks/data/mockArtworks'
+import { getArtworksForRoom } from '../features/artworks/utils/artworkPlacement'
 import GalleryArtworks from './objects/artworks/GalleryArtworks'
 import FirstPersonController from '../controllers/first-person/FirstPersonController'
 import GalleryPhysics from './physics/GalleryPhysics'
@@ -11,6 +12,8 @@ interface GallerySceneProps {
   onPointerLockChange: (isLocked: boolean) => void
   onResumeRequestReady: (request: (() => Promise<void>) | null) => void
 }
+
+const mainGalleryArtworks = getArtworksForRoom(mockArtworks, 'main-gallery')
 
 function GalleryScene({
   controllerEnabled,
@@ -33,7 +36,7 @@ function GalleryScene({
       <pointLight position={[3, 3.8, 4]} color="#ffe2bd" intensity={6} distance={12} />
 
       <GalleryArtworks
-        artworks={mockArtworks}
+        artworks={mainGalleryArtworks}
         enabled={controllerEnabled}
         onSelect={onArtworkSelect}
       />

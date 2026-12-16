@@ -438,9 +438,9 @@ The artwork system and its interaction lifecycle are implemented. General site n
 ### Controller Pause and Resume
 
 - Selecting an artwork disables the controller and exits Pointer Lock through the existing controller lifecycle.
-- Closing the panel shows a dedicated Resume overlay.
-- Resume requests Pointer Lock directly from the button click handler.
-- Pointer Lock request errors are forwarded to the application and shown in the start hint.
+- Closing the panel invokes the registered resume request synchronously from the close-button click handler, then clears the selection and re-enables the controller.
+- No intermediate Resume overlay is used in the current flow; the close-button action itself is the user gesture for requesting Pointer Lock.
+- Pointer Lock state is reported back to the application through the controller callback.
 
 ### Verification Status
 

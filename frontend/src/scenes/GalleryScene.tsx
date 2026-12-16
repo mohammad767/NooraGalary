@@ -1,4 +1,3 @@
-import type { Artwork } from '../features/artworks/types/artwork.types'
 import { mockArtworks } from '../features/artworks/data/mockArtworks'
 import GalleryArtworks from './objects/artworks/GalleryArtworks'
 import FirstPersonController from '../controllers/first-person/FirstPersonController'

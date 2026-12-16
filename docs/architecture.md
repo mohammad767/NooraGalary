@@ -16,11 +16,11 @@ NooraGalary یک گالری هنری سه‌بعدی تحت وب است. تجر�
 
 آخرین وضعیت بررسی‌شده در GitHub:
 
-- شاخه: `main`
-- Commit: `122daaa200251508cba897b3e5a5cb1f0a922d3f`
-- پیام: `feat(gallery): implement first gallery room`
+- شاخه مبنای Phase 3: `main`، Commit `f2843d3`.
+- شاخه توسعه Phase 4: `feature/phase-4-artwork-system`.
+- Phase 4 شامل Artwork Model، Mock Data، رندر تابلو، Raycasting، پنل اطلاعات و چرخه توقف/ازسرگیری کنترلر است.
 
-پس از بازبینی کد، مستندات وضعیت Phase 2 و طرح Phase 3 نیز با شاخه `main` همگام شدند.
+Working Tree محلی کاربر از طریق GitHub قابل مشاهده نیست؛ Build و تست مرورگر باید در محیط محلی انجام شوند.
 
 این بررسی از طریق GitHub انجام شده است. وضعیت Working Tree محلی کاربر از راه دور قابل مشاهده نیست و درباره تمیزبودن آن ادعایی نمی‌شود.
 
@@ -71,7 +71,7 @@ NooraGalary/
 | ESLint | نصب و اجراشده |
 | Prettier | نصب و اجراشده |
 | `@react-three/drei` | نصب نشده |
-| `@react-three/rapier` | در Commit بررسی‌شده نصب نشده |
+| `@react-three/rapier` | `2.2.0` نصب‌شده و استفاده‌شده در کنترلر |
 
 نسخه‌های بالا بر اساس گزارش‌های ترمینال کاربر ثبت شده‌اند. برای بررسی مجدد نسخه‌های نصب‌شده، دستور `npm ls --depth=0` باید در پوشه `frontend` اجرا شود.
 
@@ -116,11 +116,10 @@ NooraGalary/
 مسیر: `frontend/src/scenes/GalleryScene.tsx`
 
 مسئولیت:
-- تعریف پس‌زمینه صحنه.
-- افزودن نور محیطی (`ambientLight`).
-- افزودن نور جهت‌دار (`directionalLight`).
-- افزودن نورهای نقطه‌ای (`pointLight`).
-- واردکردن و نمایش `GalleryRoom`.
+- تعریف پس‌زمینه صحنه و نورپردازی.
+- ترکیب `GalleryRoom` و Colliderهای آن.
+- میزبانی `FirstPersonController` در محدوده Physics.
+- رندر آثار سالن جاری از Mock Data با `GalleryArtworks`.
 
 ### 4.4 `GalleryRoom`
 
@@ -176,7 +175,7 @@ UI / Pages
 
 این نمودار معماری هدف را نمایش می‌دهد؛ اجزای آن هنوز به‌طور کامل پیاده‌سازی نشده‌اند.
 
-## 6. طراحی هدف Phase 3 — First Person Controller
+## 6. معماری پیاده‌سازی‌شده Phase 3 — First Person Controller
 
 Phase 3 باید کنترلر را از Canvas و هندسه اتاق جدا نگه دارد. طراحی پیشنهادی:
 
@@ -213,7 +212,7 @@ Phase 3 باید کنترلر را از Canvas و هندسه اتاق جدا ن�
 - `react ^19`
 - `three >=0.159.0`
 
-نسخه‌های پروژه (`@react-three/fiber@9.8.2`، `react@19.3.1` و `three@0.187.0`) در این محدوده‌ها قرار دارند. این ارزیابی، بررسی محدوده نسخه‌هاست و جایگزین نصب و Build واقعی نیست. نصب Rapier و آزمون عملی آن باید در شروع پیاده‌سازی Phase 3 انجام شود.
+نسخه‌های پروژه (`@react-three/fiber@9.8.2`، `react@19.3.1` و `three@0.187.0`) در این محدوده‌ها قرار دارند. `@react-three/rapier@2.2.0` در پروژه نصب و در کنترلر استفاده شده است. Build و تست محلی شاخه فعلی Phase 4 هنوز باید اجرا شوند.
 
 مستندات مرجع: [@react-three/rapier](https://pmndrs.github.io/react-three-rapier/) و [React Three Fiber](https://r3f.docs.pmnd.rs/getting-started/introduction).
 
@@ -243,7 +242,7 @@ Backend پس از تثبیت هسته Frontend و مطابق نقشه راه ت�
 
 در معماری هدف، محیط سه‌بعدی در محدوده‌ای مشخص مانند `GalleryCanvas` میزبانی می‌شود. UI وضعیت‌های سطح محصول را مدیریت می‌کند و Scene مسئول رندر محیط و تعاملات سه‌بعدی است.
 
-قابلیت‌های آتی شامل انتقال وضعیت Loading و Error، انتخاب Artwork با Raycasting، نمایش پنل اطلاعات، غیرفعال‌کردن کنترلر هنگام بازبودن پنل یا منو و بازگرداندن کنترل پس از بستن آن است. این قابلیت‌های Artwork و UI در Phase 3 پیاده‌سازی نمی‌شوند.
+قابلیت‌های آتی شامل انتقال وضعیت Loading و Error، انتخاب Artwork با Raycasting، نمایش پنل اطلاعات، غیرفعال‌کردن کنترلر هنگام بازبودن پنل یا منو و بازگرداندن کنترل پس از بستن آن است. این سیستم Artwork و پنل اطلاعات در Phase 4 پیاده‌سازی می‌شوند؛ رابط عمومی سایت و UX گسترده‌تر در Phase 5 باقی می‌مانند.
 
 ## 9. هشدارهای شناخته‌شده
 
@@ -385,3 +384,39 @@ The domain model should include:
 Phase 4 includes the artwork information panel and the interaction lifecycle required for artwork inspection. General site navigation, landing page, loading experience, and broader UX polish remain in Phase 5.
 
 <!-- END_PHASE_4_ARCHITECTURE -->
+
+
+## 13. Phase 4 — Artwork System (Implementation Snapshot)
+
+### Domain and Mock Data
+
+- `features/artworks/types/artwork.types.ts` defines `Artwork`, `ArtworkPlacement`, and a tuple-based 3D vector contract.
+- `features/artworks/data/mockArtworks.ts` provides six sample records for the `main-gallery` room.
+- `features/artworks/utils/artworkPlacement.ts` filters records by room ID.
+- The model includes ID, title, description, artist, image URL, optional metadata, room ID, position, rotation, and scale.
+
+### Rendering
+
+- `scenes/objects/artworks/ArtworkFrame.tsx` renders the frame and derives image dimensions from the loaded image aspect ratio.
+- `ArtworkImage.tsx` loads image textures with `TextureLoader`, sets the texture color space to sRGB, and displays a fallback material on load failure.
+- `GalleryArtworks.tsx` composes the artwork instances in the scene.
+- No additional runtime dependency was introduced.
+
+### Selection and UI State
+
+- `controllers/first-person/hooks/useArtworkRaycast.ts` casts from the camera center while Pointer Lock is active, ignores non-artwork geometry, and limits selection distance to six scene units.
+- The visitor presses `E` to select the currently targeted artwork.
+- `features/artworks/hooks/useArtworkSelection.ts` owns selected artwork ID state.
+- `ArtworkInfoPanel.tsx` displays the selected artwork metadata and has an image error fallback.
+- The scene communicates an artwork ID to the application layer; UI components do not consume Three.js objects.
+
+### Controller Pause and Resume
+
+- Selecting an artwork disables the controller and exits Pointer Lock through the existing controller lifecycle.
+- Closing the panel shows a dedicated Resume overlay.
+- Resume requests Pointer Lock directly from the button click handler.
+- Pointer Lock request errors are forwarded to the application and shown in the start hint.
+
+### Verification Status
+
+This snapshot records implementation, not acceptance. Build, lint, formatting, and browser interaction checks have not been run in the user's local environment. The known Phase 3 Mouse Look issue remains deferred to the final maintenance pass.

@@ -1,10 +1,10 @@
 # وضعیت پیشرفت پروژه NooraGalary
 
 > آخرین به‌روزرسانی: 2026-12-16
-> آخرین Commit بررسی‌شده: `f2843d3`
-> شاخه بررسی‌شده: `main`
-> وضعیت: Phase 3 پیاده‌سازی شده؛ یک ایراد شناخته‌شده با تصمیم کاربر به انتهای پروژه موکول شده است.
-> فاز بعدی: Phase 4 — Artwork System
+> آخرین Commit بررسی‌شده: شاخه `feature/phase-4-artwork-system` — snapshot فعلی پس از پیاده‌سازی اولیه Phase 4
+> شاخه مبنای توسعه: `main` با Phase 3 پیاده‌سازی‌شده و پذیرش مشروط
+> وضعیت: پیاده‌سازی اولیه Phase 4 انجام شده؛ تست محلی و تأیید بصری در انتظار است.
+> فاز جاری: Phase 4 — Artwork System
 
 
 ## 1. خلاصه وضعیت
@@ -101,7 +101,7 @@ feat(gallery): implement first gallery room
 
 ### 5.1 پیاده‌سازی موجود در Repository
 
-آخرین نسخه بررسی‌شده از شاخه `main` در Commit `f2843d3` قرار دارد. اجزای زیر در Repository موجودند:
+نسخه مبنای Phase 3 در شاخه `main` با Commit `f2843d3` بررسی شده است. اجزای زیر در Repository موجودند:
 
 - `GalleryPhysics.tsx` برای راه‌اندازی Physics با Rapier.
 - `GalleryRoomColliders.tsx` برای Colliderهای ثابت اتاق.
@@ -129,7 +129,7 @@ feat(gallery): implement first gallery room
 
 ### 5.4 وضعیت ابزارهای کنترل کیفیت
 
-اسکریپت‌های `build`، `lint` و `format:check` در `frontend/package.json` وجود دارند. اجرای آن‌ها روی Snapshot فعلی Commit `f2843d3` در این بررسی انجام نشده است؛ بنابراین نتیجه آن‌ها **نامشخص/در انتظار اجرای محلی** است. در Repository نیز اسکریپت تست خودکار مستقلی تعریف نشده است.
+اسکریپت‌های `build`، `lint` و `format:check` در `frontend/package.json` وجود دارند. اجرای آن‌ها روی شاخه Phase 4 در این محیط انجام نشده است؛ بنابراین نتیجه آن‌ها **نامشخص/در انتظار اجرای محلی** است. در Repository نیز اسکریپت تست خودکار مستقلی تعریف نشده است.
 
 ## 6. تصمیم برای ادامه به Phase 4
 
@@ -145,21 +145,74 @@ feat(gallery): implement first gallery room
 | Phase 1 | 3D Foundation | تکمیل‌شده |
 | Phase 2 | First Gallery Room | تکمیل‌شده و Commit شده |
 | Phase 3 | First Person Controller | پیاده‌سازی‌شده؛ پذیرش مشروط با Mouse Look به‌عنوان Known Issue |
-| Phase 4 | Artwork System | آماده برنامه‌ریزی فنی؛ پیاده‌سازی آغاز نشده |
+| Phase 4 | Artwork System | پیاده‌سازی تکمیل شده؛ در انتظار تست و پذیرش نهایی |
 | Phase 5 | UI & User Experience | شروع نشده |
 | Phase 6 | Multi-Room Architecture | شروع نشده |
 | Phase 7 | Backend Integration | شروع نشده |
 | Phase 8 | Optimization & Release | شروع نشده |
 
-## 8. کارهای بعدی
+## 8. وضعیت پیاده‌سازی Phase 4
 
-1. ارائه و تأیید طرح فنی Phase 4.
-2. پیاده‌سازی Mock Data، مدل Artwork و اجزای رندر آثار.
-3. پیاده‌سازی انتخاب اثر با Raycasting از مرکز دید بازدیدکننده.
-4. پیاده‌سازی پنل اطلاعات و جریان توقف/ازسرگیری کنترلر.
-5. اجرای Build، Lint و Format Check و تست دستی Phase 4 پس از پیاده‌سازی.
-6. بازگشت به Known Issue مربوط به Mouse Look در مرحله پایانی پروژه.
+### 8.1 فایل‌های ایجادشده
 
-## 8. قاعده ادامه کار
+- `features/artworks/types/artwork.types.ts`: مدل Artwork و Placement.
+- `features/artworks/data/mockArtworks.ts`: شش رکورد Mock برای سالن اصلی.
+- `features/artworks/utils/artworkPlacement.ts`: فیلترکردن آثار بر اساس Room ID.
+- `features/artworks/hooks/useArtworkSelection.ts`: وضعیت انتخاب اثر.
+- `features/artworks/components/ArtworkInfoPanel.tsx`: پنل اطلاعات اثر.
+- `scenes/objects/artworks/ArtworkFrame.tsx`: قاب و اندازه‌گذاری متناسب با نسبت تصویر.
+- `scenes/objects/artworks/ArtworkImage.tsx`: بارگذاری Texture و مدیریت خطای بارگذاری.
+- `scenes/objects/artworks/GalleryArtworks.tsx`: ترکیب آثار در Scene.
+- `controllers/first-person/hooks/useArtworkRaycast.ts`: Raycast از مرکز دید و انتخاب با کلید E.
 
-شروع پیاده‌سازی هر فاز فقط پس از ارائه طرح فنی و دریافت تأیید صریح کاربر مجاز است. موفقیت تست‌ها فقط بر اساس اجرای واقعی و شواهد ثبت می‌شود. هیچ قابلیت Phase 4 یا فازهای بعدی نباید در Phase 3 وارد شود.
+### 8.2 اتصال اجزا
+
+- آثار Mock در `GalleryScene` بر اساس Room ID فیلتر و رندر می‌شوند.
+- انتخاب اثر از طریق Raycast مرکز دوربین و کلید `E` انجام می‌شود.
+- هنگام انتخاب اثر، کنترلر غیرفعال و Pointer Lock آزاد می‌شود.
+- با بستن پنل اطلاعات، درخواست Pointer Lock مستقیماً از رویداد کلیک انجام می‌شود و کاربر به گالری بازمی‌گردد.
+- Overlay میانی ادامه بازدید از جریان فعلی حذف شده است.
+- هیچ Dependency جدیدی اضافه نشده و هندسه اتاق و Colliderها تغییر نکرده‌اند.
+
+### 8.3 اصلاحات انجام‌شده
+
+- رفع مشکل Texture با Clone کردن Texture کش‌شده، بدون تغییر دادن Loader Cache.
+- اصلاح جریان بستن پنل و بازگشت مستقیم به گالری.
+- حذف وابستگی‌های غیرضروری مربوط به نمایش خطای Pointer Lock.
+
+### 8.4 وضعیت بررسی و تست
+
+- بازبینی ایستای تغییرات از طریق GitHub انجام شده است.
+- تصاویر آثار قبلاً پس از اصلاح Texture به‌درستی نمایش داده شده‌اند.
+- Format Check، Lint و Build هنوز در محیط محلی اجرا نشده‌اند.
+- تست نهایی مرورگر و بررسی کامل تعاملات هنوز باقی مانده است.
+- اسکریپت تست خودکار مستقل در `package.json` وجود ندارد.
+
+### 8.5 تست‌های باقی‌مانده
+
+- [ ] بررسی نمایش تصاویر آثار در صحنه سه‌بعدی.
+- [ ] بررسی بارگذاری موفق هر شش تصویر.
+- [ ] بررسی انتخاب اثر با کلید `E`.
+- [ ] بررسی نمایش اطلاعات اثر صحیح.
+- [ ] بررسی بازگشت مستقیم به گالری با بستن پنل.
+- [ ] بررسی ازسرگیری کنترلر و Pointer Lock.
+- [ ] بررسی رفتار کلید Escape.
+- [ ] اجرای `npm run format:check`.
+- [ ] اجرای `npm run lint`.
+- [ ] اجرای `npm run build`.
+
+### 8.6 Known Issues
+
+- مشکل Mouse Look طبق تصمیم کاربر تا مرحله پایانی پروژه به تعویق افتاده است.
+
+### 8.7 گام بعدی
+
+1. اجرای بررسی‌های خودکار.
+2. انجام تست‌های دستی مرورگر.
+3. ثبت نتایج واقعی و اصلاح مشکلات احتمالی.
+4. دریافت تأیید کاربر برای پذیرش Phase 4.
+5. ادغام در `main` پس از تأیید صریح کاربر.
+
+## 9. قاعده ادامه کار
+
+شروع هر فاز نیازمند طرح فنی و تأیید صریح کاربر است. موفقیت تست‌ها فقط بر اساس اجرای واقعی و شواهد ثبت می‌شود.

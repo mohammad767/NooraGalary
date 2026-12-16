@@ -1,9 +1,26 @@
+import { mockArtworks } from '../features/artworks/data/mockArtworks'
+import { getArtworksForRoom } from '../features/artworks/utils/artworkPlacement'
+import GalleryArtworks from './objects/artworks/GalleryArtworks'
+import FirstPersonController from '../controllers/first-person/FirstPersonController'
 import GalleryPhysics from './physics/GalleryPhysics'
 import GalleryRoom from './objects/GalleryRoom'
 import GalleryRoomColliders from './objects/GalleryRoomColliders'
-import FirstPersonController from '../controllers/first-person/FirstPersonController'
 
-function GalleryScene() {
+interface GallerySceneProps {
+  controllerEnabled: boolean
+  onArtworkSelect: (artworkId: string) => void
+  onPointerLockChange: (isLocked: boolean) => void
+  onResumeRequestReady: (request: (() => Promise<void>) | null) => void
+}
+
+const mainGalleryArtworks = getArtworksForRoom(mockArtworks, 'main-gallery')
+
+function GalleryScene({
+  controllerEnabled,
+  onArtworkSelect,
+  onPointerLockChange,
+  onResumeRequestReady,
+}: GallerySceneProps) {
   return (
     <>
       <color attach="background" args={['#151515']} />
@@ -18,10 +35,20 @@ function GalleryScene() {
 
       <pointLight position={[3, 3.8, 4]} color="#ffe2bd" intensity={6} distance={12} />
 
+      <GalleryArtworks
+        artworks={mainGalleryArtworks}
+        enabled={controllerEnabled}
+        onSelect={onArtworkSelect}
+      />
+
       <GalleryPhysics>
         <GalleryRoom />
         <GalleryRoomColliders />
-        <FirstPersonController />
+        <FirstPersonController
+          enabled={controllerEnabled}
+          onPointerLockChange={onPointerLockChange}
+          onResumeRequestReady={onResumeRequestReady}
+        />
       </GalleryPhysics>
     </>
   )

@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Raycaster, Vector2, type Group, type Object3D } from 'three'
 
 const MAX_ARTWORK_INTERACTION_DISTANCE = 6
 
 interface UseArtworkRaycastOptions {
-  targetGroup: React.RefObject<Group | null>
+  targetGroup: RefObject<Group | null>
   enabled: boolean
   onSelect: (artworkId: string) => void
 }
@@ -41,7 +41,9 @@ function useArtworkRaycast({ targetGroup, enabled, onSelect }: UseArtworkRaycast
 
       const intersections = raycaster.intersectObjects(targetGroup.current.children, true)
       const nearestArtwork = intersections.find(
-        (intersection) => intersection.distance <= MAX_ARTWORK_INTERACTION_DISTANCE,
+        (intersection) =>
+          intersection.distance <= MAX_ARTWORK_INTERACTION_DISTANCE &&
+          findArtworkId(intersection.object) !== null,
       )
 
       if (nearestArtwork) {

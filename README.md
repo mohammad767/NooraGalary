@@ -12,11 +12,11 @@ The project is being developed incrementally, following a defined roadmap and ac
 
 ## Project Status
 
-**Current Phase:** Phase 2 — First Gallery Room (completed)
+**Current Phase:** Phase 4 — Artwork System (planning; implementation not started)
 
-The frontend foundation and the first 3D gallery room have been implemented and committed to the `main` branch. The current room includes a floor, ceiling, walls, a centered entrance, basic lighting, and an initial camera configuration.
+The frontend foundation, first 3D gallery room, and First Person Controller have been implemented on the `main` branch. The controller uses Rapier for physics and room collision boundaries. One known issue remains: Mouse Look does not behave correctly while WASD movement is active. At the user's request, investigation of this issue is deferred to the final maintenance pass; it is not considered fixed.
 
-The First Person Controller, artwork interaction system, and backend have not yet been implemented. Phase 3 is in technical planning and will begin only after approval.
+Phase 3 is conditionally accepted for continuing development. Phase 4 is now in technical planning and will add mock artwork data, 3D artwork rendering, center-screen selection, and an artwork information panel. Phase 4 implementation has not started.
 
 ## Technology Stack
 
@@ -33,7 +33,7 @@ The First Person Controller, artwork interaction system, and backend have not ye
 - Three.js (installed)
 - React Three Fiber (installed)
 - Drei (planned)
-- React Three Rapier (planned; v2 compatibility reviewed for Phase 3)
+- React Three Rapier (installed; v2.2.0)
 - Tailwind CSS (planned)
 
 ### Backend — Planned

@@ -3,7 +3,6 @@ import ArtworkInfoPanel from '../features/artworks/components/ArtworkInfoPanel'
 import { mockArtworks } from '../features/artworks/data/mockArtworks'
 import useArtworkSelection from '../features/artworks/hooks/useArtworkSelection'
 import GalleryCanvas from '../scenes/GalleryCanvas'
-import ResumeVisitOverlay from './components/ResumeVisitOverlay'
 import './App.css'
 
 function App() {
@@ -26,19 +25,22 @@ function App() {
     [selectArtwork],
   )
 
+  const handleArtworkClose = useCallback(() => {
+    clearSelection()
+    setControllerEnabled(true)
+
+    // The close-button click is a user gesture, so Pointer Lock can be requested here.
+    if (resumeRequest) {
+      void resumeRequest()
+    }
+  }, [clearSelection, resumeRequest])
+
   const handleResumeRequestReady = useCallback(
     (request: (() => Promise<void>) | null) => {
       setResumeRequest(() => request)
     },
     [],
   )
-
-  const handleResume = useCallback(() => {
-    if (!resumeRequest) return
-
-    void resumeRequest()
-    setControllerEnabled(true)
-  }, [resumeRequest])
 
   return (
     <main className="app">
@@ -71,10 +73,12 @@ function App() {
         </div>
       )}
 
-      {!selectedArtwork && !controllerEnabled && <ResumeVisitOverlay onResume={handleResume} />}
-
       {selectedArtwork && (
-        <ArtworkInfoPanel key={selectedArtwork.id} artwork={selectedArtwork} onClose={clearSelection} />
+        <ArtworkInfoPanel
+          key={selectedArtwork.id}
+          artwork={selectedArtwork}
+          onClose={handleArtworkClose}
+        />
       )}
 
       <div className="app__status">WASD Move · E Inspect · Esc Release Mouse</div>

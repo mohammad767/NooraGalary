@@ -1,9 +1,9 @@
 # معماری فنی پروژه NooraGalary
 
-> وضعیت سند: بازبینی‌شده پس از تکمیل Phase 2  
-> آخرین بازبینی: 2026-12-06  
-> Commit مبنای بررسی کد Phase 2: `122daaa`  
-> وضعیت مستندات: همگام‌شده با شاخه `main`  
+> وضعیت سند: بازبینی‌شده پس از Phase 4 و اصلاحات پایدارسازی  
+> آخرین بازبینی: 2026-12-22  
+> Commit مبنای بررسی کد: `416bcab`  
+> شاخه مبنای بررسی: `fix/stabilization-before-phase-5`  
 > مرجع محصول و معماری: `Virtual Art Gallery Project Context`
 
 ## 1. هدف و محدوده
@@ -16,11 +16,11 @@ NooraGalary یک گالری هنری سه‌بعدی تحت وب است. تجر�
 
 آخرین وضعیت بررسی‌شده در GitHub:
 
-- شاخه مبنای Phase 3: `main`، Commit `f2843d3`.
-- شاخه توسعه Phase 4: `feature/phase-4-artwork-system`.
-- Phase 4 شامل Artwork Model، Mock Data، رندر تابلو، Raycasting، پنل اطلاعات و چرخه توقف/ازسرگیری کنترلر است.
+- شاخه بررسی‌شده: `fix/stabilization-before-phase-5`، Commit `416bcab`.
+- Phase 4 در Commitهای پیشین در `main` ادغام شده و شامل Artwork Model، Mock Data، رندر تابلو، Raycasting، پنل اطلاعات و چرخه توقف/ازسرگیری کنترلر است.
+- اصلاحات پایدارسازی CC-01 و CC-03 نیز در شاخه بررسی‌شده موجودند.
 
-Working Tree محلی کاربر از طریق GitHub قابل مشاهده نیست؛ Build و تست مرورگر باید در محیط محلی انجام شوند.
+این بررسی، Snapshot شاخه GitHub را پوشش می‌دهد. نتیجه اجرای Build/Lint/Format و تست دستی مطابق شواهد ثبت‌شده در `docs/progress.md` است؛ وضعیت Working Tree محلی را نمی‌توان صرفاً از GitHub استنتاج کرد.
 
 این بررسی از طریق GitHub انجام شده است. وضعیت Working Tree محلی کاربر از راه دور قابل مشاهده نیست و درباره تمیزبودن آن ادعایی نمی‌شود.
 
@@ -212,7 +212,7 @@ Phase 3 باید کنترلر را از Canvas و هندسه اتاق جدا ن�
 - `react ^19`
 - `three >=0.159.0`
 
-نسخه‌های پروژه (`@react-three/fiber@9.8.2`، `react@19.3.1` و `three@0.187.0`) در این محدوده‌ها قرار دارند. `@react-three/rapier@2.2.0` در پروژه نصب و در کنترلر استفاده شده است. Build و تست محلی شاخه فعلی Phase 4 هنوز باید اجرا شوند.
+نسخه‌های پروژه (`@react-three/fiber@9.8.2`، `react@19.3.1` و `three@0.187.0`) در این محدوده‌ها قرار دارند. `@react-three/rapier@2.2.0` در پروژه نصب و در کنترلر استفاده شده است. Build، Lint، Format Check و تست دستی Phase 4 طبق گزارش کاربر با موفقیت انجام شده‌اند؛ اصلاحات بعدی پایدارسازی نیز جداگانه ثبت شده‌اند.
 
 مستندات مرجع: [@react-three/rapier](https://pmndrs.github.io/react-three-rapier/) و [React Three Fiber](https://r3f.docs.pmnd.rs/getting-started/introduction).
 
@@ -242,7 +242,7 @@ Backend پس از تثبیت هسته Frontend و مطابق نقشه راه ت�
 
 در معماری هدف، محیط سه‌بعدی در محدوده‌ای مشخص مانند `GalleryCanvas` میزبانی می‌شود. UI وضعیت‌های سطح محصول را مدیریت می‌کند و Scene مسئول رندر محیط و تعاملات سه‌بعدی است.
 
-قابلیت‌های آتی شامل انتقال وضعیت Loading و Error، انتخاب Artwork با Raycasting، نمایش پنل اطلاعات، غیرفعال‌کردن کنترلر هنگام بازبودن پنل یا منو و بازگرداندن کنترل پس از بستن آن است. این سیستم Artwork و پنل اطلاعات در Phase 4 پیاده‌سازی می‌شوند؛ رابط عمومی سایت و UX گسترده‌تر در Phase 5 باقی می‌مانند.
+انتخاب Artwork با Raycasting، نمایش پنل اطلاعات، غیرفعال‌کردن کنترلر هنگام بازبودن پنل و درخواست مجدد Pointer Lock پس از بستن پنل در Phase 4 پیاده‌سازی شده‌اند. رابط عمومی سایت و UX گسترده‌تر در Phase 5 باقی می‌مانند.
 
 ## 9. هشدارهای شناخته‌شده
 
@@ -386,7 +386,7 @@ Phase 4 includes the artwork information panel and the interaction lifecycle req
 <!-- END_PHASE_4_ARCHITECTURE -->
 
 
-## 13. Phase 4 — Artwork System (Implementation Snapshot)
+## 13. Phase 4 — Artwork System (Implemented Snapshot)
 
 ### Domain and Mock Data
 
@@ -395,10 +395,12 @@ Phase 4 includes the artwork information panel and the interaction lifecycle req
 - `features/artworks/utils/artworkPlacement.ts` filters records by room ID.
 - The model includes ID, title, description, artist, image URL, optional metadata, room ID, position, rotation, and scale.
 
-### Rendering
+### Rendering and failure isolation
 
 - `scenes/objects/artworks/ArtworkFrame.tsx` renders the frame and derives image dimensions from the loaded image aspect ratio.
-- `ArtworkImage.tsx` loads image textures with `TextureLoader`, sets the texture color space to sRGB, and displays a fallback material on load failure.
+- `ArtworkImage.tsx` loads image textures with `TextureLoader`, sets the texture color space to sRGB, and reports the loaded image aspect ratio.
+- `ArtworkErrorBoundary.tsx` isolates rendering errors per artwork and displays a local fallback, preventing one failed image from crashing the entire gallery scene.
+- `ArtworkFrame.tsx` wraps each artwork image in its own error boundary and Suspense fallback.
 - `GalleryArtworks.tsx` composes the artwork instances in the scene.
 - No additional runtime dependency was introduced.
 
@@ -419,4 +421,19 @@ Phase 4 includes the artwork information panel and the interaction lifecycle req
 
 ### Verification Status
 
-This snapshot records implementation, not acceptance. Build, lint, formatting, and browser interaction checks have not been run in the user's local environment. The known Phase 3 Mouse Look issue remains deferred to the final maintenance pass.
+The user reported successful `npm run format:check`, `npm run lint`, and `npm run build` runs, followed by successful manual browser checks for artwork image rendering, selection, information panel behavior, controller pause/resume, Pointer Lock, and Escape. Phase 4 was accepted by the user and merged into `main`. The known Phase 3 Mouse Look issue remains deferred to the final maintenance pass.
+
+
+## 14. Stabilization fixes after Phase 4
+
+### CC-01 — Per-artwork image failure isolation
+
+`frontend/src/scenes/objects/artworks/ArtworkErrorBoundary.tsx` provides a React Error Boundary scoped to an individual artwork. `ArtworkFrame.tsx` wraps the image rendering in this boundary and a `Suspense` boundary. If a texture/image rendering failure throws during rendering, the affected artwork displays a local fallback instead of propagating the error to the whole gallery. The error boundary logs the artwork ID and component stack. Its reset key is the artwork image URL.
+
+This mechanism isolates rendering errors handled by React Error Boundaries. It should not be described as handling every possible network or browser failure unless the corresponding failure path is explicitly tested.
+
+### CC-03 — Entrance collider
+
+`frontend/src/scenes/objects/GalleryRoomColliders.tsx` contains an additional invisible `CuboidCollider` centered at `[0, 1.4, 8]` with half-extents `[1.2, 1.4, 0.1]`. It occupies the central entrance opening and blocks the visitor from leaving through that opening.
+
+The collider is a solid, two-sided physical barrier; it does not implement a one-way exit. If visitors must later enter the gallery through this opening from outside, the collision design will need to be revisited.

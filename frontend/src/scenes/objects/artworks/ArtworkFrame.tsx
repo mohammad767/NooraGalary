@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useState } from 'react'
 import type { Artwork } from '../../../features/artworks/types/artwork.types'
+import ArtworkErrorBoundary from './ArtworkErrorBoundary'
 import ArtworkImage from './ArtworkImage'
 
 interface ArtworkFrameProps {
@@ -50,22 +51,33 @@ function ArtworkFrame({ artwork, isTargeted }: ArtworkFrameProps) {
         <meshStandardMaterial color={frameColor} metalness={0.55} roughness={0.38} />
       </mesh>
 
-      <Suspense
+      <ArtworkErrorBoundary
+        artworkId={artwork.id}
+        resetKey={artwork.imageUrl}
         fallback={
-          <mesh position={[0, 0, 0.065]}>
+          <mesh userData={{ artworkId: artwork.id }} position={[0, 0, 0.065]}>
             <planeGeometry args={[imageWidth, imageHeight]} />
-            <meshBasicMaterial color="#82796d" />
+            <meshBasicMaterial color="#5b5148" />
           </mesh>
         }
       >
-        <ArtworkImage
-          artworkId={artwork.id}
-          height={imageHeight}
-          imageUrl={artwork.imageUrl}
-          onAspectRatioChange={handleAspectRatioChange}
-          width={imageWidth}
-        />
-      </Suspense>
+        <Suspense
+          fallback={
+            <mesh userData={{ artworkId: artwork.id }} position={[0, 0, 0.065]}>
+              <planeGeometry args={[imageWidth, imageHeight]} />
+              <meshBasicMaterial color="#82796d" />
+            </mesh>
+          }
+        >
+          <ArtworkImage
+            artworkId={artwork.id}
+            height={imageHeight}
+            imageUrl={artwork.imageUrl}
+            onAspectRatioChange={handleAspectRatioChange}
+            width={imageWidth}
+          />
+        </Suspense>
+      </ArtworkErrorBoundary>
     </group>
   )
 }

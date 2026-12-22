@@ -26,6 +26,8 @@ NooraGalary یک گالری هنری سه‌بعدی تحت وب است. تجر�
 
 ### 2.1 ساختار مرتبط با پیاده‌سازی فعلی
 
+فهرست زیر بخش‌های اصلی و فایل‌های مرتبط با اجرای فعلی را نشان می‌دهد؛ فایل‌های پیکربندی و پوشه‌های خالی `.gitkeep` برای اختصار حذف شده‌اند.
+
 ```text
 NooraGalary/
 ├── backend/
@@ -37,21 +39,45 @@ NooraGalary/
 ├── README.md
 └── frontend/
     ├── package.json
-    ├── package-lock.json
     └── src/
         ├── app/
         │   ├── App.tsx
-        │   └── App.css
-        ├── index.css
+        │   └── components/
+        │       └── ResumeVisitOverlay.tsx
+        ├── controllers/
+        │   ├── first-person/
+        │   │   ├── FirstPersonController.tsx
+        │   │   ├── constants.ts
+        │   │   ├── types.ts
+        │   │   └── hooks/
+        │   │       ├── useArtworkRaycast.ts
+        │   │       ├── useFirstPersonInput.ts
+        │   │       └── usePointerLock.ts
+        │   └── utils/
+        │       └── movement.ts
+        ├── features/
+        │   └── artworks/
+        │       ├── components/ArtworkInfoPanel.tsx
+        │       ├── data/mockArtworks.ts
+        │       ├── hooks/useArtworkSelection.ts
+        │       ├── types/artwork.types.ts
+        │       └── utils/artworkPlacement.ts
         └── scenes/
             ├── GalleryCanvas.tsx
             ├── GalleryScene.tsx
+            ├── physics/GalleryPhysics.tsx
             └── objects/
                 ├── FoundationObjects.tsx
-                └── GalleryRoom.tsx
+                ├── GalleryRoom.tsx
+                ├── GalleryRoomColliders.tsx
+                └── artworks/
+                    ├── ArtworkErrorBoundary.tsx
+                    ├── ArtworkFrame.tsx
+                    ├── ArtworkImage.tsx
+                    └── GalleryArtworks.tsx
 ```
 
-این فهرست، ساختار مرتبط با بخش‌های اجرایی بررسی‌شده است و فهرست کامل همه فایل‌های Repository نیست. پوشه‌های `controllers`، `features`، `hooks` و سایر پوشه‌های پایه در صورت نیاز توسعه می‌یابند؛ وجود آن‌ها به معنی وجود قابلیت اجرایی نیست.
+این فهرست، ساختار اجرایی اصلی را نشان می‌دهد و همه فایل‌های Repository را شامل نمی‌شود. پوشه‌های پایه‌ای مانند `hooks`، `services`، `styles`، `types` و `utils` ممکن است فعلاً فقط Placeholder داشته باشند؛ وجود پوشه به‌تنهایی به معنی وجود قابلیت اجرایی نیست.
 
 ## 3. محیط و فناوری‌های نصب‌شده
 
@@ -201,7 +227,7 @@ Phase 3 باید کنترلر را از Canvas و هندسه اتاق جدا ن�
 - بدنه بازدیدکننده: Kinematic Character Controller با شکل Capsule.
 - دیوارها و کف: Colliderهای ثابت (Fixed).
 - هندسه بصری اتاق: بدون تغییر باقی می‌ماند.
-- Collider دیوار ورودی باید از سه بخش واقعی دیوار جلو پیروی کند تا بازشوی مرکزی مسدود نشود.
+- در پیاده‌سازی اولیه، Collider دیوار ورودی از سه بخش واقعی دیوار جلو پیروی می‌کرد تا بازشوی مرکزی باز بماند. اصلاح بعدی CC-03 یک مانع فیزیکی جداگانه در این بازشو اضافه کرد؛ جزئیات در بخش 14 آمده است.
 - سقف نیز در صورت نیاز به‌عنوان مرز ثابت تعریف می‌شود؛ اما نباید ارتفاع حرکت دوربین را به‌صورت ناخواسته محدود کند.
 
 ### 6.3 سازگاری Rapier
@@ -329,7 +355,7 @@ The user explicitly deferred investigation and resolution to the final maintenan
 
 <!-- PHASE_4_ARCHITECTURE -->
 
-## Phase 4 — Artwork System (Planned)
+## Phase 4 — Artwork System (Implemented)
 
 ### Architectural Boundaries
 
@@ -337,7 +363,7 @@ The user explicitly deferred investigation and resolution to the final maintenan
 - Scene components receive typed artwork data and are responsible only for rendering frames and image surfaces.
 - Artwork selection state is owned by the application/feature layer; the 3D scene reports an `artworkId` rather than controlling UI components directly.
 - The information panel consumes selected artwork data and must not depend on Three.js object instances.
-- The existing gallery room geometry and its physics colliders remain unchanged.
+- The Phase 4 artwork implementation did not require changes to the room geometry or its colliders. A later stabilization fix (CC-03) added an entrance blocker; see Section 14.
 
 ### Proposed File Structure
 

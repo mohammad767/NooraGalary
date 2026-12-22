@@ -88,55 +88,43 @@ NooraGalary/
 ├── README.md
 └── frontend/
     ├── public/
-    │   ├── assets/
-    │   │   └── .gitkeep
-    │   └── models/
-    │       └── .gitkeep
+    │   ├── assets/.gitkeep
+    │   └── models/.gitkeep
     └── src/
         ├── app/
         │   ├── App.tsx
-        │   └── components/
-        │       └── ResumeVisitOverlay.tsx
+        │   └── components/ResumeVisitOverlay.tsx
         ├── controllers/
-        │   └── first-person/
-        │       ├── FirstPersonController.tsx
-        │       ├── constants.ts
-        │       ├── types.ts
-        │       ├── hooks/
-        │       │   ├── useArtworkRaycast.ts
-        │       │   ├── useFirstPersonInput.ts
-        │       │   └── usePointerLock.ts
-        ├── controllers/
+        │   ├── first-person/
+        │   │   ├── FirstPersonController.tsx
+        │   │   ├── constants.ts
+        │   │   ├── types.ts
+        │   │   └── hooks/
+        │   │       ├── useArtworkRaycast.ts
+        │   │       ├── useFirstPersonInput.ts
+        │   │       └── usePointerLock.ts
         │   └── utils/
         │       └── movement.ts
         ├── features/
         │   └── artworks/
-        │       ├── components/
-        │       │   └── ArtworkInfoPanel.tsx
-        │       ├── data/
-        │       │   └── mockArtworks.ts
-        │       ├── hooks/
-        │       │   └── useArtworkSelection.ts
-        │       ├── types/
-        │       │   └── artwork.types.ts
-        │       └── utils/
-        │           └── artworkPlacement.ts
-        ├── scenes/
-        │   ├── GalleryCanvas.tsx
-        │   ├── GalleryScene.tsx
-        │   ├── physics/
-        │   │   └── GalleryPhysics.tsx
-        │   └── objects/
-        │       ├── FoundationObjects.tsx
-        │       ├── GalleryRoom.tsx
-        │       ├── GalleryRoomColliders.tsx
-        │       └── artworks/
-        │           ├── ArtworkErrorBoundary.tsx
-        │           ├── ArtworkFrame.tsx
-        │           ├── ArtworkImage.tsx
-        │           └── GalleryArtworks.tsx
-        ├── index.css
-        └── main.tsx
+        │       ├── components/ArtworkInfoPanel.tsx
+        │       ├── data/mockArtworks.ts
+        │       ├── hooks/useArtworkSelection.ts
+        │       ├── types/artwork.types.ts
+        │       └── utils/artworkPlacement.ts
+        └── scenes/
+            ├── GalleryCanvas.tsx
+            ├── GalleryScene.tsx
+            ├── physics/GalleryPhysics.tsx
+            └── objects/
+                ├── FoundationObjects.tsx
+                ├── GalleryRoom.tsx
+                ├── GalleryRoomColliders.tsx
+                └── artworks/
+                    ├── ArtworkErrorBoundary.tsx
+                    ├── ArtworkFrame.tsx
+                    ├── ArtworkImage.tsx
+                    └── GalleryArtworks.tsx
 ```
 
 ## Getting Started

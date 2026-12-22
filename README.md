@@ -106,8 +106,9 @@ NooraGalary/
         │       │   ├── useArtworkRaycast.ts
         │       │   ├── useFirstPersonInput.ts
         │       │   └── usePointerLock.ts
-        │       └── utils/
-        │           └── movement.ts
+        ├── controllers/
+        │   └── utils/
+        │       └── movement.ts
         ├── features/
         │   └── artworks/
         │       ├── components/

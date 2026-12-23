@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
   calculateFrameMovement,
@@ -85,4 +86,16 @@ test('room filtering preserves input order and does not mutate the source', () =
   assert.deepEqual(getArtworksForRoom(records, 'main-gallery'), mockArtworks)
   assert.deepEqual(records, mockArtworks)
   assert.deepEqual(getArtworksForRoom([], 'main-gallery'), [])
+})
+
+test('every sample artwork has a unique, bundled WebP image', () => {
+  const paths = mockArtworks.map((artwork) => artwork.imageUrl)
+  assert.equal(new Set(paths).size, 6)
+  for (const artwork of mockArtworks) {
+    assert.match(artwork.imageUrl, /^\/assets\/artworks\/met-\d+\.webp$/)
+    assert.ok(artwork.title && artwork.artistName && artwork.dateDisplay)
+    const image = readFileSync(new URL('../public' + artwork.imageUrl, import.meta.url))
+    assert.equal(image.toString('ascii', 0, 4), 'RIFF')
+    assert.equal(image.toString('ascii', 8, 12), 'WEBP')
+  }
 })

@@ -1,7 +1,7 @@
 # تصمیمات فنی پروژه NooraGalary
 
-> آخرین بازبینی: 2026-12-06  
-> وضعیت: تصمیمات Phase 0 تا Phase 3 (طراحی مقدماتی Phase 3)  
+> آخرین بازبینی: 2026-12-23  
+> وضعیت: تصمیمات Phase 0 تا Phase 4 و Stabilization  
 > مرجع اصلی: `Virtual Art Gallery Project Context`
 
 این فایل تصمیم‌های سطح پروژه را ثبت می‌کند. فناوری‌های برنامه‌ریزی‌شده به معنی نصب یا پیاده‌سازی‌شدن آن‌ها نیستند. تصمیم‌های قبلی بدون دلیل مستند بازنویسی نمی‌شوند؛ تغییر تصمیم با شناسه جدید ثبت خواهد شد.
@@ -261,6 +261,8 @@ Date:
 
 **Date:** 2026-12-16
 
+**وضعیت جدید (2026-12-23):** این تصمیم تاریخی با اصلاح و پذیرش CC-04 در بخش پایدارسازی جایگزین شده است.
+
 ---
 
 ## Decision 012 — گسترش محدوده Phase 4 برای پنل اطلاعات اثر
@@ -320,3 +322,21 @@ Date:
 - هندسه بصری `GalleryRoom` تغییر نمی‌کند.
 
 **Date:** 2026-12-22
+
+
+## Decision — local, verified artwork assets (CC-05)
+
+تصاویر شش اثر نمونه از منابع Open Access موزه Met با وضعیت Public Domain و CC0 انتخاب و به WebP محلی تبدیل شدند. URL خارجی در زمان اجرای گالری استفاده نمی‌شود؛ قرارداد Artwork و شناسه‌ها حفظ شده‌اند و فیلد اختیاری dateDisplay تاریخ کاتالوگ را بدون دقت ساختگی نمایش می‌دهد. شواهد و منابع در `docs/artwork-assets.md` ثبت شده‌اند.
+
+
+## Decision — camera frame synchronization (CC-04)
+
+ترتیب قطعی Physics (-2)، دوربین (-1) و Raycast (0) و استفاده از Eye Anchor با Transform interpolated، اختلاف زمان Position/Rotation و matrixWorld قدیمی را برطرف می‌کند. منطق Physics و Collider بدون تغییر باقی مانده است. پذیرش نهایی پس از تست مستقل Chromium/WebGL و تأیید کاربر در مرورگر محلی روی main (`1ea0132`) در 2026-12-23 ثبت شد.
+
+## Decision — Frontend CI quality gate
+
+**Date:** 2026-12-23
+
+**Decision:** اجرای `npm ci`، `npm test`، Format Check، Lint و Build به‌صورت GitHub Actions با Node.js 26 روی Push و Pull Request. از Lockfile موجود استفاده می‌شود و وابستگی جدیدی به برنامه اضافه نشده است.
+
+**Reason:** بررسی قابل تکرار تغییرات قبل از ادغام و کاهش خطای دستی. این Workflow جایگزین تست مرورگر/WebGL یا تأیید انسانی تجربه کاربری نیست.

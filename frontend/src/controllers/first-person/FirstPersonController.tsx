@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
+import type { Group } from 'three'
 import {
   CapsuleCollider,
   RigidBody,
-  useAfterPhysicsStep,
   useBeforePhysicsStep,
   useRapier,
   type RapierCollider,
@@ -15,8 +15,6 @@ import useFirstPersonInput from './hooks/useFirstPersonInput'
 
 import {
   CHARACTER_CONTROLLER_OFFSET,
-  MAX_LOOK_ANGLE,
-  MOUSE_SENSITIVITY,
   PLAYER_EYE_HEIGHT,
   PLAYER_GRAVITY,
   PLAYER_HALF_HEIGHT,
@@ -31,6 +29,7 @@ import {
   calculateMovementVelocity,
 } from '../utils/movement'
 
+import { calculateLookAngles, syncFirstPersonCamera } from '../utils/cameraLook'
 import type { FirstPersonControllerProps } from './types'
 
 function FirstPersonController({
@@ -43,6 +42,7 @@ function FirstPersonController({
 
   const bodyRef = useRef<RapierRigidBody | null>(null)
   const colliderRef = useRef<RapierCollider | null>(null)
+  const eyeAnchorRef = useRef<Group>(null)
 
   const characterControllerRef = useRef<ReturnType<typeof world.createCharacterController> | null>(
     null,
@@ -108,9 +108,9 @@ function FirstPersonController({
         return
       }
 
-      yaw.current -= event.movementX * MOUSE_SENSITIVITY
-      pitch.current -= event.movementY * MOUSE_SENSITIVITY
-      pitch.current = Math.max(-MAX_LOOK_ANGLE, Math.min(MAX_LOOK_ANGLE, pitch.current))
+      const next = calculateLookAngles(yaw.current, pitch.current, event.movementX, event.movementY)
+      yaw.current = next.yaw
+      pitch.current = next.pitch
     }
 
     document.addEventListener('mousemove', handleMouseMove)
@@ -170,18 +170,13 @@ function FirstPersonController({
     }
   })
 
-  useAfterPhysicsStep(() => {
-    const body = bodyRef.current
-
-    if (!body) return
-
-    const position = body.translation()
-    camera.position.set(position.x, position.y + PLAYER_EYE_HEIGHT, position.z)
-  })
-
+  // Run after Rapier interpolation (-2) and before artwork raycasting (0).
   useFrame(() => {
-    camera.rotation.set(pitch.current, yaw.current, 0, 'YXZ')
-  })
+    const eyeAnchor = eyeAnchorRef.current
+    if (!eyeAnchor) return
+
+    syncFirstPersonCamera(camera, eyeAnchor, yaw.current, pitch.current)
+  }, -1)
 
   return (
     <RigidBody
@@ -191,6 +186,7 @@ function FirstPersonController({
       position={PLAYER_SPAWN_POSITION}
     >
       <CapsuleCollider ref={colliderRef} args={[PLAYER_HALF_HEIGHT, PLAYER_RADIUS]} />
+      <group ref={eyeAnchorRef} position={[0, PLAYER_EYE_HEIGHT, 0]} />
     </RigidBody>
   )
 }

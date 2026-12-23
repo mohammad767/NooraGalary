@@ -387,3 +387,9 @@ d2f2348 feat: complete artwork system
 - [NooraGalary](https://noora-gallery.onrender.com/) و [Noora Studio](https://noora-gallery.onrender.com/admin/) در 2026-12-23 روی Render Free و Supabase Free منتشر شدند؛ هیچ سرویس پولی فعال نشد. PostgreSQL و تصاویر خارج از فایل‌سیستم موقت Render پایدار هستند.
 - [PR #10](https://github.com/mohammad767/NooraGalary/pull/10) پس از چهار CI موفق با Merge `d9ce5e4` ادغام شد؛ Render روی main قرار گرفت و انتشار مجدد موفق شد. Health و Snapshot بعد از انتشار مجدد HTTP 200 با ۶ سالن، ۵ Passage و ۲۴ اثر؛ هر ۲۴ فایل WebP با MIME و CORS مناسب بررسی شد. ورود به Admin و فهرست ۲۴ اثر تأیید شد؛ متغیرهای bootstrap حذف شدند.
 - پذیرش نهایی کاربر: تعیین رمز شخصی مدیر، تست 3D آنلاین و جایگزینی آثار نمونه با آثار مجاز واقعی. تهیه Backup مستقل و توجه به محدودیت‌های Free ضروری است. جزئیات: `docs/development/free-hosted-deployment.md`.
+
+## 19. Phase 8 — CDN frontend and slow-network startup
+
+- کاربر خطای Timeout ورود آنلاین به 3D را گزارش کرد و Frontend مستقل رایگان را انتخاب کرد. مهلت بارگذاری engine از ۳۰ به ۱۲۰ ثانیه تغییر کرد؛ پس از آماده شدن controller، تصاویر کند مانع ورود نمی‌شوند. خطای دانلود bundle از خطای WebGL جدا و Reload قابل‌اقدام شد. Landing قبل از دریافت داده نمایش داده می‌شود و API در نسخه Hosted مهلت ۹۰ ثانیه دارد.
+- ۵۳ تست Frontend، شش تست Hosted و چهار CI موفق؛ [PR #11](https://github.com/mohammad767/NooraGalary/pull/11) با Merge `7575a79` ادغام شد. [Frontend مستقل CDN](https://noora-gallery-web.onrender.com/) و Backend اصلی از main منتشر شدند. CORS دقیقاً برای دامنه جدید و مسیر API تأیید شد؛ Admin قبلی و داده‌ها حفظ شدند و Snapshot شامل ۶ سالن، ۵ Passage و ۲۴ اثر است. کش طولانی bundleهای هش‌شده فعال شد.
+- تست مرورگر صفحه اول و ۲۴ اثر موفق؛ دانلود bundle 3D تأیید شد، اما مرورگر ابری WebGL ندارد. پذیرش ورود 3D روی GPU کاربر در انتظار تأیید است. هر دو سرویس رایگان‌اند؛ API همچنان محدودیت Cold Start دارد. جزئیات: `docs/development/free-hosted-deployment.md`.

@@ -10,7 +10,7 @@ Development is organized into phases. The implementation includes a first-person
 
 ## Project Status
 
-**Current development stage:** Phase 8 — the public gallery and Noora Studio are online. The owner accepted 3D entry on their connection at [PR #14](https://github.com/mohammad767/NooraGalary/pull/14) (`12f3d61`). The public backend is [PR #15](https://github.com/mohammad767/NooraGalary/pull/15) (`69f8d2a`, 2026-12-23), with post-release validation, login protection and conditional caching. The public frontend now includes [PR #16](https://github.com/mohammad767/NooraGalary/pull/16) (`6010cea`), mobile touch controls, while preserving desktop controls. The updated engine fragments and API health were verified live; physical phone acceptance remains separate.
+**Current development stage:** Phase 8 — the public gallery and Noora Studio are online. The owner accepted 3D entry on their connection at [PR #14](https://github.com/mohammad767/NooraGalary/pull/14) (`12f3d61`). The public backend is [PR #15](https://github.com/mohammad767/NooraGalary/pull/15) (`69f8d2a`, 2026-12-23), with post-release validation, login protection and conditional caching. The public frontend includes [PR #16](https://github.com/mohammad767/NooraGalary/pull/16) (mobile touch controls) and [PR #17](https://github.com/mohammad767/NooraGalary/pull/17) (`63e32ae`, scoped native long-press suppression), while preserving desktop controls. The updated engine fragments and API health were verified live; physical phone acceptance remains separate.
 
 - [Live gallery (Render Static)](https://noora-gallery-web.onrender.com/)
 - [Noora Studio (Django Admin)](https://noora-gallery.onrender.com/admin/)

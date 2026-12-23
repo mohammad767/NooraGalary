@@ -2,7 +2,7 @@
 
 > وضعیت سند: بازبینی پس از انتشار Phase 8 و انتشار اصلاحات F-01 تا F-04
 > آخرین بازبینی: 2026-12-23
-> Commit انتشار فعلی: Frontend `6010cea` (PR #16) و Backend `69f8d2a` (PR #15؛ تأیید فنی آنلاین)
+> Commit انتشار فعلی: Frontend `63e32ae` (PR #17) و Backend `69f8d2a` (PR #15؛ تأیید فنی آنلاین)
 > مبنای ورود 3D تأییدشده کاربر: `12f3d61` (PR #14)
 > مرجع محصول و معماری: `Virtual Art Gallery Project Context`
 
@@ -558,3 +558,8 @@ The deployed post-release audit release tightens metadata validation (HTTP(S), 2
 ## Post-release — touch controls for mobile
 
 Touch-first devices choose a separate interaction mode on visit creation using pointer capabilities (coarse primary pointer, or touch with no fine pointer). A desktop with a fine primary pointer keeps the original Pointer Lock and keyboard lifecycle. `frontend/src/controllers/touch/touchInput.ts` is a visit-scoped input bridge: independent held pointers feed the same normalized directions and Rapier character controller, drag deltas feed the existing yaw/pitch clamp, and an immediate Inspect event feeds the existing current-room raycaster. `TouchControls.tsx` provides an HTML directional pad, look surface and Inspect button; the existing Pause button and camera/physics ordering are retained. The visit reducer has explicit touch-resume/pause transitions that do not request or fake Pointer Lock. Pointer up/cancel/capture loss and pause/exit discard held input. Touch action is disabled only within these visit controls; the landing and collection still scroll normally. No 3D geometry, collision parameters, backend, dependencies or API contract change. The production-build browser test emulates a touch phone with real software WebGL, actual drag/hold input, artwork Inspect/resume, room passage and stairs, and no active Pointer Lock; physical Android/iOS acceptance remains separate.
+
+
+### Mobile long-press correction
+
+After the owner reported a browser context popup when holding a movement button, PR #17 scopes `contextmenu`/`dragstart` cancellation and WebKit `-webkit-touch-callout: none` plus text-selection suppression to the D-pad, look surface and Inspect controls and their descendants. It does not intercept ordinary artwork/source links or change scrolling on the landing/collection. Real touch hold, cancellation and continued locomotion are regression-tested in Chromium; physical phone behavior still requires owner verification.

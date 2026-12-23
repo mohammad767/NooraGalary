@@ -1,5 +1,6 @@
 """Regression tests for the public gallery snapshot and demo-data import."""
 
+import gzip
 import json
 from io import StringIO
 from pathlib import Path
@@ -85,6 +86,18 @@ class SnapshotTests(IsolatedMediaTestCase):
                 if value is None and field != "year":
                     value = ""
                 self.assertEqual(artwork[field], value, f"{artwork['id']}.{field}")
+
+    def test_snapshot_gzip_preserves_payload_and_varies_by_encoding(self):
+        plain = self.client.get(SNAPSHOT_URL, HTTP_ACCEPT_ENCODING="identity")
+        with self.assertNumQueries(4):
+            compressed = self.client.get(SNAPSHOT_URL, HTTP_ACCEPT_ENCODING="gzip")
+        self.assertEqual(compressed.status_code, 200)
+        self.assertNotIn("Content-Encoding", plain.headers)
+        self.assertEqual(compressed.headers["Content-Encoding"], "gzip")
+        self.assertIn("accept-encoding", compressed.headers["Vary"].lower())
+        self.assertIn("accept-encoding", plain.headers["Vary"].lower())
+        self.assertEqual(gzip.decompress(compressed.content), plain.content)
+        self.assertLess(len(compressed.content), len(plain.content))
 
     def test_all_media_files_exist_and_api_returns_absolute_urls(self):
         data = self.client.get(SNAPSHOT_URL).json()

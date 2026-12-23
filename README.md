@@ -16,7 +16,7 @@ Development is organized into phases. The implementation includes a first-person
 
 - React + Vite + TypeScript frontend.
 - Three.js rendering through React Three Fiber.
-- Three independently defined gallery rooms and two traversable passages, with geometry and fixed colliders generated from one layout.
+- Three independently defined gallery rooms, including an elevated third room connected by a staircase, with geometry and fixed colliders generated from one layout.
 - First-person WASD movement, Pointer Lock, and Rapier-based collision handling.
 - Sample artwork data from The Met Open Access collection, local WebP textures and 3D frames.
 - Center-screen artwork targeting and selection with the `E` key.
@@ -34,7 +34,7 @@ CC-04: camera position/rotation synchronize after Rapier interpolation and befor
 
 ### Current stabilization notes
 
-- The earlier single-room entrance blocker is superseded by layout-derived shared geometry and colliders: internal doorways and passages are open, both exterior end walls closed, and floors continuous.
+- The earlier single-room entrance blocker is superseded by layout-derived shared geometry and colliders: internal doorways are open, exterior end walls closed, and the ground floor and upper-level room are joined by solid stair treads.
 - A failed artwork image is contained by an error boundary around that artwork's image rendering. Other artworks and the information/selection flow remain available.
 
 ## Technology Stack
@@ -181,7 +181,7 @@ http://localhost:5173
 
 ### Visit the gallery
 
-From the landing page, choose **Enter gallery**, wait for the room and artwork images, then click **Start exploring**. Use WASD to move, the mouse to look, **E** to inspect an artwork, **P** or **Esc** to pause, and **Exit to home** to leave. Walk through the open doors and passages to move between Room 01 (Light & landscape), Room 02 (Print & portrait), and Room 03 (Colour & form). The HUD reports the current room or passage and keeps the total inspected artwork count. Closing an artwork panel attempts to recapture the mouse in the click gesture; if that fails, the pause screen offers a retry.
+From the landing page, choose **Enter gallery**, wait for the room and artwork images, then click **Start exploring**. Use WASD to move, the mouse to look, **E** to inspect an artwork, **P** or **Esc** to pause, and **Exit to home** to leave. Walk through the first corridor and climb the staircase to the upper-level Room 03 (Colour & form). Rooms 01 (Light & landscape) and 02 (Print & portrait) are on the ground level. The 12 works are divided equally between the three rooms. The HUD reports the current room or passage and keeps the total inspected artwork count. Closing an artwork panel attempts to recapture the mouse in the click gesture; if that fails, the pause screen offers a retry.
 
 The responsive **Browse collection** path works without WebGL, a mouse, or a keyboard. The 3D first-person controls still require a mouse and keyboard; touch locomotion is not part of Phase 5.
 
@@ -199,7 +199,7 @@ Run these commands from the `frontend/` directory.
 | `npm run format` | Format project files with Prettier |
 | `npm run format:check` | Check code formatting |
 
-Run `npm test` after installing the locked dependencies. The 28 unit tests cover movement, camera synchronization, artwork filtering, bundled assets, visit state, room topology, corridor geometry and resource selection using Node.js native TypeScript stripping. Browser/WebGL/Pointer Lock and physics integration are verified separately.
+Run `npm test` after installing the locked dependencies. The 29 unit tests cover movement, camera synchronization, artwork filtering, bundled assets, visit state, room topology, corridor geometry and resource selection using Node.js native TypeScript stripping. Browser/WebGL/Pointer Lock and physics integration are verified separately.
 
 ### Continuous integration
 

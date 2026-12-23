@@ -19,14 +19,27 @@ All files live in `frontend/public/assets/artworks/` and are served from `/asset
 
 Keep this inventory when replacing or adding new artwork. Verify the rights of both the work and the digital reproduction, include source and license, and avoid using external image CDN references as an implicit permission grant.
 
-## Phase 6 room assignment
+## Phase 6 additional verified assets (2026-12-23)
 
-The six licensed files, internal IDs, source metadata and rights status above remain unchanged. Phase 6 changes placement from single-room world coordinates to room-local coordinates:
+All six additional images were obtained from The Met Open Access API after verifying `isPublicDomain: true` and a nonempty image URL. They were converted proportionally to local WebP (max 1000px, no crop or upscaling), with no runtime CDN dependency.
+
+| Internal ID | Original work | Artist/date | Museum accession / API / image | Local file |
+| --- | --- | --- | --- | --- |
+| `beach-sunset` | On the Beach, Sunset | Eugène Boudin, 1865 | [2003.20.2](https://www.metmuseum.org/art/collection/search/438551) / [API](https://collectionapi.metmuseum.org/public/collection/v1/objects/438551) / [Image](https://images.metmuseum.org/CRDImages/ep/web-large/DT1031.jpg) | `met-438551.webp` (599×372) |
+| `the-oxbow` | View from Mount Holyoke, Northampton, Massachusetts, after a Thunderstorm—The Oxbow | Thomas Cole, 1836 | [08.228](https://www.metmuseum.org/art/collection/search/10497) / [API](https://collectionapi.metmuseum.org/public/collection/v1/objects/10497) / [Image](https://images.metmuseum.org/CRDImages/ad/web-large/DP-12550-001.jpg) | `met-10497.webp` (599×409) |
+| `water-pitcher` | Young Woman with a Water Pitcher | Johannes Vermeer, ca. 1662 | [89.15.21](https://www.metmuseum.org/art/collection/search/437881) / [API](https://collectionapi.metmuseum.org/public/collection/v1/objects/437881) / [Image](https://images.metmuseum.org/CRDImages/ep/web-large/DP353257.jpg) | `met-437881.webp` (555×624) |
+| `edo-shower` | Sudden Shower over Shin-Ōhashi Bridge and Atake (Ōhashi Atake no yūdachi), from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei) | Utagawa Hiroshige, 1857 | [JP2522](https://www.metmuseum.org/art/collection/search/55433) / [API](https://collectionapi.metmuseum.org/public/collection/v1/objects/55433) / [Image](https://images.metmuseum.org/CRDImages/as/web-large/DP130156.jpg) | `met-55433.webp` (429×625) |
+| `star-tile` | Star-Shaped Tile | Artist not identified, 13th–14th century | [41.165.20](https://www.metmuseum.org/art/collection/search/450436) / [API](https://collectionapi.metmuseum.org/public/collection/v1/objects/450436) / [Image](https://images.metmuseum.org/CRDImages/is/web-large/wb-41.165.20.JPG) | `met-450436.webp` (599×599) |
+| `tree-carpet` | Carpet with Repeating Tree Design | Artist not identified, probably late 17th–early 18th century | [14.40.710](https://www.metmuseum.org/art/collection/search/446631) / [API](https://collectionapi.metmuseum.org/public/collection/v1/objects/446631) / [Image](https://images.metmuseum.org/CRDImages/is/web-large/DP170503.jpg) | `met-446631.webp` (337×624) |
+
+## Phase 6 room assignment (revised)
+
+The original six licensed files are unchanged. Each has its original internal ID; six new IDs are added.
 
 | Room | Internal IDs |
 | --- | --- |
-| Room 01 — Light & landscape (`main-gallery`) | `quiet-study`, `golden-hour` |
-| Room 02 — Print & portrait (`print-portrait`) | `blue-distance`, `form-and-shadow` |
-| Room 03 — Colour & form (`color-form`) | `after-the-rain`, `open-composition` |
+| Room 01 — Light & landscape (`main-gallery`) | `quiet-study`, `golden-hour`, `beach-sunset`, `the-oxbow` |
+| Room 02 — Print & portrait (`print-portrait`) | `blue-distance`, `form-and-shadow`, `water-pitcher`, `edo-shower` |
+| Room 03 — Colour & form (`color-form`, upper level) | `after-the-rain`, `open-composition`, `star-tile`, `tree-carpet` |
 
-Each room mounts its artwork group at its world center. The collection continues to expose all six works even when distant 3D textures are not resident.
+Each group uses room-local coordinates, so the final room's artworks inherit its raised floor. The collection exposes all 12 works even when distant 3D resources are not resident.

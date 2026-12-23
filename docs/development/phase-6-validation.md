@@ -1,49 +1,36 @@
-# Phase 6 — Multi-Room Architecture
+# Phase 6 — Revised multi-room architecture
 
-Branch `feature/phase-6-multi-room` (base `d3947d8`).
+Branch `feature/phase-6-multi-room` (base `d3947d8`). The project owner reported black 3D frames (images visible only after opening the details panel) and requested an upstairs third room and more art prior to acceptance.
 
-## Layout
+## Revisions
 
-| Room | ID | Center Z | Dimensions (width × length × height) | Works |
-| --- | --- | ---: | --- | ---: |
-| 01 Light & landscape | main-gallery | 0 | 12 × 16 × 4.5 | 2 |
-| 02 Print & portrait | print-portrait | 19 | 10 × 14 × 4.5 | 2 |
-| 03 Colour & form | color-form | 38 | 12 × 16 × 4.5 | 2 |
+- Reproduced the black frame in the actual WebGL render before Inspect. A map added to the placeholder material after compile resulted in the wrong shader/material state. The loaded texture now uses sRGB and explicit needsUpdate; mount a new keyed white mapped material. Texture residency/disposal remains unchanged.
+- Two ground-level rooms and an elevated third room. Room 03 floor is +2.4; its world-local center Z is 44. The second connection uses 12 solid steps, each rising 0.2 units, tread length 10/12 units. Generated render boxes and Rapier fixed colliders match. Autostep/snap-to-ground are configured for continuous ascent/descent.
+- Keep six original works; add six verified Met Open Access assets (12 total, four per room). See `docs/artwork-assets.md`.
 
-Passages 01–02 and 02–03 connect Z 8–12 and 26–30. Both are 4 units long, 2.4 wide and 2.8 high. Exterior end walls are at Z -8 and 46; floor pieces overlap at thresholds. The player spawns in room 01 at local X/Z (0, -5.5), facing +Z.
+| Room | World center (Y, Z) | Width × length × height | Works |
+| --- | --- | --- | --- |
+| Room 01 | 0, 0 | 12×16×4.5 | 4 |
+| Room 02 | 0, 19 | 10×14×4.5 | 4 |
+| Room 03, upper level | 2.4, 44 | 12×16×4.5 | 4 |
 
-### Residency strategy
-
-- In room 01: rooms 01 and 02 art (4 textures).
-- In room 02: rooms 01, 02 and 03 art (6 textures).
-- In room 03: rooms 02 and 03 art (4 textures).
-- In a passage: both endpoints. Each loaded artwork owns one texture; unmount calls dispose and prevents stale callbacks. Fixed structural geometry/colliders and lighting remain to ensure safe continuous movement. Browser HTTP cache is not a GPU texture cache.
+Flat corridor Z 8–12; staircase Z 26–36; clear width 2.4, doorway height 2.8. Outer end walls at Z -8 / 52. At startup 8 nearby textures, middle room 12, upper room 8. Persistent geometry and collision; distant artwork textures are disposed when leaving residency and recreated if visited again.
 
 ## Quality gate
 
-From `frontend/`:
+From `frontend/`: `npm ci`, `npm test`, `npm run format:check`, `npm run lint`, `npm run build`, `npm run preview`. Independent Node 24.24.0/npm 11.21.3 install, 29/29 tests, format, lint and build succeeded. New geometry test verifies stair treads, height limits, continuous floor levels and sealed ends.
 
-```bash
-npm ci
-npm test
-npm run format:check
-npm run lint
-npm run build
-npm run preview
-```
+## Independent browser results
 
-28/28 native Node tests passed (19 existing tests, 9 added checks covering topology, artwork allocation, location/adjacency, generated collision parts, door and floor continuity, initial load gating and resource-status/visit preservation). Independent Node 24.24.0 / npm 11.21.3 install, format, lint and build passed.
-
-**Browser results: 17 checks passed** (11 real WebGL scene checks plus 6 production UI checks). The player crossed both passages in both directions without a discontinuous reset/fall, collided with a passage wall and the far wall at Z≈45.54, inspected Room 03 artwork, and resumed in place. The HUD reported Room 01 → passage 01–02 → Room 02 → passage 02–03 → Room 03 and the reverse sequence. Texture counts were 4 → 6 → 4; the two distant room textures emitted dispose events and both had new UUIDs on return. The gallery-wide inspected count survived the return; exit removed the canvas. Production preview verified three-room landing, room filter/search and empty state, room detail metadata, actual start/pause/exit, narrow mobile collection, and isolated failed texture handling. No unexpected JavaScript page exceptions in normal flows.
+- Chromium with actual WebGL: each of the twelve 3D frames showed non-uniform, visible artwork pixels before Inspect (four per room); the prior black-frame reproduction no longer occurred.
+- Pointer-lock movement through both passages, incremental ascent to the upper floor (camera Y ~4.01), blocking the exterior wall, safe descent, and the round trip back to Room 01 (camera Y ~1.61) passed. HUD progress and texture disposal/recreation survived the round trip; exit worked without unexpected JavaScript exceptions.
+- Production Preview: mobile collection lists 12 works, room filters show four each, the new Persian artwork displays source and metadata without WebGL, and a deliberately broken image remains isolated.
 
 ## Local acceptance checklist
 
-- Enter the gallery; walk through both passages to room 03 and back to room 01. The HUD should show room names and passage IDs without resetting the player or visited count.
-- Check the walls (including corridor walls), doorway seams, both exterior end walls and floor; no falling or escaping.
-- Inspect works in each room using E; metadata identifies the correct room; Pause/Resume and close details preserve location.
-- In Collection, filter each room (2 works), search, clear filters, open details; mobile and non-WebGL collection remain available.
-- Confirm the initial loading screen waits for only the first two rooms' artwork assets; room art is loaded/unloaded as the visitor transitions. Failure of one texture should not trap the visit.
+- Before pressing Inspect, look at the image on each real 3D frame. It must be visible rather than black.
+- Walk from Room 01 through Room 02, climb the stairs into Room 03 and descend again. The HUD reports staircase and Upper level. No reset, wall escape or falling.
+- Inspect an upper-level work and resume in place; collection and room filters list 12 total and four per room.
+- Texture failures should remain local; distant artwork textures should be disposed/recreated on return.
 
-## Limits
-
-Current topology is a straight aligned chain, not an arbitrary branch/rotation editor. The WebGL browser is headless with software rendering; real pointer lock and keyboard controls are tested with scripted relative mouse/centering input for deterministic navigation. Owner's physical mouse/keyboard and visual acceptance are pending before main merge. No app dependencies or new artwork assets were added; large lazy 3D chunk and previously known library deprecation warnings remain for Phase 8.
+Owner acceptance of the revised branch remains pending. Browser automation uses headless Chromium software WebGL, with actual pointer lock/keyboard and scripted relative aiming. No app dependency changes; touch locomotion and Phase 8 optimization remain outside scope.

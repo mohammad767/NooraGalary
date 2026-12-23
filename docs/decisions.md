@@ -355,10 +355,16 @@ Date:
 
 **Date:** 2026-12-23
 
-**Decision:** سه سالن مستقل با دو Passage خطی، تولید Render mesh و Fixed collider از یک Layout، یک Controller/Physics World برای تمام مسیر، و مختصات Artwork محلی. این تصمیم، Entrance blocker تک‌اتاقی (CC-03) را با گذرگاه‌های داخلی باز و دیوارهای بیرونی بسته جایگزین می‌کند.
+**Decision:** سه سالن مستقل با یک راهروی هم‌سطح و یک راه‌پله به سالن سوم، تولید Render mesh و Fixed collider از یک Layout، یک Controller/Physics World برای تمام مسیر، و مختصات Artwork محلی. این تصمیم، Entrance blocker تک‌اتاقی (CC-03) را با گذرگاه‌های داخلی باز و دیوارهای بیرونی بسته جایگزین می‌کند.
 
 **Reason:** جلوگیری از ناهماهنگی هندسه/Collision، عدم Teleport یا reset بین سالن‌ها، افزودن ساختار قابل توسعه قبل از Backend.
 
 **Resource policy:** سالن جاری و همسایه‌ها (یا دو انتهای Passage) Artwork renderers را نگه می‌دارند. هر Texture مالک مستقل دارد و در خروج از residency dispose می‌شود؛ late callback نادیده گرفته می‌شود. هندسه، نور ثابت و Colliderها برای ایمنی پیوسته باقی می‌مانند. بارگذاری اولیه فقط برای آثار نزدیک و کنترلر منتظر می‌ماند. هزینه HTTP cache جدا از منابع WebGL است.
 
-**Scope:** شش اثر CC0 موجود حفظ و بین سه سالن تقسیم می‌شوند؛ Backend، اتصالات چندمحوره دلخواه، حرکت لمسی و بهینه‌سازی گسترده خارج از این فاز هستند.
+**Scope:** شش اثر CC0 موجود حفظ و شش اثر تأییدشده اضافه می‌شوند (چهار اثر در هر سالن)؛ Backend، اتصالات چندمحوره دلخواه، حرکت لمسی و بهینه‌سازی گسترده خارج از این فاز هستند.
+
+## Decision — Phase 6 owner revisions: visible textures and upper gallery
+
+**Date:** 2026-12-23
+
+**Decision:** پس از گزارش سیاه بودن تصویر قاب در 3D، Material مپ‌شده مستقل از Placeholder ساخته می‌شود (shader از ابتدا map دارد) و Texture به‌صورت صریح needsUpdate می‌گیرد؛ آزمون رندر واقعی Pixel قبل از Inspect لازم است. سالن سوم روی ارتفاع +2.4، با 12 پله عینی 0.2 واحدی و راه‌پله بسته قرار گرفت. Rapier Autostep و Snap-to-ground حرکت روی پله را بدون Teleport امکان‌پذیر می‌کنند. 6 اثر دارای شواهد CC0 از Met به مجموعه اضافه شدند.

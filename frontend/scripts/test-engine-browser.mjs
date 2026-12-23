@@ -339,6 +339,30 @@ try {
   await phone.getByRole('button', { name: 'Start exploring' }).tap()
   const movement = phone.getByRole('button', { name: 'Move forward' })
   await movement.waitFor({ timeout: 10000 })
+  // Some phone browsers open a native context/selection menu on a held button.
+  // Verify that the virtual controls suppress cancelable menus and drag, while
+  // the real touch hold later in this test still drives movement.
+  const suppressesNative = (locator) =>
+    locator.evaluate((element) => ({
+      contextMenu: !element.dispatchEvent(
+        new globalThis.MouseEvent('contextmenu', { bubbles: true, cancelable: true }),
+      ),
+      drag: !element.dispatchEvent(
+        new globalThis.DragEvent('dragstart', { bubbles: true, cancelable: true }),
+      ),
+      selection: globalThis.getComputedStyle(element).userSelect,
+    }))
+  for (const element of [
+    movement,
+    phone.getByTestId('touch-look'),
+    phone.getByRole('button', { name: 'Inspect artwork' }),
+  ]) {
+    assert.deepEqual(await suppressesNative(element), {
+      contextMenu: true,
+      drag: true,
+      selection: 'none',
+    })
+  }
   assert.equal(
     await phone
       .locator('canvas')
@@ -362,6 +386,16 @@ try {
   await phone
     .getByRole('heading', { name: 'Wheat Field with Cypresses' })
     .waitFor({ timeout: 10000 })
+  const sourceLink = phone.getByRole('link', { name: 'View source' })
+  assert.equal(
+    await sourceLink.evaluate((element) =>
+      element.dispatchEvent(
+        new globalThis.MouseEvent('contextmenu', { bubbles: true, cancelable: true }),
+      ),
+    ),
+    true,
+    'Ordinary artwork links keep normal context menus',
+  )
   await phone.getByRole('button', { name: 'Close artwork information' }).tap()
   await movement.waitFor({ timeout: 10000 })
   // Start a new visit at its approved spawn for the independent walking/stairs
@@ -377,6 +411,11 @@ try {
   await touch('touchStart', [
     { x: forward.x + forward.width / 2, y: forward.y + forward.height / 2, id: 2 },
   ])
+  assert.equal(
+    (await suppressesNative(movement)).contextMenu,
+    true,
+    'Holding the D-pad must not open a native menu',
+  )
   await phone
     .getByTestId('gallery-location')
     .filter({ hasText: /Room 02/ })

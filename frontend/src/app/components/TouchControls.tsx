@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent } from 'react'
+import { useEffect, useRef, type PointerEvent, type SyntheticEvent } from 'react'
 import type { MoveDirection, TouchInput } from '../../controllers/touch/touchInput'
 
 const directions: { direction: MoveDirection; label: string; glyph: string }[] = [
@@ -7,6 +7,10 @@ const directions: { direction: MoveDirection; label: string; glyph: string }[] =
   { direction: 'backward', label: 'Move backward', glyph: '↓' },
   { direction: 'right', label: 'Move right', glyph: '→' },
 ]
+
+// Only the virtual controls suppress native long-press/drag menus. Links and
+// text in the collection and artwork details retain normal browser behavior.
+const suppressNativeMenu = (event: SyntheticEvent) => event.preventDefault()
 
 export default function TouchControls({ input }: { input: TouchInput }) {
   const look = useRef<{ id: number; x: number; y: number } | null>(null)
@@ -36,13 +40,21 @@ export default function TouchControls({ input }: { input: TouchInput }) {
         className="touch-look"
         data-testid="touch-look"
         aria-hidden="true"
+        onContextMenu={suppressNativeMenu}
+        onDragStart={suppressNativeMenu}
         onPointerDown={beginLook}
         onPointerMove={moveLook}
         onPointerUp={endLook}
         onPointerCancel={endLook}
         onLostPointerCapture={endLook}
       />
-      <div className="touch-dpad" role="group" aria-label="Movement controls">
+      <div
+        className="touch-dpad"
+        role="group"
+        aria-label="Movement controls"
+        onContextMenu={suppressNativeMenu}
+        onDragStart={suppressNativeMenu}
+      >
         {directions.map(({ direction, label, glyph }) => (
           <button
             type="button"
@@ -79,7 +91,11 @@ export default function TouchControls({ input }: { input: TouchInput }) {
           </button>
         ))}
       </div>
-      <div className="touch-actions">
+      <div
+        className="touch-actions"
+        onContextMenu={suppressNativeMenu}
+        onDragStart={suppressNativeMenu}
+      >
         <p>Drag to look · aim at art</p>
         <button type="button" className="touch-inspect" onClick={input.inspect}>
           Inspect artwork

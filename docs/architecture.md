@@ -531,3 +531,12 @@ This phase implements a branched, axis-aligned six-room layout, not arbitrary ro
 ### Texture rendering correction after owner feedback
 
 The previous asynchronous TextureLoader path assigned a map to the placeholder material after its shader was compiled, producing a black 3D image despite valid HTML details. `ArtworkImage.tsx` now marks the loaded texture for GPU upload, selects sRGB, and mounts a fresh keyed white mapped material rather than reusing the placeholder material. Each loaded texture remains independently disposable. Rendering validation checks actual canvas screenshot pixels before opening Inspect, not only whether a texture reference exists.
+
+
+## Phase 7 — catalog data boundary and API provider
+
+The frontend no longer imports the mock gallery/works into App, UI components, scene, camera spawn or HUD. `frontend/src/services/catalog/` defines `CatalogProvider` and one normalized `GalleryCatalog` snapshot. The mock provider lazily imports the existing local data; API mode uses the native-fetch client and maps the v1 JSON envelope via Gallery, Room, Artist and Artwork services. IDs, numeric vectors, safe HTTP(S) media URLs, references, room/passages connectivity, intersections, spawn and layout dimensions are checked before the scene mounts. Geometry and colliders still derive from exactly the same loaded layout. A catalog's gallery metadata, artwork list and spawn are passed as props and remain stable during a visit.
+
+`useGalleryCatalog` owns the async request, AbortController, retry and stale-result protection. `CatalogGate` shows app-level loading/error before the visit state machine starts. The 10-second network timeout, HTTP status, malformed JSON and invalid snapshot errors do not silently fall back to mocks. Empty artwork arrays are valid; rooms cannot be empty. Local thumbnail and WebGL artwork error boundaries still isolate individual failed images. API asset paths resolve against the API server origin and CDN URLs are allowed; all images must permit cross-origin WebGL access.
+
+`VITE_GALLERY_DATA_SOURCE`, `VITE_GALLERY_API_BASE_URL` and `VITE_GALLERY_ID` are public Vite configuration, not secrets. Contract and seed: `docs/api/phase-7-gallery-api.md` and `docs/api/gallery-snapshot.example.json`. The real Django API, PostgreSQL and production media storage are implemented by the project owner. The frontend's loopback fixture server is a development aid only.

@@ -10,7 +10,7 @@ Development is organized into phases. The implementation includes a first-person
 
 ## Project Status
 
-**Current development stage:** Phase 6 — Multi-Room Architecture accepted and merged in [PR #4](https://github.com/mohammad767/NooraGalary/pull/4) (`7872e45`). Next: Phase 7 — Backend Integration.
+**Current development stage:** Phase 6 — Multi-Room Architecture accepted and merged in [PR #4](https://github.com/mohammad767/NooraGalary/pull/4) (`7872e45`). Phase 7 frontend integration is implemented on `feature/phase-7-backend-integration`; the owner is implementing the Django backend separately. Live Django acceptance remains pending.
 
 ### Implemented
 
@@ -27,6 +27,7 @@ Development is organized into phases. The implementation includes a first-person
 - Keyboard-accessible dialogs and reduced-motion support.
 - Live room/passage HUD, room-filtered collection, room-local artwork placement and a data-driven player spawn.
 - Current/adjacent-room artwork residency with explicit texture disposal on unloading.
+- Phase 7: versioned snapshot API provider, runtime catalog validation, explicit mock/API modes, and recoverable catalog loading/error screens.
 
 ### Stabilization acceptance
 
@@ -55,7 +56,7 @@ CC-04: camera position/rotation synchronize after Rapier interpolation and befor
 - `@react-three/drei`
 - Tailwind CSS
 
-### Backend — Planned
+### Backend — Owner implementation in progress
 
 - Python
 - Django
@@ -184,6 +185,20 @@ http://localhost:5173
 From the landing page, choose **Enter gallery**, wait for the room and artwork images, then click **Start exploring**. Use WASD to move, the mouse to look, **E** to inspect an artwork, **P** or **Esc** to pause, and **Exit to home** to leave. Room 02 is the junction: take the forward staircase to Room 03 (Colour & form) and turn into Room 04 (Van Gogh salon), or use the side staircase to descend to Room 05 (Heritage vault) and walk to Room 06 (Works on paper). Six rooms on three levels contain 24 works, four per room. The HUD identifies the level and connected rooms. The HUD reports the current room or passage and keeps the total inspected artwork count. Closing an artwork panel attempts to recapture the mouse in the click gesture; if that fails, the pause screen offers a retry.
 
 The responsive **Browse collection** path works without WebGL, a mouse, or a keyboard. The 3D first-person controls still require a mouse and keyboard; touch locomotion is not part of Phase 5.
+
+## Phase 7 — data sources and API integration
+
+The frontend starts in **mock** mode with the existing six rooms and 24 works. To use the Django API, copy `frontend/.env.example` to `frontend/.env.local` and set:
+
+```dotenv
+VITE_GALLERY_DATA_SOURCE=api
+VITE_GALLERY_API_BASE_URL=http://localhost:8000/api/v1/
+VITE_GALLERY_ID=noora-gallery
+```
+
+Restart Vite after changing the environment file; production values are set at build time. The frontend makes one public GET to `/api/v1/galleries/noora-gallery/snapshot/`. See the [API contract](docs/api/phase-7-gallery-api.md) and [full 24-artwork seed JSON](docs/api/gallery-snapshot.example.json).
+
+To exercise genuine HTTP/CORS and media loading without Django, run `npm run api:fixture` in a separate terminal inside `frontend/`, then use `http://127.0.0.1:8001/api/v1/` as the API base URL. This loopback-only read fixture is for development, not a production backend. The actual Django API and media hosting are the owner's responsibility. No backend code, database or production credentials are created by this frontend phase.
 
 ## Available Commands
 

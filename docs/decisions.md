@@ -377,3 +377,14 @@ Date:
 **Decision:** سالن دوم نقطه انشعاب دو مسیر مستقل است: سالن‌های 03/04 در ارتفاع +2.4 و سالن‌های 05/06 در ارتفاع -2.4. مدل Passage جهت‌های مثبت و منفی محور X و Z را پشتیبانی می‌کند. بازشوهای چهار دیوار با اتصال مرتبط ساخته می‌شوند و با هندسه مشترک Collider همخوانی دارند. هر راه‌پله ۱۲ پله و اختلاف ارتفاع ۲.۴ واحد دارد؛ ابعاد و رنگ سالن‌ها متنوع‌اند.
 
 **Performance:** ۲۴ اثر (۴ اثر در هر سالن)، حداکثر ۱۶ Texture اثر در Room 02 و ۸ اثر در شروع/انتها و راهروها. نورهای محلی هم بر اساس residency فعال‌اند. ۹۸ جعبه هندسی و Collider ثابت نگه داشته شده‌اند؛ سقف FPS سخت‌افزار کاربر اندازه‌گیری نشده است. برخورد واقعی Rapier با نسخه دقیق وابستگی renderer در تست CI بررسی می‌شود. هیچ وابستگی جدیدی نصب نمی‌شود.
+
+
+## Decision — Phase 7 catalog snapshot and provider boundary
+
+**Date:** 2026-12-23
+
+**Decision:** داده‌های Gallery، Room، Passage، Artist و Artwork در یک Snapshot نسخه ۱ از مسیر GET `/api/v1/galleries/{gallery_id}/snapshot/` دریافت شوند؛ Mapperهای مستقل snake_case API را به Domain typeهای frontend تبدیل کنند. API Client فقط Transport است؛ Mock Provider و API Provider قرارداد مشترک دارند. هیچ HTTP مستقیم در UI یا Scene وجود ندارد.
+
+**Reason:** هندسه، مسیرها، Spawn و Placement به یکدیگر وابسته‌اند. دریافت یک Snapshot منسجم خطر ناهماهنگی بین چند پاسخ HTTP را کاهش داده و پیاده‌سازی Serializer تو در تو در DRF را ساده می‌کند.
+
+**Consequences:** اعتبارسنجی ساختار و سازگاری داده در مرز Frontend؛ Loading و Retry مستقل از Visit Loading؛ خطای API به طور پنهانی به Mock تبدیل نمی‌شود. Backend Django/DRF، PostgreSQL و Media Storage توسط کاربر پیاده‌سازی و سپس به همین قرارداد متصل می‌شوند. Fixture محلی برای تست Read API است و Backend تولیدی محسوب نمی‌شود.

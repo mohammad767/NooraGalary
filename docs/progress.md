@@ -4,7 +4,7 @@
 > آخرین Snapshot پذیرفته‌شده: Phase 6 در main، Merge `7872e45`
 > شاخه مبنای این گزارش: `feature/phase-6-multi-room`
 > وضعیت: Stabilization و Phase 5 تکمیل، تست و توسط کاربر پذیرفته شده‌اند.
-> فاز جاری: Phase 7 — Backend Integration (مرحله برنامه‌ریزی؛ Phase 6 تکمیل و پذیرفته شد)
+> فاز جاری: Phase 7 — Backend Integration (Frontend آماده؛ Backend توسط کاربر در حال پیاده‌سازی)
 
 
 ## 1. خلاصه وضعیت
@@ -149,7 +149,7 @@ feat(gallery): implement first gallery room
 | Stabilization | CC-01 تا CC-08 | تکمیل و ادغام در main؛ پذیرش محلی کاربر ثبت شد |
 | Phase 5 | UI & User Experience | تکمیل‌شده؛ تست مستقل و تأیید محلی کاربر؛ PR #3 |
 | Phase 6 | Multi-Room Architecture | تکمیل‌شده؛ تست مستقل و پذیرش کاربر؛ ادغام PR #4 |
-| Phase 7 | Backend Integration | مرحله برنامه‌ریزی؛ Backend فعلاً آماده نیست |
+| Phase 7 | Backend Integration | Frontend پیاده‌سازی و با Fixture HTTP تست شد؛ Live Backend باقی مانده |
 | Phase 8 | Optimization & Release | شروع نشده |
 
 ## 8. وضعیت پیاده‌سازی Phase 4
@@ -337,3 +337,12 @@ d2f2348 feat: complete artwork system
 ## 13. Phase 7 — Backend Integration
 
 - پیش‌نیاز Phase 6 تکمیل شد. Backend در این Snapshot هنوز placeholder است (`backend/.gitkeep`). ابتدا قرارداد API و محدوده پیاده‌سازی Django REST Framework مشخص شود؛ سپس داده واقعی و Mock Provider در کنار هم از لایه Service دریافت شوند.
+
+
+### 13.1 — تحویل سمت Frontend
+
+- شاخه `feature/phase-7-backend-integration`؛ Backend دست‌نخورده باقی مانده و در شاخه جداگانه توسط کاربر پیاده‌سازی می‌شود.
+- قرارداد نسخه ۱ و seed کامل ۶ سالن، ۵ Passage، هنرمندان و ۲۴ اثر در `docs/api/phase-7-gallery-api.md` و `docs/api/gallery-snapshot.example.json`.
+- API Client و تنظیمات Vite، Serviceهای تبدیل/اعتبارسنجی Gallery/Room/Artist/Artwork، Mock Provider، Abort/Timeout، Loading/Error و Retry. App/Scene از Snapshot تزریق‌شده استفاده می‌کنند و UI مستقیماً درخواست HTTP ندارد. تصاویر با URL سرور API یا CDN کار می‌کنند.
+- 43/43 تست خودکار شامل قرارداد، هندسه، ورودی نامعتبر، HTTP و Abort؛ Format Check، Lint و Build موفق. Chromium در حالت Mock و API با سرور HTTP مستقل، داده واقعی Fixture، فیلترها، Spawn پویا، نمایش سه‌بعدی، خطاهای HTTP/JSON/CORS/Schema و Empty State بررسی شد. جزئیات: `docs/development/phase-7-validation.md`.
+- اتصال به Django واقعی، CORS/Media تولیدی و Storage پس از آماده‌شدن Backend کاربر تأیید خواهند شد؛ فاز ۷ هنوز به‌طور کامل پایان نیافته است.

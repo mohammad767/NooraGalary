@@ -980,3 +980,97 @@ kbd {
   padding: 0.35rem;
   cursor: pointer;
 }
+
+/* Visit-only touch controls: do not affect scrolling/zooming on the collection. */
+.touch-look {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.touch-dpad,
+.touch-actions {
+  position: absolute;
+  z-index: 3;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+}
+.touch-dpad {
+  left: max(0.75rem, env(safe-area-inset-left));
+  display: grid;
+  grid-template-columns: repeat(3, clamp(46px, 13vw, 58px));
+  grid-template-areas: '. forward .' 'left backward right';
+  gap: 5px;
+}
+.touch-dpad__forward {
+  grid-area: forward;
+}
+.touch-dpad__left {
+  grid-area: left;
+}
+.touch-dpad__backward {
+  grid-area: backward;
+}
+.touch-dpad__right {
+  grid-area: right;
+}
+.touch-dpad button,
+.touch-inspect {
+  background: #1b1916e8;
+  color: #f6f0e6;
+  border: 1px solid #d7b77baa;
+  border-radius: 6px;
+  min-height: 48px;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch-dpad button {
+  aspect-ratio: 1;
+  font-size: 1.35rem;
+}
+.touch-dpad button:active,
+.touch-inspect:active {
+  background: #806344;
+}
+.touch-actions {
+  right: max(0.75rem, env(safe-area-inset-right));
+  display: grid;
+  justify-items: end;
+  gap: 0.3rem;
+  max-width: 39vw;
+}
+.touch-actions p {
+  font-size: 0.7rem;
+  text-shadow: 0 1px 3px #000;
+  text-align: right;
+  margin: 0;
+  pointer-events: none;
+}
+.touch-inspect {
+  padding: 0.65rem 0.8rem;
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+.visit--touch .visit-hud {
+  padding: max(0.5rem, env(safe-area-inset-top)) 0.5rem 0.5rem;
+  gap: 0.5rem;
+}
+.visit--touch .visit-hud > div {
+  padding: 0.55rem 0.65rem;
+  max-width: 67vw;
+  gap: 0.2rem;
+}
+.visit--touch .visit-hud strong {
+  font-size: clamp(0.9rem, 3.5vw, 1.2rem);
+}
+.visit--touch .visit-hud__count {
+  font-size: 0.68rem;
+}
+.visit--touch .visit-hud__pause {
+  min-height: 48px;
+  white-space: nowrap;
+}

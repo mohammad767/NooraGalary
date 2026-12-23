@@ -423,3 +423,10 @@ d2f2348 feat: complete artwork system
 - Render در ابتدا Commit جدید را Live گزارش کرد اما API هنوز نسخه قبلی را ارائه می‌کرد و تاریخچه migration در schema خصوصی `noora` فاقد gallery 0003 و Axes بود. Restart به تنهایی مشکل را حل نکرد؛ Clear build cache & deploy از همان main انجام شد. لاگ اجرای 10 Migration مربوط به axes و gallery 0003 همگی OK بود. هیچ داده یا تنظیم ذخیره‌شده‌ای حذف نشد.
 - HTTP زنده: Health 200، snapshot 200 شامل 6 سالن / 5 گذرگاه / 24 اثر / 12 هنرمند، `Cache-Control: public, max-age=30, must-revalidate` و ETag ضعیف؛ درخواست `If-None-Match` پاسخ 304 بدون بدنه و CORS صحیح داد. پنج درخواست ورود کنترل‌شده با نام کاربری تصادفی غیرواقعی: 200، 200، 200، 200، 429 و `Retry-After: 900`؛ هیچ حساب واقعی قفل نشد.
 - [گالری آنلاین](https://noora-gallery-web.onrender.com/) و [پنل مدیریت](https://noora-gallery.onrender.com/admin/) روی نسخه جدید هستند. ورود 3D روی اینترنت و GPU کاربر در نسخه جدید تست دستی جداگانه می‌طلبد؛ آزمون مرورگری CI و بررسی واقعی فایل‌ها موفق بوده‌اند.
+
+
+## 23. کنترل لمسی موبایل (شاخه `feature/mobile-touch-controls`)
+
+- پس از پذیرش MVP، کاربر گزارش کرد که روی موبایل امکان حرکت وجود ندارد. کنترل لمسی مستقل با چهار دکمه حرکت، کشیدن انگشت برای نگاه، Inspect و Pause روی همان Physics/Collider پیاده‌سازی شد؛ حرکت موس/کیبورد و Pointer Lock دسکتاپ تغییر رفتار ندارند. ورود لمس به Pointer Lock نیاز ندارد. بدون وابستگی جدید، تغییر هندسه، Backend یا Migration.
+- 69 تست واحد Frontend، format:check، lint، build و بودجه Chunk موفق شدند. آزمون مرورگر Chromium نرم‌افزاری روی Production Build تمام سناریوهای قبلی (قطعی و بازیابی، mirror، CacheStorage و Pointer Lock دسکتاپ) و سناریوی موبایل 390×844 را موفق کرد: drag واقعی، انتخاب تابلو، ادامه بازدید، حرکت با نگه‌داشتن دکمه میان سالن‌ها و بالا رفتن از پله‌ها، Pause و Resume. Pointer Lock در موبایل فعال نشد. هیچ خطای JS در سناریوی موبایل ثبت نشد.
+- هنوز روی main/Render منتشر نشده است؛ تأیید کاربر روی گوشی واقعی و همگام‌سازی fragmentهای تغییرکرده مسیر Supabase قبل از انتشار لازم است.

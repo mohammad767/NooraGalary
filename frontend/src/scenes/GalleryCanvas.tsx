@@ -7,11 +7,14 @@ import { createBenchmarkStore } from '../features/benchmark/benchmark'
 import BenchmarkProbe from '../features/benchmark/BenchmarkProbe'
 import BenchmarkPanel from '../features/benchmark/BenchmarkPanel'
 import type { GalleryCatalog } from '../services/catalog/types'
+import type { TouchInput } from '../controllers/touch/touchInput'
 import type { GalleryLocation } from '../features/gallery/gallery.types'
 
 interface GalleryCanvasProps {
   catalog: GalleryCatalog
   controllerEnabled: boolean
+  touchInput?: TouchInput
+  onTouchResume?: () => void
   onArtworkSelect: (artworkId: string) => void
   onPointerLockChange: (isLocked: boolean) => void
   onPointerLockError: (message: string) => void

@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Raycaster, Vector2, type Group, type Object3D } from 'three'
+import type { TouchInput } from '../../touch/touchInput'
 
 const MAX_ARTWORK_INTERACTION_DISTANCE = 6
 
 interface UseArtworkRaycastOptions {
   targetGroup: RefObject<Group | null>
   enabled: boolean
+  touchInput?: TouchInput
   onSelect: (artworkId: string) => void
 }
 
@@ -26,7 +28,12 @@ function findArtworkId(object: Object3D): string | null {
   return null
 }
 
-function useArtworkRaycast({ targetGroup, enabled, onSelect }: UseArtworkRaycastOptions) {
+function useArtworkRaycast({
+  targetGroup,
+  enabled,
+  touchInput,
+  onSelect,
+}: UseArtworkRaycastOptions) {
   const { camera, gl } = useThree()
   const raycaster = useMemo(() => new Raycaster(), [])
   const screenCenter = useMemo(() => new Vector2(0, 0), [])
@@ -37,7 +44,11 @@ function useArtworkRaycast({ targetGroup, enabled, onSelect }: UseArtworkRaycast
   useFrame(() => {
     let nextArtworkId: string | null = null
 
-    if (enabled && document.pointerLockElement === gl.domElement && targetGroup.current) {
+    if (
+      enabled &&
+      (touchInput || document.pointerLockElement === gl.domElement) &&
+      targetGroup.current
+    ) {
       raycaster.setFromCamera(screenCenter, camera)
 
       const intersections = raycaster.intersectObjects(targetGroup.current.children, true)
@@ -60,6 +71,11 @@ function useArtworkRaycast({ targetGroup, enabled, onSelect }: UseArtworkRaycast
 
   useEffect(() => {
     if (!enabled) return
+    if (touchInput) {
+      return touchInput.subscribeInspect(() => {
+        if (hoveredArtworkRef.current) onSelect(hoveredArtworkRef.current)
+      })
+    }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.code !== 'KeyE' || event.repeat || document.pointerLockElement !== gl.domElement) {
@@ -79,7 +95,7 @@ function useArtworkRaycast({ targetGroup, enabled, onSelect }: UseArtworkRaycast
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [enabled, gl.domElement, onSelect])
+  }, [enabled, gl.domElement, onSelect, touchInput])
 
   return hoveredArtworkId
 }

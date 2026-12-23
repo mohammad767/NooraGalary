@@ -40,6 +40,8 @@ export type VisitAction =
   | { type: 'asset-released'; id: string }
   | { type: 'location-change'; location: GalleryLocation }
   | { type: 'pointer-change'; locked: boolean }
+  | { type: 'touch-resume' }
+  | { type: 'touch-pause' }
   | { type: 'pointer-error'; message: string }
   | { type: 'inspect'; id: string }
   | { type: 'close-details' }
@@ -128,6 +130,12 @@ export function visitReducer(state: VisitState, action: VisitAction): VisitState
         return { ...state, mode: 'paused', message: null }
       }
       return state
+    case 'touch-resume':
+      return state.controllerReady && (state.mode === 'ready' || state.mode === 'paused')
+        ? { ...state, mode: 'exploring', message: null }
+        : state
+    case 'touch-pause':
+      return state.mode === 'exploring' ? { ...state, mode: 'paused', message: null } : state
     case 'pointer-error':
       return ['ready', 'paused', 'exploring'].includes(state.mode)
         ? {

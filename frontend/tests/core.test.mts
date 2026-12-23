@@ -90,7 +90,7 @@ test('room filtering preserves input order and does not mutate the source', () =
 
 test('every sample artwork has a unique, bundled WebP image', () => {
   const paths = mockArtworks.map((artwork) => artwork.imageUrl)
-  assert.equal(new Set(paths).size, 12)
+  assert.equal(new Set(paths).size, 24)
   for (const artwork of mockArtworks) {
     assert.match(artwork.imageUrl, /^\/assets\/artworks\/met-\d+\.webp$/)
     assert.ok(artwork.title && artwork.artistName && artwork.dateDisplay)

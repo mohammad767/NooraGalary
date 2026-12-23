@@ -11,7 +11,7 @@ export interface RoomDefinition {
   theme: { floor: string; wall: string; ceiling: string; light: string }
 }
 
-/** Phase 6 uses straight, aligned +Z passages. The domain keeps explicit endpoints. */
+/** Phase 6 uses straight axis-aligned passages in either direction. The domain keeps explicit endpoints. */
 export interface PassageDefinition {
   id: string
   fromRoomId: string

@@ -85,7 +85,7 @@ function LandingPage({ artworks, onEnter, onBrowse, onSelect }: LandingPageProps
             </h1>
             <p className="landing__intro">
               Step into a quiet space for looking closer. Discover remarkable works, wander through
-              three connected gallery rooms, and make each visit your own.
+              six connected gallery rooms across three levels, and make each visit your own.
             </p>
             <div className="landing__actions">
               <button className="button button--primary" onClick={onEnter} type="button">

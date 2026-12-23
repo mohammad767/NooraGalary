@@ -25,41 +25,61 @@ export function getGallerySpawn(layout: GalleryDefinition, bodyHeight: number): 
   return [room.center[0] + x, room.center[1] + bodyHeight, room.center[2] + z]
 }
 
+type Axis = 'x' | 'z'
+type WallSide = 'left' | 'right' | 'back' | 'front'
+
 export function passageBounds(layout: GalleryDefinition, passage: PassageDefinition) {
   const from = findRoom(layout, passage.fromRoomId)
   const to = findRoom(layout, passage.toRoomId)
-  const startZ = from.center[2] + from.length / 2
-  const endZ = to.center[2] - to.length / 2
-  const rise = to.center[1] - from.center[1]
+  const dx = to.center[0] - from.center[0]
+  const dz = to.center[2] - from.center[2]
+  if ((dx === 0) === (dz === 0)) throw new Error(`Invalid aligned passage: ${passage.id}`)
+  const axis: Axis = dx !== 0 ? 'x' : 'z'
+  const direction = Math.sign(dx || dz)
+  const index = axis === 'x' ? 0 : 2
+  const cross = from.center[index === 0 ? 2 : 0]
+  const span = (room: RoomDefinition) => (axis === 'x' ? room.width : room.length)
+  const crossSpan = (room: RoomDefinition) => (axis === 'x' ? room.length : room.width)
+  const start = from.center[index] + (direction * span(from)) / 2
+  const end = to.center[index] - (direction * span(to)) / 2
+  const length = (end - start) * direction
+  const y = from.center[1]
+  const endY = to.center[1]
+  const rise = endY - y
   const steps = passage.steps ?? 0
   if (
-    from.center[0] !== to.center[0] ||
-    rise < 0 ||
+    length <= 0 ||
     (rise === 0 && steps !== 0) ||
-    (rise > 0 &&
+    (rise !== 0 &&
       (!Number.isInteger(steps) ||
         steps < 2 ||
-        rise / steps > 0.25 ||
-        (endZ - startZ) / steps < 0.65)) ||
-    endZ <= startZ ||
+        Math.abs(rise) / steps > 0.25 ||
+        length / steps < 0.65)) ||
     passage.width <= 0 ||
-    passage.width >= Math.min(from.width, to.width) ||
+    passage.width >= Math.min(crossSpan(from), crossSpan(to)) ||
     passage.height <= 0 ||
     passage.height >= Math.min(from.height, to.height)
   ) {
     throw new Error(`Invalid aligned passage: ${passage.id}`)
   }
-  return {
-    x: from.center[0],
-    y: from.center[1],
-    endY: to.center[1],
-    rise,
-    steps,
-    startZ,
-    endZ,
-    length: endZ - startZ,
-    centerZ: (startZ + endZ) / 2,
-  }
+  const fromSide: WallSide =
+    axis === 'x' ? (direction > 0 ? 'right' : 'left') : direction > 0 ? 'front' : 'back'
+  const toSide: WallSide =
+    axis === 'x' ? (direction > 0 ? 'left' : 'right') : direction > 0 ? 'back' : 'front'
+  return { axis, direction, cross, y, endY, rise, steps, start, end, length, fromSide, toSide }
+}
+
+/** Distance is measured from the first doorway, lateral offset across the passage. */
+export function passagePoint(
+  bounds: ReturnType<typeof passageBounds>,
+  distance: number,
+  y: number,
+  lateral = 0,
+): Position3 {
+  const longitudinal = bounds.start + bounds.direction * distance
+  return bounds.axis === 'x'
+    ? [longitudinal, y, bounds.cross + lateral]
+    : [bounds.cross + lateral, y, longitudinal]
 }
 
 function part(
@@ -79,41 +99,50 @@ export function buildRoomParts(layout: GalleryDefinition, room: RoomDefinition):
   const parts = [
     part(`${room.id}-floor`, 'floor', [x, y - t / 2, z], [width, t, length]),
     part(`${room.id}-ceiling`, 'ceiling', [x, y + height + t / 2, z], [width, t, length]),
-    part(`${room.id}-left`, 'wall', [x - width / 2, y + height / 2, z], [t, height, length]),
-    part(`${room.id}-right`, 'wall', [x + width / 2, y + height / 2, z], [t, height, length]),
   ]
-  for (const end of ['back', 'front'] as const) {
-    const wallZ = z + (end === 'front' ? length / 2 : -length / 2)
-    const door = layout.passages.find((passage) =>
-      end === 'front' ? passage.fromRoomId === room.id : passage.toRoomId === room.id,
-    )
+  for (const side of ['left', 'right', 'back', 'front'] as const) {
+    const onX = side === 'left' || side === 'right'
+    const positive = side === 'right' || side === 'front'
+    const wall = (onX ? x : z) + ((positive ? 1 : -1) * (onX ? width : length)) / 2
+    const span = onX ? length : width
+    const center = (offset: number, elevation: number): Position3 =>
+      onX ? [wall, elevation, z + offset] : [x + offset, elevation, wall]
+    const size = (w: number, h: number): Position3 => (onX ? [t, h, w] : [w, h, t])
+    const doors = layout.passages.filter((passage) => {
+      if (passage.fromRoomId !== room.id && passage.toRoomId !== room.id) return false
+      const bounds = passageBounds(layout, passage)
+      return (passage.fromRoomId === room.id ? bounds.fromSide : bounds.toSide) === side
+    })
+    if (doors.length > 1) throw new Error(`Multiple doors on ${room.id} ${side}`)
+    const door = doors[0]
     if (!door) {
-      parts.push(part(`${room.id}-${end}`, 'wall', [x, y + height / 2, wallZ], [width, height, t]))
+      parts.push(part(`${room.id}-${side}`, 'wall', center(0, y + height / 2), size(span, height)))
       continue
     }
-    const sideWidth = (width - door.width) / 2
-    const sideOffset = (width + door.width) / 4
+    const sideWidth = (span - door.width) / 2
+    const sideOffset = (span + door.width) / 4
     parts.push(
       part(
-        `${room.id}-${end}-left`,
+        `${room.id}-${side}-a`,
         'wall',
-        [x - sideOffset, y + height / 2, wallZ],
-        [sideWidth, height, t],
+        center(-sideOffset, y + height / 2),
+        size(sideWidth, height),
       ),
       part(
-        `${room.id}-${end}-right`,
+        `${room.id}-${side}-b`,
         'wall',
-        [x + sideOffset, y + height / 2, wallZ],
-        [sideWidth, height, t],
+        center(sideOffset, y + height / 2),
+        size(sideWidth, height),
       ),
       part(
-        `${room.id}-${end}-lintel`,
+        `${room.id}-${side}-lintel`,
         'lintel',
-        [x, y + (height + door.height) / 2, wallZ],
-        [door.width, height - door.height, t],
+        center(0, y + (height + door.height) / 2),
+        size(door.width, height - door.height),
       ),
     )
   }
+
   return parts
 }
 
@@ -121,31 +150,35 @@ export function buildPassageParts(
   layout: GalleryDefinition,
   passage: PassageDefinition,
 ): GeometryPart[] {
-  const { x, y, endY, rise, steps, startZ, centerZ, length } = passageBounds(layout, passage)
+  const bounds = passageBounds(layout, passage)
+  const { y, endY, rise, steps, length, axis } = bounds
   const { width, height } = passage
   const t = WALL_THICKNESS
-  const sideHeight = rise + height
-  // The staircase is made of solid treads/riser boxes from their base to the walkable surface,
-  // with small overlaps at the thresholds. Visual geometry and the fixed colliders are identical.
+  const bottom = Math.min(y, endY)
+  const top = Math.max(y, endY)
+  const sideHeight = top - bottom + height
+  const size = (crossWidth: number, h: number, depth: number): Position3 =>
+    axis === 'x' ? [depth, h, crossWidth] : [crossWidth, h, depth]
+  // Ascending steps meet the upper doorway; descending steps mirror their geometry.
   const floors =
     steps > 0
       ? Array.from({ length: steps }, (_, index) => {
           const tread = length / steps
-          const stepTop = y + rise * ((index + 1) / steps)
-          const stepHeight = stepTop - (y - t)
+          const stepTop = y + rise * ((index + (rise > 0 ? 1 : 0)) / steps)
+          const stepHeight = stepTop - (bottom - t)
           return part(
             `${passage.id}-step-${index + 1}`,
             'floor',
-            [x, y - t + stepHeight / 2, startZ + tread * (index + 0.5)],
-            [width + 2 * t, stepHeight, tread + 0.02],
+            passagePoint(bounds, tread * (index + 0.5), bottom - t + stepHeight / 2),
+            size(width + 2 * t, stepHeight, tread + 0.02),
           )
         })
       : [
           part(
             `${passage.id}-floor`,
             'floor',
-            [x, y - t / 2, centerZ],
-            [width + 2 * t, t, length + t],
+            passagePoint(bounds, length / 2, y - t / 2),
+            size(width + 2 * t, t, length + t),
           ),
         ]
   return [
@@ -153,20 +186,16 @@ export function buildPassageParts(
     part(
       `${passage.id}-ceiling`,
       'ceiling',
-      [x, endY + height + t / 2, centerZ],
-      [width + 2 * t, t, length + t],
+      passagePoint(bounds, length / 2, top + height + t / 2),
+      size(width + 2 * t, t, length + t),
     ),
-    part(
-      `${passage.id}-left`,
-      'wall',
-      [x - (width + t) / 2, y + sideHeight / 2, centerZ],
-      [t, sideHeight, length + t],
-    ),
-    part(
-      `${passage.id}-right`,
-      'wall',
-      [x + (width + t) / 2, y + sideHeight / 2, centerZ],
-      [t, sideHeight, length + t],
+    ...[-1, 1].map((side, i) =>
+      part(
+        `${passage.id}-side-${i}`,
+        'wall',
+        passagePoint(bounds, length / 2, bottom + sideHeight / 2, (side * (width + t)) / 2),
+        size(t, sideHeight, length + t),
+      ),
     ),
   ]
 }
@@ -195,12 +224,15 @@ export function locateGalleryPosition(
   }
   for (const passage of layout.passages) {
     const bounds = passageBounds(layout, passage)
+    const longitudinal = bounds.axis === 'x' ? x : z
+    const cross = bounds.axis === 'x' ? z : x
+    const distance = (longitudinal - bounds.start) * bounds.direction
     if (
-      y >= bounds.y - 0.05 &&
-      y <= bounds.endY + passage.height &&
-      Math.abs(x - bounds.x) <= passage.width / 2 &&
-      z >= bounds.startZ &&
-      z <= bounds.endZ
+      y >= Math.min(bounds.y, bounds.endY) - 0.05 &&
+      y <= Math.max(bounds.y, bounds.endY) + passage.height &&
+      Math.abs(cross - bounds.cross) <= passage.width / 2 &&
+      distance >= 0 &&
+      distance <= bounds.length
     ) {
       return { kind: 'passage', passageId: passage.id }
     }

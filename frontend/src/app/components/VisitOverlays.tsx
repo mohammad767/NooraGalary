@@ -102,7 +102,7 @@ export function VisitOverlay({ state, onResume, onHome, onBrowse, onRetry }: Ove
           <>
             <p>
               {ready
-                ? 'Select Start exploring to capture the mouse. Walk through the passage, then climb the stairs to visit the upper room. Press Esc or P to take a break.'
+                ? 'Select Start exploring to capture the mouse. Explore six rooms on three levels. Room 02 connects to the upstairs wing and the basement wing. Press Esc or P to take a break.'
                 : 'Your place is saved while this visit remains open. Resume when you’re ready.'}
             </p>
             <ControlsGuide />
@@ -173,6 +173,16 @@ export function VisitHUD({ state, onPause }: { state: VisitState; onPause: () =>
   const failed = roomArtworks.filter(
     (artwork) => state.loadedArtworks[artwork.id] === 'failed',
   ).length
+  const connectedRooms = currentRoom
+    ? gallery.passages
+        .filter((entry) => entry.fromRoomId === currentRoom.id || entry.toRoomId === currentRoom.id)
+        .map((entry) =>
+          findRoom(
+            gallery,
+            entry.fromRoomId === currentRoom.id ? entry.toRoomId : entry.fromRoomId,
+          ),
+        )
+    : []
   const roomLabel = currentRoom
     ? `Room ${currentRoom.number} · ${currentRoom.title}`
     : passage
@@ -186,8 +196,25 @@ export function VisitHUD({ state, onPause }: { state: VisitState; onPause: () =>
           <strong data-testid="gallery-location" role="status">
             {roomLabel}
           </strong>
-          {currentRoom && currentRoom.center[1] > 0 && (
-            <span className="visit-hud__count">Upper level</span>
+          {currentRoom && (
+            <>
+              <span className="visit-hud__count">
+                {currentRoom.center[1] > 0
+                  ? 'Upper level'
+                  : currentRoom.center[1] < 0
+                    ? 'Basement'
+                    : 'Ground level'}
+              </span>
+              <span className="visit-hud__count">
+                Connections:{' '}
+                {connectedRooms
+                  .map(
+                    (room) =>
+                      `Room ${room.number}${currentRoom.center[1] < room.center[1] ? ' ↑' : currentRoom.center[1] > room.center[1] ? ' ↓' : ''}`,
+                  )
+                  .join(' · ')}
+              </span>
+            </>
           )}
           {pending > 0 && (
             <span className="visit-hud__count" role="status">

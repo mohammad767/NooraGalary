@@ -87,10 +87,23 @@ function GalleryScene({
 
       {/* All lightweight fixed geometry and collisions remain present, irrespective of textures. */}
       {roomParts.map(({ room, parts }) => (
-        <GalleryRoom key={room.id} room={room} parts={parts} lighting />
+        <GalleryRoom
+          key={room.id}
+          room={room}
+          parts={parts}
+          lighting={mountedRooms.includes(room.id)}
+        />
       ))}
       {passages.map(({ passage, parts }) => (
-        <GalleryPassage key={passage.id} layout={gallery} passage={passage} parts={parts} />
+        <GalleryPassage
+          key={passage.id}
+          layout={gallery}
+          passage={passage}
+          parts={parts}
+          lighting={
+            mountedRooms.includes(passage.fromRoomId) && mountedRooms.includes(passage.toRoomId)
+          }
+        />
       ))}
 
       {roomParts

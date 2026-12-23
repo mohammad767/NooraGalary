@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { GalleryEngineLoadError, loadGalleryEngine } from '../src/scenes/galleryEngineLoad.ts'
 import {
   canControl,
   initialVisitState,
@@ -142,4 +143,21 @@ test('slow or pending artwork assets never block a ready 3D controller indefinit
   state = visitReducer(state, { type: 'asset-settled', id: 'late', result: 'loaded' })
   assert.equal(state.loadedArtworks.late, 'loaded')
   assert.equal(state.mode, 'exploring')
+})
+
+test('failed 3D imports are distinguished from WebGL failures and require a fresh page', async () => {
+  const cause = new TypeError('Network interruption')
+  await assert.rejects(
+    loadGalleryEngine(async () => {
+      throw cause
+    }),
+    (error) => error instanceof GalleryEngineLoadError && error.cause === cause,
+  )
+  assert.equal(await loadGalleryEngine(async () => 'module'), 'module')
+  let state = visitReducer(initialVisitState, { type: 'start', totalArtworks: 8 })
+  state = visitReducer(state, { type: 'failure', message: 'Download failed', requiresReload: true })
+  assert.equal(state.requiresReload, true)
+  assert.equal(state.mode, 'error')
+  state = visitReducer(state, { type: 'collection' })
+  assert.equal(state.requiresReload, false)
 })

@@ -21,6 +21,7 @@ export interface VisitState {
   selectedId: string | null
   viewedIds: string[]
   message: string | null
+  requiresReload: boolean
   attempt: number
 }
 
@@ -42,7 +43,7 @@ export type VisitAction =
   | { type: 'pointer-error'; message: string }
   | { type: 'inspect'; id: string }
   | { type: 'close-details' }
-  | { type: 'failure'; message: string }
+  | { type: 'failure'; message: string; requiresReload?: boolean }
 
 export const initialVisitState: VisitState = {
   mode: 'landing',
@@ -54,6 +55,7 @@ export const initialVisitState: VisitState = {
   selectedId: null,
   viewedIds: [],
   message: null,
+  requiresReload: false,
   attempt: 0,
 }
 
@@ -155,7 +157,13 @@ export function visitReducer(state: VisitState, action: VisitAction): VisitState
       return state
     case 'failure':
       return isSceneMounted(state.mode)
-        ? { ...state, mode: 'error', message: action.message, selectedId: null }
+        ? {
+            ...state,
+            mode: 'error',
+            message: action.message,
+            selectedId: null,
+            requiresReload: action.requiresReload ?? false,
+          }
         : state
   }
 }

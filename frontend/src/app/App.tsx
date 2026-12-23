@@ -15,12 +15,13 @@ import LandingPage from './components/LandingPage'
 import CollectionPage from './components/CollectionPage'
 import { VisitHUD, VisitOverlay } from './components/VisitOverlays'
 import GalleryErrorBoundary from '../scenes/GalleryErrorBoundary'
+import { loadGalleryEngine } from '../scenes/galleryEngineLoad'
 import './App.css'
 
 // The large 3D chunk remains deferred, but desktop visitors can warm its HTTP cache
 // on explicit hover/focus before choosing to enter. Failed prefetches are retryable.
 function loadGalleryCanvas() {
-  return import('../scenes/GalleryCanvas')
+  return loadGalleryEngine(() => import('../scenes/GalleryCanvas'))
 }
 
 const GalleryCanvas = lazy(loadGalleryCanvas)
@@ -95,7 +96,8 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
     [],
   )
   const handleSceneError = useCallback(
-    (message: string) => dispatch({ type: 'failure', message }),
+    (message: string, requiresReload = false) =>
+      dispatch({ type: 'failure', message, requiresReload }),
     [],
   )
 

@@ -141,11 +141,11 @@ export function VisitOverlay({
           {error ? (
             <button
               className="button button--primary"
-              onClick={onRetry}
+              onClick={state.requiresReload ? () => window.location.reload() : onRetry}
               type="button"
               data-initial-focus
             >
-              Try again
+              {state.requiresReload ? 'Reload page' : 'Try again'}
             </button>
           ) : (
             !loading && (
@@ -163,7 +163,7 @@ export function VisitOverlay({
           <button className="button button--outline" onClick={onBrowse} type="button">
             Browse collection
           </button>
-          {error && (
+          {error && !state.requiresReload && (
             <button type="button" className="text-link" onClick={() => window.location.reload()}>
               Reload page
             </button>

@@ -65,3 +65,17 @@ Backend CI also includes a diagnostic PostgreSQL 17 benchmark when manually disp
 | 10 | 209.08 ms | 221.48 ms | 63.52 | 61.35 |
 
 Identity 19,786 bytes, gzip 4,086–4,185 bytes (approximately 79% fewer body bytes). The small latency/throughput cost at higher concurrency is expected overhead plus run variation; this is a transfer-size optimization, not a proven latency improvement. The test uses Django's development server in CI, not a production worker setup. Frontend and Backend push/PR checks succeeded at the code commit. No evidence currently warrants Redis or extra database indexes. Owner acceptance remains pending.
+
+
+## Owner machine HTTP results (2026-12-23)
+
+The owner supplied 100 successful requests in each mode (concurrency 1, ten warm-up requests, zero failures). Both returned the same record counts: six rooms, five passages, 24 artworks, 12 artists.
+
+| Metric | Identity | Gzip |
+| --- | ---: | ---: |
+| Body bytes | 19,810 | 4,114–4,213 |
+| Mean latency | 18.41 ms | 18.65 ms |
+| P95 latency | 22.84 ms | 19.78 ms |
+| Requests/s | 53.57 | 52.67 |
+
+The body was approximately 79% smaller with gzip; the latency and throughput are close. The shell branch labels differ between the two runs, so these results confirm successful HTTP negotiation and transfer savings rather than a controlled comparison of server latency. Manual gallery acceptance and merge approval remain pending.

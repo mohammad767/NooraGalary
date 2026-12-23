@@ -1,12 +1,16 @@
 import { useState } from 'react'
+import { useDialogFocus } from '../../../hooks/useDialogFocus'
 import type { Artwork } from '../types/artwork.types'
 
 interface ArtworkInfoPanelProps {
   artwork: Artwork
   onClose: () => void
+  onDismiss: () => void
+  closeLabel: string
 }
 
-function ArtworkInfoPanel({ artwork, onClose }: ArtworkInfoPanelProps) {
+function ArtworkInfoPanel({ artwork, onClose, onDismiss, closeLabel }: ArtworkInfoPanelProps) {
+  const dialogRef = useDialogFocus<HTMLElement>(onDismiss)
   const [imageFailed, setImageFailed] = useState(false)
 
   return (
@@ -16,9 +20,12 @@ function ArtworkInfoPanel({ artwork, onClose }: ArtworkInfoPanelProps) {
         aria-modal="true"
         className="artwork-panel"
         role="dialog"
+        ref={dialogRef}
+        tabIndex={-1}
       >
         <button
           aria-label="Close artwork information"
+          data-initial-focus
           className="artwork-panel__close"
           onClick={onClose}
           type="button"
@@ -66,8 +73,23 @@ function ArtworkInfoPanel({ artwork, onClose }: ArtworkInfoPanelProps) {
             )}
           </dl>
 
+          {(artwork.sourceCredit || artwork.sourceUrl) && (
+            <p className="artwork-panel__credit">
+              {artwork.sourceCredit}
+              {artwork.sourceUrl && (
+                <>
+                  {' '}
+                  ·{' '}
+                  <a href={artwork.sourceUrl} target="_blank" rel="noreferrer">
+                    View source <span aria-hidden="true">↗</span>
+                  </a>
+                </>
+              )}
+            </p>
+          )}
+
           <button className="artwork-panel__continue" onClick={onClose} type="button">
-            Close details
+            {closeLabel}
           </button>
         </div>
       </aside>

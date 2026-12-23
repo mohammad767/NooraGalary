@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import type { Artwork } from '../../../features/artworks/types/artwork.types'
 import ArtworkErrorBoundary from './ArtworkErrorBoundary'
 import ArtworkImage from './ArtworkImage'
@@ -6,13 +6,23 @@ import ArtworkImage from './ArtworkImage'
 interface ArtworkFrameProps {
   artwork: Artwork
   isTargeted: boolean
+  onArtworkSettled: (id: string, result: 'loaded' | 'failed') => void
 }
 
-function ArtworkFrame({ artwork, isTargeted }: ArtworkFrameProps) {
+function ArtworkFrame({ artwork, isTargeted, onArtworkSettled }: ArtworkFrameProps) {
   const [aspectRatio, setAspectRatio] = useState(2 / 3)
   const handleAspectRatioChange = useCallback((nextAspectRatio: number) => {
     setAspectRatio(nextAspectRatio)
   }, [])
+
+  const handleSettled = useCallback(
+    () => onArtworkSettled(artwork.id, 'loaded'),
+    [artwork.id, onArtworkSettled],
+  )
+  const handleFailed = useCallback(
+    () => onArtworkSettled(artwork.id, 'failed'),
+    [artwork.id, onArtworkSettled],
+  )
 
   const maxHeight = 1.55
   const maxWidth = 1.3
@@ -55,10 +65,12 @@ function ArtworkFrame({ artwork, isTargeted }: ArtworkFrameProps) {
         artworkId={artwork.id}
         resetKey={artwork.imageUrl}
         fallback={
-          <mesh userData={{ artworkId: artwork.id }} position={[0, 0, 0.065]}>
-            <planeGeometry args={[imageWidth, imageHeight]} />
-            <meshBasicMaterial color="#5b5148" />
-          </mesh>
+          <FailedArtwork
+            id={artwork.id}
+            width={imageWidth}
+            height={imageHeight}
+            onFailed={handleFailed}
+          />
         }
       >
         <Suspense
@@ -74,11 +86,32 @@ function ArtworkFrame({ artwork, isTargeted }: ArtworkFrameProps) {
             height={imageHeight}
             imageUrl={artwork.imageUrl}
             onAspectRatioChange={handleAspectRatioChange}
+            onLoaded={handleSettled}
             width={imageWidth}
           />
         </Suspense>
       </ArtworkErrorBoundary>
     </group>
+  )
+}
+
+function FailedArtwork({
+  id,
+  width,
+  height,
+  onFailed,
+}: {
+  id: string
+  width: number
+  height: number
+  onFailed: () => void
+}) {
+  useEffect(onFailed, [onFailed])
+  return (
+    <mesh userData={{ artworkId: id }} position={[0, 0, 0.065]}>
+      <planeGeometry args={[width, height]} />
+      <meshBasicMaterial color="#5b5148" />
+    </mesh>
   )
 }
 

@@ -1,0 +1,169 @@
+import { useState } from 'react'
+import type { Artwork } from '../../features/artworks/types/artwork.types'
+
+interface LandingPageProps {
+  artworks: Artwork[]
+  onEnter: () => void
+  onBrowse: () => void
+  onSelect: (id: string) => void
+}
+
+function Brand({ onHome }: { onHome?: () => void }) {
+  const contents = (
+    <>
+      <span className="brand__mark" aria-hidden="true">
+        N
+      </span>
+      <span>
+        Noora<span className="brand__accent">Galary</span>
+      </span>
+    </>
+  )
+  return onHome ? (
+    <button className="brand" onClick={onHome} type="button" aria-label="NooraGalary home">
+      {contents}
+    </button>
+  ) : (
+    <span className="brand">{contents}</span>
+  )
+}
+
+export { Brand }
+
+export function ArtworkThumbnail({
+  artwork,
+  className = '',
+  eager = false,
+}: {
+  artwork: Artwork
+  className?: string
+  eager?: boolean
+}) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <div className={`artwork-thumb ${className}`}>
+      {failed ? (
+        <span className="artwork-thumb__placeholder">Image unavailable</span>
+      ) : (
+        <img
+          src={artwork.imageUrl}
+          alt={artwork.title}
+          onError={() => setFailed(true)}
+          loading={eager ? 'eager' : 'lazy'}
+        />
+      )}
+    </div>
+  )
+}
+
+function LandingPage({ artworks, onEnter, onBrowse, onSelect }: LandingPageProps) {
+  const featured = artworks[0]
+  return (
+    <div className="site-page landing">
+      <header className="site-nav">
+        <Brand />
+        <nav aria-label="Main navigation">
+          <button className="text-link" onClick={onBrowse} type="button">
+            Collection
+          </button>
+          <button className="nav-visit" onClick={onEnter} type="button">
+            Visit the gallery <span aria-hidden="true">↗</span>
+          </button>
+        </nav>
+      </header>
+      <main id="main-content">
+        <section className="landing__hero" aria-labelledby="landing-title">
+          <div className="landing__copy">
+            <p className="eyebrow">
+              <span className="eyebrow__line" /> A VIRTUAL ART EXPERIENCE
+            </p>
+            <h1 id="landing-title">
+              Art, at your
+              <br />
+              <em>own pace.</em>
+            </h1>
+            <p className="landing__intro">
+              Step into a quiet space for looking closer. Discover remarkable works, wander through
+              a three-dimensional gallery, and make each visit your own.
+            </p>
+            <div className="landing__actions">
+              <button className="button button--primary" onClick={onEnter} type="button">
+                Enter gallery <span aria-hidden="true">↗</span>
+              </button>
+              <button className="button button--outline" onClick={onBrowse} type="button">
+                Browse collection <span aria-hidden="true">→</span>
+              </button>
+            </div>
+            <p className="landing__note">
+              3D visits are designed for a mouse and keyboard. The collection is available on every
+              device.
+            </p>
+            <div className="landing__facts" aria-label="Gallery information">
+              <div>
+                <strong>01</strong>
+                <span>GALLERY ROOM</span>
+              </div>
+              <div>
+                <strong>{String(artworks.length).padStart(2, '0')}</strong>
+                <span>WORKS TO EXPLORE</span>
+              </div>
+              <div>
+                <strong>∞</strong>
+                <span>TIME TO LOOK</span>
+              </div>
+            </div>
+          </div>
+          <figure className="landing__feature">
+            <div className="landing__frame">
+              {featured ? (
+                <ArtworkThumbnail artwork={featured} eager />
+              ) : (
+                <div className="landing__empty">No artworks on display</div>
+              )}
+              <span className="landing__frame-tag">01 / THE COLLECTION</span>
+            </div>
+            {featured && (
+              <figcaption>
+                <span>{featured.title}</span>
+                <span>
+                  {featured.artistName} · {featured.dateDisplay ?? featured.year}
+                </span>
+              </figcaption>
+            )}
+          </figure>
+        </section>
+        <section className="landing__collection" aria-labelledby="collection-preview">
+          <div>
+            <p className="eyebrow">A MOMENT OF DISCOVERY</p>
+            <h2 id="collection-preview">From the collection.</h2>
+          </div>
+          <button className="text-link" onClick={onBrowse} type="button">
+            View all works <span aria-hidden="true">→</span>
+          </button>
+          <div className="landing__artworks">
+            {artworks.slice(1, 4).map((artwork) => (
+              <button
+                className="preview-card"
+                type="button"
+                key={artwork.id}
+                onClick={() => onSelect(artwork.id)}
+              >
+                <ArtworkThumbnail artwork={artwork} />
+                <span>{artwork.title}</span>
+                <small>{artwork.artistName}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      </main>
+      <footer className="site-footer">
+        <span>
+          NOORAGALARY <span aria-hidden="true">·</span> VIRTUAL ART GALLERY
+        </span>
+        <span>Reproductions: The Metropolitan Museum of Art, Open Access.</span>
+      </footer>
+    </div>
+  )
+}
+
+export default LandingPage

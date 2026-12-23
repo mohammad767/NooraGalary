@@ -40,6 +40,7 @@ function usePointerLock(target: HTMLElement | null): UsePointerLockReturn {
     return () => {
       document.removeEventListener('pointerlockchange', handlePointerLockChange)
       document.removeEventListener('pointerlockerror', handlePointerLockError)
+      if (document.pointerLockElement === target) document.exitPointerLock()
     }
   }, [target])
 
@@ -51,6 +52,10 @@ function usePointerLock(target: HTMLElement | null): UsePointerLockReturn {
     }
 
     try {
+      if (typeof target.requestPointerLock !== 'function') {
+        throw new Error('This device does not support mouse capture for 3D visits.')
+      }
+      setError(null)
       await target.requestPointerLock()
     } catch (cause) {
       setStatus('error')

@@ -35,6 +35,7 @@ import type { FirstPersonControllerProps } from './types'
 function FirstPersonController({
   enabled = true,
   onPointerLockChange,
+  onPointerLockError,
   onResumeRequestReady,
 }: FirstPersonControllerProps) {
   const { camera, gl } = useThree()
@@ -53,7 +54,7 @@ function FirstPersonController({
   const yaw = useRef(camera.rotation.y)
   const pitch = useRef(camera.rotation.x)
 
-  const { isLocked, requestLock, exitLock } = usePointerLock(gl.domElement)
+  const { isLocked, error, requestLock, exitLock } = usePointerLock(gl.domElement)
 
   const inputRef = useFirstPersonInput(isLocked)
 
@@ -70,6 +71,10 @@ function FirstPersonController({
   }, [isLocked, onPointerLockChange])
 
   useEffect(() => {
+    if (error) onPointerLockError?.(error)
+  }, [error, onPointerLockError])
+
+  useEffect(() => {
     const characterController = world.createCharacterController(CHARACTER_CONTROLLER_OFFSET)
 
     characterController.setSlideEnabled(true)
@@ -82,23 +87,8 @@ function FirstPersonController({
   }, [world])
 
   useEffect(() => {
-    const canvas = gl.domElement
-
-    if (!enabled) {
-      exitLock()
-      return
-    }
-
-    const handleCanvasClick = () => {
-      void requestLock()
-    }
-
-    canvas.addEventListener('click', handleCanvasClick)
-
-    return () => {
-      canvas.removeEventListener('click', handleCanvasClick)
-    }
-  }, [enabled, gl.domElement, requestLock, exitLock])
+    if (!enabled) exitLock()
+  }, [enabled, exitLock])
 
   useEffect(() => {
     const handleMouseMove = (event: MouseEvent) => {

@@ -1,17 +1,18 @@
 import { useState } from 'react'
-import { gallery } from '../../features/gallery/galleryData'
+import type { GalleryDefinition } from '../../features/gallery/gallery.types'
 import { findRoom } from '../../features/gallery/galleryLayout'
 import type { Artwork } from '../../features/artworks/types/artwork.types'
 import { ArtworkThumbnail, Brand } from './LandingPage'
 
 interface CollectionPageProps {
+  gallery: GalleryDefinition
   artworks: Artwork[]
   onHome: () => void
   onEnter: () => void
   onSelect: (id: string) => void
 }
 
-function CollectionPage({ artworks, onHome, onEnter, onSelect }: CollectionPageProps) {
+function CollectionPage({ gallery, artworks, onHome, onEnter, onSelect }: CollectionPageProps) {
   const [query, setQuery] = useState('')
   const [roomId, setRoomId] = useState('all')
   const search = query.trim().toLocaleLowerCase()
@@ -130,7 +131,7 @@ function CollectionPage({ artworks, onHome, onEnter, onSelect }: CollectionPageP
       </main>
       <footer className="site-footer">
         <span>NOORAGALARY · VIRTUAL ART GALLERY</span>
-        <span>The Metropolitan Museum of Art · Open Access</span>
+        <span>Artwork credits in the individual details.</span>
       </footer>
     </div>
   )

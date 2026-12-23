@@ -1,0 +1,74 @@
+import { getJson } from './apiClient.ts'
+import { decodeGallerySnapshot } from './galleryService.ts'
+import { CatalogError, type CatalogProvider } from './types.ts'
+
+export type CatalogConfig =
+  { source: 'mock' } | { source: 'api'; baseUrl: string; galleryId: string }
+
+export interface GalleryEnv {
+  VITE_GALLERY_DATA_SOURCE?: string
+  VITE_GALLERY_API_BASE_URL?: string
+  VITE_GALLERY_ID?: string
+}
+
+export function readCatalogConfig(env: GalleryEnv): CatalogConfig {
+  const source = env.VITE_GALLERY_DATA_SOURCE?.trim() || 'mock'
+  if (source === 'mock') return { source }
+  if (source !== 'api')
+    throw new CatalogError('configuration', 'VITE_GALLERY_DATA_SOURCE must be mock or api.')
+  const base = env.VITE_GALLERY_API_BASE_URL?.trim()
+  let url: URL
+  try {
+    url = new URL(base ?? '')
+    if (
+      !['http:', 'https:'].includes(url.protocol) ||
+      url.search ||
+      url.hash ||
+      url.username ||
+      url.password
+    )
+      throw new Error()
+  } catch {
+    throw new CatalogError(
+      'configuration',
+      'Set VITE_GALLERY_API_BASE_URL to an HTTP(S) API base URL.',
+    )
+  }
+  const galleryId = env.VITE_GALLERY_ID?.trim() || 'noora-gallery'
+  if (!/^[a-z0-9][a-z0-9-]{0,119}$/.test(galleryId)) {
+    throw new CatalogError('configuration', 'VITE_GALLERY_ID must be a lowercase slug or UUID.')
+  }
+  if (!url.pathname.endsWith('/')) url.pathname += '/'
+  return { source, baseUrl: url.href, galleryId }
+}
+
+export function createCatalogProvider(
+  config: CatalogConfig,
+  fetcher?: typeof fetch,
+): CatalogProvider {
+  if (config.source === 'mock') {
+    return {
+      async load(signal) {
+        signal?.throwIfAborted()
+        const [{ gallery }, { mockArtworks }] = await Promise.all([
+          import('../../features/gallery/galleryData.ts'),
+          import('../../features/artworks/data/mockArtworks.ts'),
+        ])
+        signal?.throwIfAborted()
+        const names = [...new Set(mockArtworks.map((artwork) => artwork.artistName))]
+        return structuredClone({
+          gallery,
+          artworks: mockArtworks,
+          artists: names.map((name, index) => ({ id: `mock-artist-${index + 1}`, name })),
+        })
+      },
+    }
+  }
+  const url = new URL(`galleries/${config.galleryId}/snapshot/`, config.baseUrl)
+  return {
+    async load(signal) {
+      const payload = await getJson(url.href, { signal, fetcher })
+      return decodeGallerySnapshot(payload, url.origin, config.galleryId)
+    },
+  }
+}

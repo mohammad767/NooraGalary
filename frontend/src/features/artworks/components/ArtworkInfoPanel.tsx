@@ -1,17 +1,24 @@
 import { useState } from 'react'
-import { gallery } from '../../gallery/galleryData'
+import type { GalleryDefinition } from '../../gallery/gallery.types'
 import { findRoom } from '../../gallery/galleryLayout'
 import { useDialogFocus } from '../../../hooks/useDialogFocus'
 import type { Artwork } from '../types/artwork.types'
 
 interface ArtworkInfoPanelProps {
+  gallery: GalleryDefinition
   artwork: Artwork
   onClose: () => void
   onDismiss: () => void
   closeLabel: string
 }
 
-function ArtworkInfoPanel({ artwork, onClose, onDismiss, closeLabel }: ArtworkInfoPanelProps) {
+function ArtworkInfoPanel({
+  gallery,
+  artwork,
+  onClose,
+  onDismiss,
+  closeLabel,
+}: ArtworkInfoPanelProps) {
   const dialogRef = useDialogFocus<HTMLElement>(onDismiss)
   const [imageFailed, setImageFailed] = useState(false)
 

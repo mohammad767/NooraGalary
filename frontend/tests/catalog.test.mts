@@ -1,0 +1,251 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { gallery } from '../src/features/gallery/galleryData.ts'
+import { mockArtworks } from '../src/features/artworks/data/mockArtworks.ts'
+import { buildGalleryParts, getGallerySpawn } from '../src/features/gallery/galleryLayout.ts'
+import { getJson } from '../src/services/catalog/apiClient.ts'
+import { decodeGallerySnapshot } from '../src/services/catalog/galleryService.ts'
+import { createCatalogProvider, readCatalogConfig } from '../src/services/catalog/provider.ts'
+import { CatalogError } from '../src/services/catalog/types.ts'
+
+const raw = readFileSync(
+  new URL('../../docs/api/gallery-snapshot.example.json', import.meta.url),
+  'utf8',
+)
+const fixture = () => JSON.parse(raw)
+const origin = 'http://localhost:8000'
+const galleryId = 'noora-gallery'
+const decode = (payload: unknown) => decodeGallerySnapshot(payload, origin, galleryId)
+const isCatalogError = (code: string) => (error: unknown) =>
+  error instanceof CatalogError && error.code === code
+
+test('the published API seed fixture reproduces the full approved six-room layout and 24 artwork records', () => {
+  const result = decode(fixture())
+  assert.deepEqual(result.gallery, {
+    ...gallery,
+    passages: gallery.passages.map((passage) => ({ ...passage, steps: passage.steps })),
+  })
+  assert.equal(result.artworks.length, 24)
+  assert.equal(buildGalleryParts(result.gallery).length, 98)
+  result.artworks.forEach((artwork, index) => {
+    const mock = mockArtworks[index]
+    for (const key of [
+      'id',
+      'title',
+      'description',
+      'artistName',
+      'dateDisplay',
+      'year',
+      'medium',
+      'dimensions',
+      'sourceCredit',
+      'sourceUrl',
+    ] as const) {
+      assert.equal(artwork[key], mock[key])
+    }
+    assert.deepEqual(artwork.placement, mock.placement)
+    assert.equal(artwork.imageUrl, origin + mock.imageUrl.replace('/assets/', '/media/'))
+  })
+})
+
+test('API data can change room identity, gallery title, spawn and collection without touching mocks', () => {
+  const value = fixture()
+  value.gallery.title = 'API gallery'
+  value.gallery.spawn_room_id = 'paper-cabinet'
+  value.gallery.spawn_local_xz = [1, 0]
+  value.gallery.spawn_yaw = 0
+  value.rooms[5].title = 'New basement'
+  value.artworks[0].title = 'Updated artwork'
+  const result = decode(value)
+  assert.equal(result.gallery.title, 'API gallery')
+  assert.equal(result.gallery.rooms.at(-1)?.title, 'New basement')
+  assert.deepEqual(getGallerySpawn(result.gallery, 0.9), [-20, -1.5, 0])
+  assert.equal(result.artworks[0].title, 'Updated artwork')
+  assert.notEqual(result.artworks[0].title, mockArtworks[0].title)
+})
+
+test('an empty artwork collection is valid and an empty layout is rejected', () => {
+  const value = fixture()
+  value.artworks = []
+  value.artists = []
+  assert.deepEqual(decode(value).artworks, [])
+  value.rooms = []
+  assert.throws(() => decode(value), isCatalogError('invalid-data'))
+})
+
+test('schema and requested gallery identity are validated', () => {
+  for (const value of [null, [], {}, { ...fixture(), schema_version: 2 }]) {
+    assert.throws(() => decode(value), isCatalogError('invalid-data'))
+  }
+  const value = fixture()
+  value.gallery.id = 'different-gallery'
+  assert.throws(() => decode(value), isCatalogError('invalid-data'))
+})
+
+test('duplicates, bad vectors, invalid theme, missing artwork/artist relationships are rejected', () => {
+  const mutations: ((value: ReturnType<typeof fixture>) => void)[] = [
+    (value) => value.rooms.push(value.rooms[0]),
+    (value) => (value.rooms[1].number = value.rooms[0].number),
+    (value) => value.artists.push(value.artists[0]),
+    (value) => value.artworks.push(value.artworks[0]),
+    (value) => (value.artworks[0].artist_id = 'missing'),
+    (value) => (value.artworks[0].placement.room_id = 'missing'),
+    (value) => (value.artworks[0].placement.position = [1000, 0, 0]),
+    (value) => (value.artworks[0].placement.rotation = [0, '0', 0]),
+    (value) => (value.artworks[0].placement.scale = 0),
+    (value) => (value.artworks[0].id = 'constructor'),
+    (value) => (value.rooms[0].theme.wall = 'red'),
+    (value) => (value.rooms[0].center = [0, null, 0]),
+    (value) => (value.rooms[0].width = '12'),
+  ]
+  for (const mutate of mutations) {
+    const value = fixture()
+    mutate(value)
+    assert.throws(() => decode(value), isCatalogError('invalid-data'))
+  }
+})
+
+test('unreachable rooms, overlapping rooms, broken stair slope and unsafe spawn are rejected', () => {
+  for (const mutate of [
+    (value) => value.passages.pop(),
+    (value) => (value.rooms[1].center = value.rooms[0].center),
+    (value) => (value.passages[1].steps = 3),
+    (value) => (value.passages[0].to_room_id = 'missing'),
+    (value) => (value.passages[0].height = 1),
+    (value) => (value.gallery.spawn_local_xz = [5.9, 0]),
+    (value) => (value.gallery.spawn_room_id = 'missing'),
+  ]) {
+    const value = fixture()
+    mutate(value)
+    assert.throws(() => decode(value), isCatalogError('invalid-data'))
+  }
+})
+
+test('a passage cannot run through an unrelated room interior', () => {
+  const value = fixture()
+  value.rooms.push({
+    ...value.rooms[0],
+    id: 'intruder',
+    number: '99',
+    title: 'Intruder',
+    center: [0, 0, 10],
+    width: 3,
+    length: 2.4,
+  })
+  assert.throws(() => decode(value), /overlaps unrelated room/)
+})
+
+test('media paths resolve against API origin, CDN URLs stay intact and unsafe links are rejected', () => {
+  let value = fixture()
+  value.artworks[0].image_url = 'https://cdn.example.com/art.webp'
+  assert.equal(decode(value).artworks[0].imageUrl, 'https://cdn.example.com/art.webp')
+  for (const url of [
+    'javascript:alert(1)',
+    'data:image/png;base64,abc',
+    '//evil.example/image',
+    'https://user:pass@example.com/x',
+    'image.webp',
+    'file:///tmp/image',
+  ]) {
+    value = fixture()
+    value.artworks[0].image_url = url
+    assert.throws(() => decode(value), isCatalogError('invalid-data'))
+  }
+  value = fixture()
+  value.artworks[0].source_url = ''
+  assert.equal(decode(value).artworks[0].sourceUrl, undefined)
+  value.artworks[0].source_url = 'javascript:alert(1)'
+  assert.throws(() => decode(value), isCatalogError('invalid-data'))
+})
+
+test('environment settings default to mock and normalize the API trailing slash', () => {
+  assert.deepEqual(readCatalogConfig({}), { source: 'mock' })
+  assert.deepEqual(
+    readCatalogConfig({
+      VITE_GALLERY_DATA_SOURCE: 'api',
+      VITE_GALLERY_API_BASE_URL: origin + '/api/v1',
+    }),
+    { source: 'api', baseUrl: origin + '/api/v1/', galleryId },
+  )
+  for (const env of [
+    { VITE_GALLERY_DATA_SOURCE: 'other' },
+    { VITE_GALLERY_DATA_SOURCE: 'api' },
+    { VITE_GALLERY_DATA_SOURCE: 'api', VITE_GALLERY_API_BASE_URL: 'javascript:bad' },
+    { VITE_GALLERY_DATA_SOURCE: 'api', VITE_GALLERY_API_BASE_URL: origin + '?key=secret' },
+    {
+      VITE_GALLERY_DATA_SOURCE: 'api',
+      VITE_GALLERY_API_BASE_URL: origin,
+      VITE_GALLERY_ID: '../bad',
+    },
+  ])
+    assert.throws(() => readCatalogConfig(env), isCatalogError('configuration'))
+})
+
+test('mock mode uses no network and returns independent snapshots', async () => {
+  const provider = createCatalogProvider({ source: 'mock' }, async () => {
+    throw new Error('mock must not fetch')
+  })
+  const a = await provider.load()
+  const b = await provider.load()
+  assert.equal(a.artworks.length, 24)
+  assert.equal(a.gallery.rooms.length, 6)
+  a.gallery.title = 'mutation'
+  assert.equal(b.gallery.title, gallery.title)
+})
+
+test('API provider makes one public GET to the versioned snapshot endpoint', async () => {
+  const calls: string[] = []
+  const provider = createCatalogProvider(
+    { source: 'api', baseUrl: origin + '/api/v1/', galleryId },
+    async (url, init) => {
+      calls.push(String(url))
+      assert.equal(init?.method, 'GET')
+      assert.equal(init?.credentials, 'omit')
+      assert.equal(new Headers(init?.headers).get('Accept'), 'application/json')
+      assert.ok(init?.signal instanceof AbortSignal)
+      return Response.json(fixture())
+    },
+  )
+  const result = await provider.load()
+  assert.deepEqual(calls, [origin + '/api/v1/galleries/noora-gallery/snapshot/'])
+  assert.equal(result.artworks.length, 24)
+})
+
+test('API provider exposes HTTP, invalid JSON, invalid contract and network errors without mock fallback', async () => {
+  const config = { source: 'api' as const, baseUrl: origin + '/api/v1/', galleryId }
+  for (const [fetcher, code] of [
+    [async () => new Response('missing', { status: 404 }), 'http'],
+    [async () => new Response('server failed', { status: 503 }), 'http'],
+    [async () => new Response('<html>bad</html>'), 'invalid-data'],
+    [async () => Response.json({ results: [] }), 'invalid-data'],
+    [
+      async () => {
+        throw new TypeError('network failed')
+      },
+      'network',
+    ],
+  ] as const) {
+    await assert.rejects(createCatalogProvider(config, fetcher).load(), isCatalogError(code))
+  }
+})
+
+test('timeout and caller abort cancel the request and do not masquerade as success', async () => {
+  const waitingFetch: typeof fetch = async (_, options) => {
+    const signal = options?.signal
+    return new Promise<Response>((_, reject) => {
+      signal?.addEventListener('abort', () => reject(signal.reason), { once: true })
+    })
+  }
+  await assert.rejects(
+    getJson(origin, { timeoutMs: 5, fetcher: waitingFetch }),
+    isCatalogError('timeout'),
+  )
+  const controller = new AbortController()
+  const pending = getJson(origin, { signal: controller.signal, fetcher: waitingFetch })
+  controller.abort()
+  await assert.rejects(pending, { name: 'AbortError' })
+  await assert.rejects(getJson(origin, { signal: controller.signal, fetcher: waitingFetch }), {
+    name: 'AbortError',
+  })
+})

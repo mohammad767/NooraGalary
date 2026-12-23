@@ -906,3 +906,29 @@ kbd {
     width: 100%;
   }
 }
+
+.catalog-gate {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 5vw, 4rem);
+  background: #e9e2d5;
+  color: #2a241e;
+  position: relative;
+}
+
+.catalog-gate__brand {
+  position: absolute;
+  top: 1.5rem;
+  left: clamp(1rem, 5vw, 4rem);
+}
+
+.catalog-gate__panel {
+  width: min(100%, 34rem);
+  overflow-wrap: anywhere;
+}
+
+.catalog-gate__panel h1 {
+  font-size: clamp(2rem, 6vw, 3rem);
+  margin: 0.6rem 0 1rem;
+}

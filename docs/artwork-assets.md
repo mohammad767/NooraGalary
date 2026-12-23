@@ -42,4 +42,23 @@ The original six licensed files are unchanged. Each has its original internal ID
 | Room 02 — Print & portrait (`print-portrait`) | `blue-distance`, `form-and-shadow`, `water-pitcher`, `edo-shower` |
 | Room 03 — Colour & form (`color-form`, upper level) | `after-the-rain`, `open-composition`, `star-tile`, `tree-carpet` |
 
-Each group uses room-local coordinates, so the final room's artworks inherit its raised floor. The collection exposes all 12 works even when distant 3D resources are not resident.
+Each group uses room-local coordinates, so the final room's artworks inherit its raised floor. The initial three-room collection exposed 12 works; the six-room expansion below exposes all 24 even when distant 3D resources are not resident.
+
+## Six-room expansion — additional Open Access works
+
+The Met collection API returned `isPublicDomain: true` and a non-empty `primaryImageSmall` for every object below. Full images were resized proportionally (maximum dimension 640 px) and encoded to WebP; no crop or upscaling.
+
+| Room | Object | Artist | Date | Local asset |
+| --- | --- | --- | --- | --- |
+| modern-salon | [L'Arlésienne: Madame Joseph-Michel Ginoux (Marie Julien, 1848–1911)](https://collectionapi.metmuseum.org/public/collection/v1/objects/436529) | Vincent van Gogh | 1888–89 | `met-436529.webp` |
+| modern-salon | [Oleanders](https://collectionapi.metmuseum.org/public/collection/v1/objects/436530) | Vincent van Gogh | 1888 | `met-436530.webp` |
+| modern-salon | [Self-Portrait with a Straw Hat (obverse: The Potato Peeler)](https://collectionapi.metmuseum.org/public/collection/v1/objects/436532) | Vincent van Gogh | 1887 | `met-436532.webp` |
+| modern-salon | [Roses](https://collectionapi.metmuseum.org/public/collection/v1/objects/436534) | Vincent van Gogh | 1890 | `met-436534.webp` |
+| heritage-vault | [Star-Shaped Tile](https://collectionapi.metmuseum.org/public/collection/v1/objects/450437) | Artist not identified | 1264–65 | `met-450437.webp` |
+| heritage-vault | [Panel Composed with Tiles in Shape of Eight-pointed Stars and Crosses](https://collectionapi.metmuseum.org/public/collection/v1/objects/450438) | Artist not identified | 1260–70 | `met-450438.webp` |
+| heritage-vault | [Carpet](https://collectionapi.metmuseum.org/public/collection/v1/objects/446632) | Artist not identified | 17th century | `met-446632.webp` |
+| heritage-vault | [Fragments of a Trellis Pattern Carpet](https://collectionapi.metmuseum.org/public/collection/v1/objects/446633) | Artist not identified | ca. 1650 | `met-446633.webp` |
+| paper-cabinet | [Woman Reading a Letter under a Mosquito Net](https://collectionapi.metmuseum.org/public/collection/v1/objects/55434) | Kitagawa Utamaro | ca. 1798 | `met-55434.webp` |
+| paper-cabinet | [Moonlight View of Suihiro Bridge, Tempozan](https://collectionapi.metmuseum.org/public/collection/v1/objects/55442) | Yashima Gakutei | 1838 | `met-55442.webp` |
+| paper-cabinet | [Karuizawa](https://collectionapi.metmuseum.org/public/collection/v1/objects/55446) | Utagawa Hiroshige | ca. 1835 | `met-55446.webp` |
+| paper-cabinet | [The Inume Pass in Kai Province (Kōshū Inume tōge), from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei)](https://collectionapi.metmuseum.org/public/collection/v1/objects/55456) | Katsushika Hokusai | ca. 1830–32 | `met-55456.webp` |

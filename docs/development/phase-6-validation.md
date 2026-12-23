@@ -34,3 +34,36 @@ From `frontend/`: `npm ci`, `npm test`, `npm run format:check`, `npm run lint`, 
 - Texture failures should remain local; distant artwork textures should be disposed/recreated on return.
 
 Owner acceptance of the revised branch remains pending. Browser automation uses headless Chromium software WebGL, with actual pointer lock/keyboard and scripted relative aiming. No app dependency changes; touch locomotion and Phase 8 optimization remain outside scope.
+
+
+## Six-room expansion
+
+The previous three-room acceptance results above describe the earlier commit. The current model is a branching gallery:
+
+```text
+Room 01 ─ Room 02 ─ stairs up ─ Room 03 ─ Room 04
+              │                   upper level
+          stairs down
+              │
+           Room 05 ─ Room 06
+               basement
+```
+
+| Room | World center (X, Y, Z) | Width × length × height | Works |
+| --- | --- | --- | --- |
+| 01 — Light & landscape | (0, 0, 0) | 12×16×4.5 | 4 |
+| 02 — Print & portrait | (0, 0, 19) | 10×14×4.5 | 4 |
+| 03 — Colour & form | (0, 2.4, 44) | 12×16×4.5 | 4 |
+| 04 — Van Gogh salon | (21, 2.4, 44) | 14×10×3.8 | 4 |
+| 05 — Heritage vault | (-21, -2.4, 19) | 12×14×3.6 | 4 |
+| 06 — Works on paper | (-21, -2.4, 0) | 10×16×3.4 | 4 |
+
+There are two twelve-step staircases with 0.2-unit risers, three level passages, and a wider 3.2-unit upper corridor. The rooms use varied dimensions and lighting. Doorways are generated on the incident side of each room (signed X/Z axes); artworks are clear of openings.
+
+### Performance boundaries and acceptance
+
+- Initial load and end rooms: 8 artwork textures; junction Room 02: maximum 16; other non-end rooms: 12; in a passage: 8. Distant texture/material instances are disposed. Only resident rooms and connecting passages have active local point lights. All 98 structural geometry boxes/colliders remain fixed for seamless movement.
+- Actual Rapier 0.19.2 (resolved from the scene renderer) integration verifies traversal through all six rooms, bidirectional passage/stair movement, collision at the upper and basement exterior walls, and a safe return to the start. All 30 automated tests passed. No runtime dependency additions.
+- Chromium software-WebGL: actual pointer-lock/keyboard visit went through Rooms 01–05, including the upper stair ascent and descent, lateral upper corridor and basement staircase descent; 20 actual frame screenshot patches were non-uniform before Inspect. The scripted turn at Room 05 overshot the center of the next doorway, so the complete physical round trip is established by the Rapier integration test. In a separate rendering-only browser pass, an injected test camera pose reached Room 06 and verified four additional visible frame pixel patches; this is not a locomotion test. The browser displayed all 24 artworks before Inspect. The renderer reported 16 resident GPU textures at the junction and fewer in end rooms (counts can include engine textures and depend on GPU upload timing); no hardware FPS guarantee is made.
+- Production Preview mobile browser: verified 24 cards and six room filters of four works each without unexpected JavaScript exceptions.
+- For local acceptance, check the routes 01 → 02 → 03 → 04 and 04 → 03 → 02 → 05 → 06, then back to 01. Inspect all four frames in each room before pressing E. Verify the HUD level, all 24 collection entries and six room filters. Measure FPS on the target GPU before declaring a larger gallery performance limit.

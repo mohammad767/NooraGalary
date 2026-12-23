@@ -46,7 +46,7 @@ function CollectionPage({ artworks, onHome, onEnter, onSelect }: CollectionPageP
       </header>
       <main className="collection__main" id="main-content">
         <p className="eyebrow">
-          <span className="eyebrow__line" /> THREE ROOMS / THE COLLECTION
+          <span className="eyebrow__line" /> {gallery.rooms.length} ROOMS / THE COLLECTION
         </p>
         <h1>The collection.</h1>
         <p className="collection__intro">

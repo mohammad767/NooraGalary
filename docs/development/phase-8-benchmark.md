@@ -75,4 +75,4 @@ The owner provided two complete browser recordings covering **all six rooms and 
 
 Each individual location's average draw calls decreased. Equal-weighting the eleven locations gives 56.70 → 29.62 (−47.8%), reducing the effect of different dwell times but not ensuring identical viewing angles. P95 improved or remained equal in ten locations; the 03–04 passage changed 9 → 10 ms. The improvement is primarily lower draw-call/resource overhead and a better frame-time tail, not higher FPS at the apparent refresh cap. No actual GPU utilization or VRAM-byte reduction is inferred.
 
-The independent screenshot comparison and full owner route support progressing to acceptance. Explicit owner approval to merge is pending; Backend and Release remain out of scope.
+The independent screenshot comparison and full owner route support progressing to acceptance. The owner explicitly approved the merge on 2026-12-23. Frontend and Backend push/PR CI succeeded at `056e93e`; [PR #6](https://github.com/mohammad767/NooraGalary/pull/6) merged into main at `a8b1ac8`. The 3D optimization slice is accepted; Backend performance and Release remain separate.

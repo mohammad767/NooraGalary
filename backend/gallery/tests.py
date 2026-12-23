@@ -12,7 +12,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.db import IntegrityError, transaction
+from django.db import DatabaseError, IntegrityError, transaction
 from django.test import TestCase, override_settings
 
 from .management.commands import seed_gallery
@@ -158,6 +158,20 @@ class SnapshotTests(IsolatedMediaTestCase):
         self.assertEqual(Artwork.objects.count(), 24)
         self.assertEqual(ArtworkPlacement.objects.count(), 24)
         self.assertEqual(sorted(self.media_path.rglob("*.webp")), original_files)
+
+
+class ReadinessTests(TestCase):
+    def test_health_checks_database_without_exposing_details(self):
+        response = self.client.get("/healthz/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"status": "ok"})
+        self.assertIn("no-store", response.headers["Cache-Control"])
+
+        with patch("config.health.connection.cursor", side_effect=DatabaseError("private details")):
+            response = self.client.get("/healthz/")
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json(), {"status": "unavailable"})
+        self.assertNotIn(b"private details", response.content)
 
 
 class SeedRollbackTests(IsolatedMediaTestCase):

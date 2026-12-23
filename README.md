@@ -254,6 +254,19 @@ The default 3D renderer batches structural boxes and artwork frame bars with Thr
 
 While exploring, press B to start/stop measurements, then pause and download the local JSON report. Benchmarking is inactive without the flag. See [the benchmark protocol and independent results](docs/development/phase-8-benchmark.md). This focused Phase 8 step leaves Backend and Release unchanged.
 
+## Phase 8 — Release candidate
+
+A separate Docker Compose stack serves the real API with Gunicorn/Django, PostgreSQL and Caddy, without the development servers. From the repository root:
+
+```bash
+python3 deploy/init_env.py
+docker compose --env-file .env.production -f compose.production.yaml up --build -d
+docker compose --env-file .env.production -f compose.production.yaml exec backend python manage.py seed_gallery --publish
+python3 deploy/smoke_test.py
+```
+
+Open http://localhost:8080/. The stack uses independent persistent volumes and loopback ports; your existing development environment is unchanged. Before deploying publicly, configure real DNS, HTTPS, secrets, access restrictions, backups and monitoring. See [production readiness and deployment instructions](docs/development/phase-8-production.md).
+
 ## Available Commands
 
 Run these commands from the `frontend/` directory.
@@ -268,7 +281,7 @@ Run these commands from the `frontend/` directory.
 | `npm run format` | Format project files with Prettier |
 | `npm run format:check` | Check code formatting |
 
-Run `npm test` after installing the locked dependencies. The 43 automated frontend tests cover API contract/transport, camera, movement, artwork filtering, bundled assets, visit state, room topology, Rapier physics and resource selection using Node.js native TypeScript stripping. Browser/WebGL/Pointer Lock and physics integration are verified separately.
+Run `npm test` after installing the locked dependencies. The automated frontend tests cover API contract/transport, camera, movement, artwork filtering, bundled assets, visit state, room topology, Rapier physics and resource selection using Node.js native TypeScript stripping. Browser/WebGL/Pointer Lock and physics integration are verified separately.
 
 ### Backend commands
 
@@ -284,7 +297,7 @@ Run these from `backend/` with the virtual environment and PostgreSQL service ac
 
 ### Continuous integration
 
-[Backend CI](https://github.com/mohammad767/NooraGalary/actions/workflows/backend-ci.yml) runs Django checks, migration validation and nine automated regression tests using a PostgreSQL 17 service.
+[Backend CI](https://github.com/mohammad767/NooraGalary/actions/workflows/backend-ci.yml) runs Django checks, migration validation and automated regression tests using a PostgreSQL 17 service.
 
 [Frontend CI](https://github.com/mohammad767/NooraGalary/actions/workflows/frontend-ci.yml) runs on pushes and pull requests, using Node.js 26 and `frontend/package-lock.json`: `npm ci`, `npm test`, `npm run format:check`, `npm run lint`, and `npm run build`. It can also be started manually from Actions once available on the default branch. It does not replace browser interaction tests.
 

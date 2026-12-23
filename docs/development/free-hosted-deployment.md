@@ -115,3 +115,43 @@ homepage does not need to wait before displaying its shell.
 ### Interrupted 3D download follow-up
 
 Firefox Network evidence from the owner showed `NS_ERROR_NET_PARTIAL_TRANSFER` for the one large GalleryCanvas JavaScript response while snapshot and artwork requests returned 200. This is a truncated transfer on the client path, not a catalog or database error. [PR #12](https://github.com/mohammad767/NooraGalary/pull/12) merged at `7e643e4` after all four CI workflows passed; Vite/Rolldown separates the lazy gallery module, Three.js and Rapier. The CDN deploy serves all three complete responses with HTTP 200 and immutable cache headers. Measured gzip bytes: GalleryCanvas 68,599; Three.js 185,159; Rapier 830,037. Largest download is smaller but total payload is similar. The user must verify success on their connection. The CI budget script keeps the 3D modules separately cacheable and deferred.
+
+### Resilient 3D engine delivery for unstable connections
+
+Even after dividing the bundle into three chunks, the owner's Firefox
+reported `NS_ERROR_NET_UNCLEAN_SHUTDOWN` for Three.js and
+`NS_ERROR_NET_PARTIAL_TRANSFER` for Rapier. The already-loaded gallery entry,
+snapshot, and artwork responses succeeded. Merely extending the timeout
+or splitting modules once was insufficient.
+
+The production build now additionally emits content-hashed pieces of the
+**final, unchanged** three lazy JavaScript modules, each at most 96 KiB
+uncompressed. It generates a versioned root service worker and references it
+from the HTML metadata. The worker installs only on 3D intent. It handles
+only exact, same-origin GET URLs for those three generated modules, so
+navigations, Django API/admin, other scripts and media are unaffected.
+It validates HTTP success, exact byte length and SHA-256 after decoding,
+limits concurrent part downloads, retries each interrupted piece up to four
+times with a per-request timeout and backoff, and caches only verified
+pieces/modules in versioned CacheStorage. On permanent failure, the visitor
+can reload and resume with already validated pieces. Browsers without
+service workers keep the ordinary native module-import fallback. The full
+original bundles are still emitted; the service worker reconstructs identical
+module bytes at their original URLs, not vendor-patched or evaluated fragments.
+The landing and 2D collection remain independent. Cache writes can fail
+without preventing a valid transfer. Later releases use separate worker
+versions and clean only previous Noora engine caches.
+
+The build assertion compares every concatenated fragment byte-for-byte
+against the **final disk output**, verifies each SHA-256 and piece size,
+and checks lazy initial HTML. Unit tests cover truncated and corrupt
+responses, connection failure, HTTP error, stalled request, retry exhaustion,
+verified-cache reuse, ordering/integrity and global concurrency. A localhost
+production-build browser test injects real incomplete HTTP responses,
+same-length corrupted bytes, and 503; disables the original large files;
+checks an actual WebGL2 scene with pointer lock and keyboard pause; checks
+repeat visit with all pieces blocked, no API/admin interception, and failed
+download followed by reload/resume. The Chromium binary for CI is installed
+in a temporary test-only directory, not included in production dependencies.
+A sustained internet outage can still prevent an online visit; the system
+does not bypass provider or client network controls.

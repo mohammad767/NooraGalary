@@ -1,4 +1,13 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react'
 import ArtworkInfoPanel from '../features/artworks/components/ArtworkInfoPanel'
 import { useGalleryCatalog } from '../hooks/useGalleryCatalog'
 import type { GalleryCatalog } from '../services/catalog/types'
@@ -16,17 +25,21 @@ import CollectionPage from './components/CollectionPage'
 import { VisitHUD, VisitOverlay } from './components/VisitOverlays'
 import GalleryErrorBoundary from '../scenes/GalleryErrorBoundary'
 import { loadGalleryEngine } from '../scenes/galleryEngineLoad'
+import { prepareEngineDelivery, subscribeEngineDelivery } from '../scenes/engineDelivery'
 import './App.css'
 
 // The large 3D chunk remains deferred, but desktop visitors can warm its HTTP cache
 // on explicit hover/focus before choosing to enter. Failed prefetches are retryable.
 function loadGalleryCanvas() {
-  return loadGalleryEngine(() => import('../scenes/GalleryCanvas'))
+  return loadGalleryEngine(async () => {
+    await prepareEngineDelivery()
+    return import('../scenes/GalleryCanvas')
+  })
 }
 
 const GalleryCanvas = lazy(loadGalleryCanvas)
 function prepareGalleryCanvas() {
-  void loadGalleryCanvas().catch(() => undefined)
+  void prepareEngineDelivery()
 }
 function App() {
   const { state, retry } = useGalleryCatalog()
@@ -51,21 +64,22 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
       .map((artwork) => artwork.id)
   }, [gallery, artworks, spawnLocation])
   const [state, dispatch] = useReducer(visitReducer, initialVisitState)
+  const [engineStatus, setEngineStatus] = useState('')
+  useEffect(() => subscribeEngineDelivery(setEngineStatus), [])
   const requestLockRef = useRef<(() => Promise<void>) | null>(null)
   const selectedArtwork = artworks.find((artwork) => artwork.id === state.selectedId)
   const sceneMounted = isSceneMounted(state.mode)
   const home = useCallback(() => dispatch({ type: 'home' }), [])
   const browse = useCallback(() => dispatch({ type: 'collection' }), [])
-  const enter = useCallback(
-    () =>
-      dispatch({
-        type: 'start',
-        totalArtworks: artworks.length,
-        initialArtworkIds,
-        location: spawnLocation,
-      }),
-    [artworks, initialArtworkIds, spawnLocation],
-  )
+  const enter = useCallback(() => {
+    setEngineStatus('')
+    dispatch({
+      type: 'start',
+      totalArtworks: artworks.length,
+      initialArtworkIds,
+      location: spawnLocation,
+    })
+  }, [artworks, initialArtworkIds, spawnLocation])
   const handleSelect = useCallback(
     (id: string) => {
       if (artworks.some((artwork) => artwork.id === id)) dispatch({ type: 'inspect', id })
@@ -143,9 +157,10 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
     if (state.mode !== 'loading') return
     const timeout = window.setTimeout(() => {
       handleSceneError(
-        'The 3D engine could not initialize within two minutes. Retry the visit or browse the collection.',
+        'The 3D engine could not initialize within five minutes. Reload to continue from verified cached pieces or browse the collection.',
+        true,
       )
-    }, 120000)
+    }, 300000)
     return () => window.clearTimeout(timeout)
   }, [state.mode, handleSceneError])
 
@@ -232,6 +247,7 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
           onHome={home}
           onBrowse={browse}
           onRetry={enter}
+          engineStatus={engineStatus}
         />
       )}
 

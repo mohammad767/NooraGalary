@@ -1,10 +1,11 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { resilientEngine } from './build/resilientEngine.ts'
 
 // Keep the largest independent 3D dependencies in separately cacheable,
 // parallel downloads rather than one oversized lazy entry chunk.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), resilientEngine()],
   build: {
     rolldownOptions: {
       output: {

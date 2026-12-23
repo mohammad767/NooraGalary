@@ -50,3 +50,11 @@ jobs:
 
       - name: Verify lazy 3D chunk size budgets
         run: node scripts/check-build-assets.mjs
+
+      - name: Install pinned Chromium for software WebGL integration test
+        run: npm install --prefix "$RUNNER_TEMP/noora-browser" --no-audit --no-fund @sparticuz/chromium@158.0.1
+
+      - name: Test interrupted engine downloads in a real browser
+        run: |
+          export CHROMIUM_PATH="$(node --input-type=module -e 'const { default: browser } = await import(process.env.RUNNER_TEMP + "/noora-browser/node_modules/@sparticuz/chromium/build/index.js"); console.log(await browser.executablePath())')"
+          npm run test:browser

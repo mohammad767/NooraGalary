@@ -49,3 +49,10 @@ docker compose --env-file .env.production -f compose.production.yaml exec backen
 In Admin → Users, create a staff account with a unique password, enable **Staff status**, keep **Superuser status** off, and assign **Gallery Curators**. The command creates the group idempotently and refuses to change a pre-existing group with extra permissions. Curators can manage art/placement but cannot edit rooms/passages, manage users or delete artworks; the owner retains structural and user administration.
 
 Public launch still requires choosing hosting that can persist the database and media, HTTPS, backup/restore and an appropriate admin-access plan. The user's own real artwork files and descriptions are not in this branch.
+
+
+## Validation (2026-12-23)
+
+- 20 automated Django tests passed locally and in [PostgreSQL Backend CI](https://github.com/mohammad767/NooraGalary/actions/runs/51301520165) at `112df81`. Tests exercise authenticated dashboard, thumbnails, curator permission denials, generated slug on Persian title, actual artwork add/edit form POST and image normalization, placement preservation, hide/show with four public queries, fake/unsupported image rejection, structural safeguards, and full-layout validation before publishing. Migration check passed.
+- [Production stack CI](https://github.com/mohammad767/NooraGalary/actions/runs/51301520106) built and started the complete Docker stack, applied migration, seeded existing-format demo catalog and verified the API, all 24 media files, frontend assets and admin login/static through Caddy. Frontend CI passed with no frontend changes.
+- Owner manual acceptance pending. Actual artist images were not uploaded, and no public deployment was performed.

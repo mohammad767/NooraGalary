@@ -932,3 +932,51 @@ kbd {
   font-size: clamp(2rem, 6vw, 3rem);
   margin: 0.6rem 0 1rem;
 }
+
+/* Explicit ?benchmark=1 overlay. No instrumentation is mounted by default. */
+.benchmark-panel {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 45;
+  max-width: min(295px, calc(100vw - 2rem));
+  padding: 0.8rem;
+  background: #101614ee;
+  color: #eef4ed;
+  border: 1px solid #759b83;
+  border-radius: 0.35rem;
+  font:
+    12px/1.4 ui-monospace,
+    monospace;
+  pointer-events: none;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.benchmark-panel dl {
+  margin: 0.3rem 0;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.benchmark-panel dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.65rem;
+}
+
+.benchmark-panel dd {
+  margin: 0;
+  color: #b6e3bc;
+}
+
+.benchmark-panel button {
+  pointer-events: auto;
+  border: 1px solid #b6e3bc;
+  border-radius: 0.25rem;
+  background: #263d2d;
+  color: #fff;
+  padding: 0.35rem;
+  cursor: pointer;
+}

@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { getArtworksForRoom } from '../features/artworks/utils/artworkPlacement'
 import type { GalleryCatalog } from '../services/catalog/types'
+import type { RenderStrategy } from '../features/benchmark/renderStrategy'
 import type { GalleryDefinition, GalleryLocation } from '../features/gallery/gallery.types'
 import {
   buildGalleryParts,
@@ -21,6 +22,7 @@ import { createGallerySpawn } from './gallerySpawn'
 
 interface GallerySceneProps {
   catalog: GalleryCatalog
+  strategy: RenderStrategy
   controllerEnabled: boolean
   onArtworkSelect: (artworkId: string) => void
   onPointerLockChange: (isLocked: boolean) => void
@@ -55,6 +57,7 @@ function LocationTracker({
 
 function GalleryScene({
   catalog,
+  strategy,
   controllerEnabled,
   onArtworkSelect,
   onPointerLockChange,
@@ -109,6 +112,7 @@ function GalleryScene({
           key={room.id}
           room={room}
           parts={parts}
+          strategy={strategy}
           lighting={mountedRooms.includes(room.id)}
         />
       ))}
@@ -118,6 +122,7 @@ function GalleryScene({
           layout={gallery}
           passage={passage}
           parts={parts}
+          strategy={strategy}
           lighting={
             mountedRooms.includes(passage.fromRoomId) && mountedRooms.includes(passage.toRoomId)
           }
@@ -130,6 +135,7 @@ function GalleryScene({
           <GalleryArtworks
             key={room.id}
             roomId={room.id}
+            strategy={strategy}
             origin={room.center}
             artworks={artworks}
             enabled={controllerEnabled && location.kind === 'room' && location.roomId === room.id}

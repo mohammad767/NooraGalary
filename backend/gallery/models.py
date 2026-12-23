@@ -259,6 +259,9 @@ class Artwork(TimeStampedModel):
 
     # Django stores the storage path in the database, not the image bytes.
     image = models.ImageField(upload_to="artworks/", max_length=255)
+    is_on_display = models.BooleanField(
+        default=True, help_text="Hide an artwork without deleting its image or placement."
+    )
 
     date_display = models.CharField(max_length=100, blank=True)
     year = models.IntegerField(

@@ -46,10 +46,10 @@ function ArtworkInfoPanel({ artwork, onClose }: ArtworkInfoPanelProps) {
           <p className="artwork-panel__description">{artwork.description}</p>
 
           <dl className="artwork-panel__metadata">
-            {artwork.year !== undefined && (
+            {(artwork.dateDisplay || artwork.year !== undefined) && (
               <div>
                 <dt>Year</dt>
-                <dd>{artwork.year}</dd>
+                <dd>{artwork.dateDisplay ?? artwork.year}</dd>
               </div>
             )}
             {artwork.medium && (

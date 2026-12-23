@@ -4,37 +4,51 @@ An immersive 3D virtual art gallery where visitors can explore artworks through 
 
 ## Project Overview
 
-NooraGalary is a web-based virtual art gallery designed to provide an immersive environment for exploring and interacting with artworks.
+NooraGalary is a web-based virtual art gallery. Visitors can navigate a gallery room using first-person controls, target and select artworks, and inspect artwork information.
 
-Visitors will be able to navigate through gallery spaces using first-person controls, inspect artworks, and access information about each piece.
-
-The project is being developed incrementally, following a defined roadmap and acceptance criteria for each development phase.
+Development is organized into phases. The current implementation includes the first gallery room, a first-person controller, and the initial artwork system. The project is preparing for Phase 5 — UI & User Experience.
 
 ## Project Status
 
-**Current Phase:** Phase 4 — Artwork System (initial implementation on `feature/phase-4-artwork-system`; verification pending)
+**Current development stage:** Stabilization after Phase 4; Phase 5 is next.
 
-The frontend foundation, first 3D gallery room, and First Person Controller have been implemented on the `main` branch. The controller uses Rapier for physics and room collision boundaries. One known issue remains: Mouse Look does not behave correctly while WASD movement is active. At the user's request, investigation of this issue is deferred to the final maintenance pass; it is not considered fixed.
+### Implemented
 
-Phase 3 is conditionally accepted for continuing development. Phase 4 has an initial implementation on the separate `feature/phase-4-artwork-system` branch: mock artwork data, 3D frames and images, center-screen raycasting with `E` selection, an information panel, and controller pause/resume. Build, lint, format, and browser verification are still pending; the branch has not been merged into `main`.
+- React + Vite + TypeScript frontend.
+- Three.js rendering through React Three Fiber.
+- A 3D gallery room with floor, ceiling, walls, and a central entrance.
+- First-person WASD movement, Pointer Lock, and Rapier-based collision handling.
+- Sample artwork data from The Met Open Access collection, local WebP textures and 3D frames.
+- Center-screen artwork targeting and selection with the `E` key.
+- Artwork information panel and controller pause/resume flow.
+- Per-artwork image error isolation: a failed artwork image does not take down the rest of the gallery.
+
+### Known Issue
+
+CC-04: camera position/rotation now synchronize after Rapier interpolation and before artwork raycasting, with a fresh camera world matrix. Unit tests pass; the originally reported Mouse Look issue still requires real WebGL/Pointer Lock acceptance on the user’s browser. Phase 5 remains blocked on final stabilization approval.
+
+### Current stabilization notes
+
+- An invisible collider has been added across the central entrance to prevent the visitor from leaving the gallery through it. Because the collider occupies the opening, its effect on entering from outside should be considered if an external entry flow is introduced.
+- A failed artwork image is contained by an error boundary around that artwork's image rendering. Other artworks and the information/selection flow remain available.
 
 ## Technology Stack
 
-### Frontend — Currently Set Up
+### Frontend — Installed
 
 - React
 - TypeScript
 - Vite
 - ESLint
 - Prettier
+- Three.js
+- React Three Fiber
+- React Three Rapier
 
-### Frontend — Planned
+### Frontend — Planned / Not Installed
 
-- Three.js (installed)
-- React Three Fiber (installed)
-- Drei (planned)
-- React Three Rapier (installed; v2.2.0)
-- Tailwind CSS (planned)
+- `@react-three/drei`
+- Tailwind CSS
 
 ### Backend — Planned
 
@@ -50,63 +64,74 @@ Phase 3 is conditionally accepted for continuing development. Phase 4 has an ini
 
 ## Core Features
 
-The initial product scope includes:
-
 - First-person navigation through a virtual gallery.
-- WASD keyboard movement.
-- Mouse-based camera control using Pointer Lock.
-- Collision detection to prevent passing through gallery walls.
-- Interactive artwork selection.
+- WASD keyboard movement and mouse-based camera control using Pointer Lock.
+- Collision handling for gallery boundaries.
+- Interactive artwork targeting and selection.
 - Artwork information panels.
-- Loading and error states.
+- Artwork image loading and per-artwork error isolation.
 - Support for multiple gallery rooms in future phases.
 
 ## Project Structure
+
+The following is a focused snapshot of the current tracked structure. Empty placeholder folders and unrelated configuration files are omitted.
 
 ```text
 NooraGalary/
 ├── backend/
 │   └── .gitkeep
-│
 ├── docs/
 │   ├── architecture.md
 │   ├── decisions.md
 │   ├── development-roadmap.md
 │   └── progress.md
-│
+├── README.md
 └── frontend/
     ├── public/
-    │   └── assets/
-    │       ├── artworks/
-    │       ├── models/
-    │       └── textures/
-    │
+    │   ├── assets/.gitkeep
+    │   └── models/.gitkeep
     └── src/
         ├── app/
-        ├── components/
-        │   └── ui/
+        │   ├── App.tsx
+        │   └── components/ResumeVisitOverlay.tsx
         ├── controllers/
+        │   ├── first-person/
+        │   │   ├── FirstPersonController.tsx
+        │   │   ├── constants.ts
+        │   │   ├── types.ts
+        │   │   └── hooks/
+        │   │       ├── useArtworkRaycast.ts
+        │   │       ├── useFirstPersonInput.ts
+        │   │       └── usePointerLock.ts
+        │   └── utils/
+        │       └── movement.ts
         ├── features/
-        ├── hooks/
-        ├── scenes/
-        │   ├── GalleryCanvas.tsx
-        │   ├── GalleryScene.tsx
-        │   └── objects/
-        │       ├── FoundationObjects.tsx
-        │       └── GalleryRoom.tsx
-        ├── services/
-        ├── styles/
-        ├── types/
-        ├── utils/
-        ├── index.css
-        └── main.tsx
+        │   └── artworks/
+        │       ├── components/ArtworkInfoPanel.tsx
+        │       ├── data/mockArtworks.ts
+        │       ├── hooks/useArtworkSelection.ts
+        │       ├── types/artwork.types.ts
+        │       └── utils/artworkPlacement.ts
+        └── scenes/
+            ├── GalleryCanvas.tsx
+            ├── GalleryScene.tsx
+            ├── physics/GalleryPhysics.tsx
+            └── objects/
+                ├── FoundationObjects.tsx
+                ├── GalleryRoom.tsx
+                ├── GalleryRoomColliders.tsx
+                └── artworks/
+                    ├── ArtworkErrorBoundary.tsx
+                    ├── ArtworkFrame.tsx
+                    ├── ArtworkImage.tsx
+                    └── GalleryArtworks.tsx
 ```
 
 ## Getting Started
 
 ### Requirements
 
-- Node.js
+- Node.js 24 LTS or newer (native TypeScript test runner, subject to dependency compatibility)
 - npm
 - Git
 
@@ -121,7 +146,7 @@ cd NooraGalary
 
 ```bash
 cd frontend
-npm install
+npm ci
 ```
 
 ### Start Development Server
@@ -146,26 +171,29 @@ Run these commands from the `frontend/` directory.
 | `npm run build` | Type-check and create production build |
 | `npm run preview` | Preview the production build |
 | `npm run lint` | Run ESLint |
+| `npm test` | Run Node.js native unit tests |
 | `npm run format` | Format project files with Prettier |
 | `npm run format:check` | Check code formatting |
 
-## Documentation
+Run `npm test` after installing the locked dependencies. Tests exercise real movement and artwork-filtering functions using Node.js native TypeScript stripping. Browser, WebGL, Pointer Lock and physics integration still require manual verification.
 
-Project documentation is maintained in the `docs/` directory.
+## Documentation
 
 | File | Description |
 |---|---|
-| `architecture.md` | Technical architecture and system design |
-| `decisions.md` | Technical and architectural decisions |
-| `development-roadmap.md` | Development phases and acceptance criteria |
-| `progress.md` | Current implementation status and progress |
+| `docs/architecture.md` | Current technical architecture and implementation snapshot |
+| `docs/decisions.md` | Technical and architectural decisions |
+| `docs/development-roadmap.md` | Development phases and acceptance criteria |
+| `docs/progress.md` | Implementation status, verification evidence, and known issues |
+| `docs/artwork-assets.md` | Local artwork sources and rights evidence |
 
 ## Development Principles
 
 - First-person navigation is the primary interaction model.
 - Development follows the defined project roadmap.
-- Each phase must satisfy its acceptance criteria before the next phase begins.
+- Each phase must satisfy its acceptance criteria before the next phase begins, subject to explicitly documented conditional acceptance.
 - Planned features must not be reported as implemented.
+- Test results must only be reported when actually executed.
 - Dependencies should only be introduced when required.
 - Code should remain modular, maintainable, and documented.
 - Build, lint, and formatting checks should be executed before completing significant changes.

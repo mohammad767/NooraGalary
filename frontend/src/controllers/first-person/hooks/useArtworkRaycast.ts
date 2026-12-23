@@ -33,6 +33,7 @@ function useArtworkRaycast({ targetGroup, enabled, onSelect }: UseArtworkRaycast
   const hoveredArtworkRef = useRef<string | null>(null)
   const [hoveredArtworkId, setHoveredArtworkId] = useState<string | null>(null)
 
+  // Priority 0: the camera pose and world matrix were synchronized at priority -1.
   useFrame(() => {
     let nextArtworkId: string | null = null
 
@@ -55,17 +56,13 @@ function useArtworkRaycast({ targetGroup, enabled, onSelect }: UseArtworkRaycast
       hoveredArtworkRef.current = nextArtworkId
       setHoveredArtworkId(nextArtworkId)
     }
-  })
+  }, 0)
 
   useEffect(() => {
     if (!enabled) return
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.code !== 'KeyE' ||
-        event.repeat ||
-        document.pointerLockElement !== gl.domElement
-      ) {
+      if (event.code !== 'KeyE' || event.repeat || document.pointerLockElement !== gl.domElement) {
         return
       }
 

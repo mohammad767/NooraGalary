@@ -9,14 +9,15 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test": "node --test tests/*.test.mts"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",
     "@react-three/rapier": "^2.2.0",
     "@types/three": "^0.187.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "three": "^0.187.0"
   },
   "devDependencies": {

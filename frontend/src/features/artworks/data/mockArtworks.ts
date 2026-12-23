@@ -3,15 +3,14 @@ import type { Artwork } from '../types/artwork.types'
 export const mockArtworks: Artwork[] = [
   {
     id: 'quiet-study',
-    title: 'Quiet Study',
-    description:
-      'A study of stillness, light, and the quiet relationship between a subject and its surroundings.',
-    artistName: 'Elena Moreau',
-    imageUrl:
-      'https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?fit=crop&w=900&q=85&fm=jpg',
-    year: 2021,
+    title: 'Wheat Field with Cypresses',
+    description: 'A wheat field, towering cypresses, and restless clouds form a vivid landscape.',
+    artistName: 'Vincent van Gogh',
+    imageUrl: '/assets/artworks/met-436535.webp',
+    dateDisplay: '1889',
+    year: 1889,
     medium: 'Oil on canvas',
-    dimensions: '70 × 90 cm',
+    dimensions: '28 13/16 × 36 3/4 in. (73.2 × 93.4 cm)',
     placement: {
       roomId: 'main-gallery',
       position: [-5.82, 2.35, -4.6],
@@ -21,15 +20,14 @@ export const mockArtworks: Artwork[] = [
   },
   {
     id: 'golden-hour',
-    title: 'Golden Hour',
+    title: 'Still Life with Apples and a Pot of Primroses',
     description:
-      'Warm tones and layered brushwork capture the fleeting atmosphere of late afternoon.',
-    artistName: 'Daniel Hart',
-    imageUrl:
-      'https://images.unsplash.com/photo-1577083552431-6e5fd01aa342?fit=crop&w=900&q=85&fm=jpg',
-    year: 2020,
-    medium: 'Acrylic on canvas',
-    dimensions: '60 × 80 cm',
+      'Apples and a potted primrose share a tabletop in a carefully balanced still life.',
+    artistName: 'Paul Cézanne',
+    imageUrl: '/assets/artworks/met-435882.webp',
+    dateDisplay: 'ca. 1890',
+    medium: 'Oil on canvas',
+    dimensions: '28 3/4 x 36 3/8 in. (73 x 92.4 cm)',
     placement: {
       roomId: 'main-gallery',
       position: [-5.82, 2.35, 0],
@@ -39,15 +37,14 @@ export const mockArtworks: Artwork[] = [
   },
   {
     id: 'blue-distance',
-    title: 'Blue Distance',
+    title: 'Under the Wave off Kanagawa (The Great Wave)',
     description:
-      'An abstract landscape built from cool colors, open space, and a restrained visual rhythm.',
-    artistName: 'Mira Sol',
-    imageUrl:
-      'https://images.unsplash.com/photo-1578301978693-85fa9c0320b9?fit=crop&w=900&q=85&fm=jpg',
-    year: 2023,
-    medium: 'Mixed media',
-    dimensions: '75 × 100 cm',
+      'A towering ocean wave curls over small boats, with Mount Fuji visible in the distance.',
+    artistName: 'Katsushika Hokusai',
+    imageUrl: '/assets/artworks/met-45434.webp',
+    dateDisplay: 'ca. 1830–32',
+    medium: 'Woodblock print; ink and color on paper',
+    dimensions: '10 1/8 x 14 15/16 in. (25.7 x 37.9 cm)',
     placement: {
       roomId: 'main-gallery',
       position: [-5.82, 2.35, 4.6],
@@ -57,15 +54,13 @@ export const mockArtworks: Artwork[] = [
   },
   {
     id: 'form-and-shadow',
-    title: 'Form and Shadow',
-    description:
-      'A composition exploring the contrast between geometric structure and soft natural forms.',
-    artistName: 'Noah Bennett',
-    imageUrl:
-      'https://images.unsplash.com/photo-1577083288073-40892c0860a4?fit=crop&w=900&q=85&fm=jpg',
-    year: 2019,
-    medium: 'Oil and charcoal',
-    dimensions: '65 × 85 cm',
+    title: 'Marie Emilie Coignet de Courson (1716–1806) with a Dog',
+    description: 'A portrait of Marie Emilie Coignet de Courson holding a small dog.',
+    artistName: 'Jean Honoré Fragonard',
+    imageUrl: '/assets/artworks/met-436323.webp',
+    dateDisplay: 'ca. 1769',
+    medium: 'Oil on canvas',
+    dimensions: '32 x 25 3/4 in. (81.3 x 65.4 cm)',
     placement: {
       roomId: 'main-gallery',
       position: [5.82, 2.35, -4.6],
@@ -75,15 +70,14 @@ export const mockArtworks: Artwork[] = [
   },
   {
     id: 'after-the-rain',
-    title: 'After the Rain',
-    description:
-      'A quiet visual impression of a landscape just after rainfall, with reflected light and softened edges.',
-    artistName: 'Amelia Rose',
-    imageUrl:
-      'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?fit=crop&w=900&q=85&fm=jpg',
-    year: 2022,
-    medium: 'Oil on linen',
-    dimensions: '80 × 100 cm',
+    title: 'Study for "A Sunday on La Grande Jatte"',
+    description: 'An outdoor study of figures, trees, and sunlight along the river.',
+    artistName: 'Georges Seurat',
+    imageUrl: '/assets/artworks/met-437658.webp',
+    dateDisplay: '1884',
+    year: 1884,
+    medium: 'Oil on canvas',
+    dimensions: '27 3/4 x 41 in. (70.5 x 104.1 cm)',
     placement: {
       roomId: 'main-gallery',
       position: [5.82, 2.35, 0],
@@ -93,15 +87,15 @@ export const mockArtworks: Artwork[] = [
   },
   {
     id: 'open-composition',
-    title: 'Open Composition',
+    title: 'Irises',
     description:
-      'A contemporary composition where color fields and texture invite a slower, closer look.',
-    artistName: 'Lucas Reed',
-    imageUrl:
-      'https://images.unsplash.com/photo-1579783901586-d88db74b4fe4?fit=crop&w=900&q=85&fm=jpg',
-    year: 2024,
-    medium: 'Acrylic and texture',
-    dimensions: '70 × 90 cm',
+      'A bouquet of blue irises stands in a vase against a pale wall and green tabletop.',
+    artistName: 'Vincent van Gogh',
+    imageUrl: '/assets/artworks/met-436528.webp',
+    dateDisplay: '1890',
+    year: 1890,
+    medium: 'Oil on canvas',
+    dimensions: '29 x 36 1/4 in. (73.7 x 92.1 cm)',
     placement: {
       roomId: 'main-gallery',
       position: [5.82, 2.35, 4.6],

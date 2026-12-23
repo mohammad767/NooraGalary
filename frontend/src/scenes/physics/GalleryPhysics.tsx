@@ -8,7 +8,7 @@ interface GalleryPhysicsProps {
 function GalleryPhysics({ children }: GalleryPhysicsProps) {
   return (
     <Suspense fallback={null}>
-      <Physics gravity={[0, -9.81, 0]} colliders={false}>
+      <Physics gravity={[0, -9.81, 0]} colliders={false} updatePriority={-2}>
         {children}
       </Physics>
     </Suspense>

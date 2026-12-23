@@ -1,9 +1,9 @@
 # معماری فنی پروژه NooraGalary
 
-> وضعیت سند: بازبینی‌شده پس از تکمیل Phase 2  
-> آخرین بازبینی: 2026-12-06  
-> Commit مبنای بررسی کد Phase 2: `122daaa`  
-> وضعیت مستندات: همگام‌شده با شاخه `main`  
+> وضعیت سند: بازبینی‌شده پس از Phase 4 و اصلاحات پایدارسازی  
+> آخرین بازبینی: 2026-12-22  
+> Commit مبنای بررسی کد: `416bcab`  
+> شاخه مبنای بررسی: `fix/stabilization-before-phase-5`  
 > مرجع محصول و معماری: `Virtual Art Gallery Project Context`
 
 ## 1. هدف و محدوده
@@ -16,15 +16,17 @@ NooraGalary یک گالری هنری سه‌بعدی تحت وب است. تجر�
 
 آخرین وضعیت بررسی‌شده در GitHub:
 
-- شاخه مبنای Phase 3: `main`، Commit `f2843d3`.
-- شاخه توسعه Phase 4: `feature/phase-4-artwork-system`.
-- Phase 4 شامل Artwork Model، Mock Data، رندر تابلو، Raycasting، پنل اطلاعات و چرخه توقف/ازسرگیری کنترلر است.
+- شاخه بررسی‌شده: `fix/stabilization-before-phase-5`، Commit `416bcab`.
+- Phase 4 در Commitهای پیشین در `main` ادغام شده و شامل Artwork Model، Mock Data، رندر تابلو، Raycasting، پنل اطلاعات و چرخه توقف/ازسرگیری کنترلر است.
+- اصلاحات پایدارسازی CC-01 و CC-03 نیز در شاخه بررسی‌شده موجودند.
 
-Working Tree محلی کاربر از طریق GitHub قابل مشاهده نیست؛ Build و تست مرورگر باید در محیط محلی انجام شوند.
+این بررسی، Snapshot شاخه GitHub را پوشش می‌دهد. نتیجه اجرای Build/Lint/Format و تست دستی مطابق شواهد ثبت‌شده در `docs/progress.md` است؛ وضعیت Working Tree محلی را نمی‌توان صرفاً از GitHub استنتاج کرد.
 
 این بررسی از طریق GitHub انجام شده است. وضعیت Working Tree محلی کاربر از راه دور قابل مشاهده نیست و درباره تمیزبودن آن ادعایی نمی‌شود.
 
 ### 2.1 ساختار مرتبط با پیاده‌سازی فعلی
+
+فهرست زیر بخش‌های اصلی و فایل‌های مرتبط با اجرای فعلی را نشان می‌دهد؛ فایل‌های پیکربندی و پوشه‌های خالی `.gitkeep` برای اختصار حذف شده‌اند.
 
 ```text
 NooraGalary/
@@ -37,21 +39,45 @@ NooraGalary/
 ├── README.md
 └── frontend/
     ├── package.json
-    ├── package-lock.json
     └── src/
         ├── app/
         │   ├── App.tsx
-        │   └── App.css
-        ├── index.css
+        │   └── components/
+        │       └── ResumeVisitOverlay.tsx
+        ├── controllers/
+        │   ├── first-person/
+        │   │   ├── FirstPersonController.tsx
+        │   │   ├── constants.ts
+        │   │   ├── types.ts
+        │   │   └── hooks/
+        │   │       ├── useArtworkRaycast.ts
+        │   │       ├── useFirstPersonInput.ts
+        │   │       └── usePointerLock.ts
+        │   └── utils/
+        │       └── movement.ts
+        ├── features/
+        │   └── artworks/
+        │       ├── components/ArtworkInfoPanel.tsx
+        │       ├── data/mockArtworks.ts
+        │       ├── hooks/useArtworkSelection.ts
+        │       ├── types/artwork.types.ts
+        │       └── utils/artworkPlacement.ts
         └── scenes/
             ├── GalleryCanvas.tsx
             ├── GalleryScene.tsx
+            ├── physics/GalleryPhysics.tsx
             └── objects/
                 ├── FoundationObjects.tsx
-                └── GalleryRoom.tsx
+                ├── GalleryRoom.tsx
+                ├── GalleryRoomColliders.tsx
+                └── artworks/
+                    ├── ArtworkErrorBoundary.tsx
+                    ├── ArtworkFrame.tsx
+                    ├── ArtworkImage.tsx
+                    └── GalleryArtworks.tsx
 ```
 
-این فهرست، ساختار مرتبط با بخش‌های اجرایی بررسی‌شده است و فهرست کامل همه فایل‌های Repository نیست. پوشه‌های `controllers`، `features`، `hooks` و سایر پوشه‌های پایه در صورت نیاز توسعه می‌یابند؛ وجود آن‌ها به معنی وجود قابلیت اجرایی نیست.
+این فهرست، ساختار اجرایی اصلی را نشان می‌دهد و همه فایل‌های Repository را شامل نمی‌شود. پوشه‌های پایه‌ای مانند `hooks`، `services`، `styles`، `types` و `utils` ممکن است فعلاً فقط Placeholder داشته باشند؛ وجود پوشه به‌تنهایی به معنی وجود قابلیت اجرایی نیست.
 
 ## 3. محیط و فناوری‌های نصب‌شده
 
@@ -201,7 +227,7 @@ Phase 3 باید کنترلر را از Canvas و هندسه اتاق جدا ن�
 - بدنه بازدیدکننده: Kinematic Character Controller با شکل Capsule.
 - دیوارها و کف: Colliderهای ثابت (Fixed).
 - هندسه بصری اتاق: بدون تغییر باقی می‌ماند.
-- Collider دیوار ورودی باید از سه بخش واقعی دیوار جلو پیروی کند تا بازشوی مرکزی مسدود نشود.
+- در پیاده‌سازی اولیه، Collider دیوار ورودی از سه بخش واقعی دیوار جلو پیروی می‌کرد تا بازشوی مرکزی باز بماند. اصلاح بعدی CC-03 یک مانع فیزیکی جداگانه در این بازشو اضافه کرد؛ جزئیات در بخش 14 آمده است.
 - سقف نیز در صورت نیاز به‌عنوان مرز ثابت تعریف می‌شود؛ اما نباید ارتفاع حرکت دوربین را به‌صورت ناخواسته محدود کند.
 
 ### 6.3 سازگاری Rapier
@@ -212,7 +238,7 @@ Phase 3 باید کنترلر را از Canvas و هندسه اتاق جدا ن�
 - `react ^19`
 - `three >=0.159.0`
 
-نسخه‌های پروژه (`@react-three/fiber@9.8.2`، `react@19.3.1` و `three@0.187.0`) در این محدوده‌ها قرار دارند. `@react-three/rapier@2.2.0` در پروژه نصب و در کنترلر استفاده شده است. Build و تست محلی شاخه فعلی Phase 4 هنوز باید اجرا شوند.
+نسخه‌های پروژه (`@react-three/fiber@9.8.2`، `react@19.3.1` و `three@0.187.0`) در این محدوده‌ها قرار دارند. `@react-three/rapier@2.2.0` در پروژه نصب و در کنترلر استفاده شده است. Build، Lint، Format Check و تست دستی Phase 4 طبق گزارش کاربر با موفقیت انجام شده‌اند؛ اصلاحات بعدی پایدارسازی نیز جداگانه ثبت شده‌اند.
 
 مستندات مرجع: [@react-three/rapier](https://pmndrs.github.io/react-three-rapier/) و [React Three Fiber](https://r3f.docs.pmnd.rs/getting-started/introduction).
 
@@ -242,7 +268,7 @@ Backend پس از تثبیت هسته Frontend و مطابق نقشه راه ت�
 
 در معماری هدف، محیط سه‌بعدی در محدوده‌ای مشخص مانند `GalleryCanvas` میزبانی می‌شود. UI وضعیت‌های سطح محصول را مدیریت می‌کند و Scene مسئول رندر محیط و تعاملات سه‌بعدی است.
 
-قابلیت‌های آتی شامل انتقال وضعیت Loading و Error، انتخاب Artwork با Raycasting، نمایش پنل اطلاعات، غیرفعال‌کردن کنترلر هنگام بازبودن پنل یا منو و بازگرداندن کنترل پس از بستن آن است. این سیستم Artwork و پنل اطلاعات در Phase 4 پیاده‌سازی می‌شوند؛ رابط عمومی سایت و UX گسترده‌تر در Phase 5 باقی می‌مانند.
+انتخاب Artwork با Raycasting، نمایش پنل اطلاعات، غیرفعال‌کردن کنترلر هنگام بازبودن پنل و درخواست مجدد Pointer Lock پس از بستن پنل در Phase 4 پیاده‌سازی شده‌اند. رابط عمومی سایت و UX گسترده‌تر در Phase 5 باقی می‌مانند.
 
 ## 9. هشدارهای شناخته‌شده
 
@@ -321,15 +347,14 @@ camera rotation, input handling, and collision-aware navigation.
 
 ### Known Issue
 
-Mouse Look does not work correctly while WASD movement is active.
-The user explicitly deferred investigation and resolution to the final maintenance pass. This remains an open known issue; it is not considered fixed or fully accepted.
+The reported Mouse Look problem during WASD is pending real-browser acceptance. CC-04 corrects a demonstrated stale camera-world-matrix issue and synchronizes render updates: Physics (-2), interpolated eye-anchor position and current yaw/pitch plus matrix update (-1), then artwork raycasting (0). The original browser symptom could not be reproduced in the cloud environment because WebGL context creation failed.
 
 <!-- END_PHASE_3_ARCHITECTURE -->
 
 
 <!-- PHASE_4_ARCHITECTURE -->
 
-## Phase 4 — Artwork System (Planned)
+## Phase 4 — Artwork System (Implemented)
 
 ### Architectural Boundaries
 
@@ -337,7 +362,7 @@ The user explicitly deferred investigation and resolution to the final maintenan
 - Scene components receive typed artwork data and are responsible only for rendering frames and image surfaces.
 - Artwork selection state is owned by the application/feature layer; the 3D scene reports an `artworkId` rather than controlling UI components directly.
 - The information panel consumes selected artwork data and must not depend on Three.js object instances.
-- The existing gallery room geometry and its physics colliders remain unchanged.
+- The Phase 4 artwork implementation did not require changes to the room geometry or its colliders. A later stabilization fix (CC-03) added an entrance blocker; see Section 14.
 
 ### Proposed File Structure
 
@@ -386,19 +411,21 @@ Phase 4 includes the artwork information panel and the interaction lifecycle req
 <!-- END_PHASE_4_ARCHITECTURE -->
 
 
-## 13. Phase 4 — Artwork System (Implementation Snapshot)
+## 13. Phase 4 — Artwork System (Implemented Snapshot)
 
 ### Domain and Mock Data
 
 - `features/artworks/types/artwork.types.ts` defines `Artwork`, `ArtworkPlacement`, and a tuple-based 3D vector contract.
-- `features/artworks/data/mockArtworks.ts` provides six sample records for the `main-gallery` room.
+- `features/artworks/data/mockArtworks.ts` provides six sample records for the `main-gallery` room using real catalogue metadata and local WebP assets from The Met Open Access collection. Stable placement IDs remain internal. `dateDisplay` preserves approximate dates; see `docs/artwork-assets.md` for rights and source evidence.
 - `features/artworks/utils/artworkPlacement.ts` filters records by room ID.
 - The model includes ID, title, description, artist, image URL, optional metadata, room ID, position, rotation, and scale.
 
-### Rendering
+### Rendering and failure isolation
 
 - `scenes/objects/artworks/ArtworkFrame.tsx` renders the frame and derives image dimensions from the loaded image aspect ratio.
-- `ArtworkImage.tsx` loads image textures with `TextureLoader`, sets the texture color space to sRGB, and displays a fallback material on load failure.
+- `ArtworkImage.tsx` loads image textures with `TextureLoader`, sets the texture color space to sRGB, and reports the loaded image aspect ratio.
+- `ArtworkErrorBoundary.tsx` isolates rendering errors per artwork and displays a local fallback, preventing one failed image from crashing the entire gallery scene.
+- `ArtworkFrame.tsx` wraps each artwork image in its own error boundary and Suspense fallback.
 - `GalleryArtworks.tsx` composes the artwork instances in the scene.
 - No additional runtime dependency was introduced.
 
@@ -419,4 +446,19 @@ Phase 4 includes the artwork information panel and the interaction lifecycle req
 
 ### Verification Status
 
-This snapshot records implementation, not acceptance. Build, lint, formatting, and browser interaction checks have not been run in the user's local environment. The known Phase 3 Mouse Look issue remains deferred to the final maintenance pass.
+The user reported successful `npm run format:check`, `npm run lint`, and `npm run build` runs, followed by successful manual browser checks for artwork image rendering, selection, information panel behavior, controller pause/resume, Pointer Lock, and Escape. Phase 4 was accepted by the user and merged into `main`. The subsequent CC-04 stabilization change is documented above; final browser acceptance is still pending.
+
+
+## 14. Stabilization fixes after Phase 4
+
+### CC-01 — Per-artwork image failure isolation
+
+`frontend/src/scenes/objects/artworks/ArtworkErrorBoundary.tsx` provides a React Error Boundary scoped to an individual artwork. `ArtworkFrame.tsx` wraps the image rendering in this boundary and a `Suspense` boundary. If a texture/image rendering failure throws during rendering, the affected artwork displays a local fallback instead of propagating the error to the whole gallery. The error boundary logs the artwork ID and component stack. Its reset key is the artwork image URL.
+
+This mechanism isolates rendering errors handled by React Error Boundaries. It should not be described as handling every possible network or browser failure unless the corresponding failure path is explicitly tested.
+
+### CC-03 — Entrance collider
+
+`frontend/src/scenes/objects/GalleryRoomColliders.tsx` contains an additional invisible `CuboidCollider` centered at `[0, 1.4, 8]` with half-extents `[1.2, 1.4, 0.1]`. It occupies the central entrance opening and blocks the visitor from leaving through that opening.
+
+The collider is a solid, two-sided physical barrier; it does not implement a one-way exit. If visitors must later enter the gallery through this opening from outside, the collision design will need to be revisited.

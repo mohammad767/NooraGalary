@@ -42,7 +42,7 @@ class GallerySnapshotView(APIView):
         )
 
         try:
-            snapshot = build_gallery_snapshot(gallery)
+            snapshot = build_gallery_snapshot(gallery, skip_invalid_artworks=True)
         except ValidationError as error:
             logger.warning("Invalid layout for gallery %s: %s", gallery.slug, error)
             return Response(

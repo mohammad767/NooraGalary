@@ -371,3 +371,8 @@ d2f2348 feat: complete artwork system
 - API snapshot با چهار Query و فشرده‌سازی Gzip محدود به مسیر عمومی، بدون تغییر قرارداد، مدل یا Migration. حجم پاسخ حدود ۷۹٪ کمتر شد؛ ۱۰ تست Backend و ۶۰۰ درخواست PostgreSQL 17 CI موفق بودند.
 - کاربر ۲۰۰ درخواست موفق و عملکرد گالری را تأیید کرد؛ [PR #7](https://github.com/mohammad767/NooraGalary/pull/7) با CI سبز و Merge `ae73b63` در 2026-12-23 ادغام شد. جزئیات: `docs/development/phase-8-backend-benchmark.md`.
 - Release و آماده‌سازی سرویس‌های Production مرحله بعد است؛ هیچ استقرار عمومی انجام نشده است.
+
+## 16. Phase 8 — Production readiness
+
+- نسخه Production-like با Docker Compose، PostgreSQL، Gunicorn، Caddy، تنظیمات جداگانه، volumeهای مستقل و smoke test پیاده‌سازی شد؛ CI هر سه workflow موفق و اجرای محلی کاربر تأیید شد. [PR #8](https://github.com/mohammad767/NooraGalary/pull/8) با Merge `68ccf15` ادغام شد.
+- انتشار عمومی هنوز انجام نشده است. کاربر اول تکمیل پنل مدیریت و سپس بررسی راه انتشار رایگان را انتخاب کرد. جزئیات: `docs/development/phase-8-production.md`.

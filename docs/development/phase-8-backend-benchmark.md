@@ -64,7 +64,7 @@ Backend CI also includes a diagnostic PostgreSQL 17 benchmark when manually disp
 | 5 | 102.69 ms | 106.22 ms | 64.80 | 63.55 |
 | 10 | 209.08 ms | 221.48 ms | 63.52 | 61.35 |
 
-Identity 19,786 bytes, gzip 4,086–4,185 bytes (approximately 79% fewer body bytes). The small latency/throughput cost at higher concurrency is expected overhead plus run variation; this is a transfer-size optimization, not a proven latency improvement. The test uses Django's development server in CI, not a production worker setup. Frontend and Backend push/PR checks succeeded at the code commit. No evidence currently warrants Redis or extra database indexes. Owner acceptance remains pending.
+Identity 19,786 bytes, gzip 4,086–4,185 bytes (approximately 79% fewer body bytes). The small latency/throughput cost at higher concurrency is expected overhead plus run variation; this is a transfer-size optimization, not a proven latency improvement. The test uses Django's development server in CI, not a production worker setup. Frontend and Backend push/PR checks succeeded at the code commit. No evidence currently warrants Redis or extra database indexes. Owner acceptance is recorded below.
 
 
 ## Owner machine HTTP results (2026-12-23)
@@ -78,4 +78,4 @@ The owner supplied 100 successful requests in each mode (concurrency 1, ten warm
 | P95 latency | 22.84 ms | 19.78 ms |
 | Requests/s | 53.57 | 52.67 |
 
-The body was approximately 79% smaller with gzip; the latency and throughput are close. The shell branch labels differ between the two runs, so these results confirm successful HTTP negotiation and transfer savings rather than a controlled comparison of server latency. Manual gallery acceptance and merge approval remain pending.
+The body was approximately 79% smaller with gzip; the latency and throughput are close. The shell branch labels differ between the two runs, so these results confirm successful HTTP negotiation and transfer savings rather than a controlled comparison of server latency. The owner explicitly confirmed the gallery works and approved merge on 2026-12-23. [PR #7](https://github.com/mohammad767/NooraGalary/pull/7) was merged into main at `ae73b63` after both push and PR CI succeeded at `0221094`. Release preparation remains separate.

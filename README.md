@@ -10,7 +10,7 @@ Development is organized into phases. The implementation includes a first-person
 
 ## Project Status
 
-**Current development stage:** Phase 7 — Backend Integration implemented and accepted by the project owner. Django REST Framework/PostgreSQL and the React frontend are integrated in [PR #5](https://github.com/mohammad767/NooraGalary/pull/5). Next: Phase 8 — Optimization & Release. Production storage/deployment remain in Phase 8.
+**Current development stage:** Phase 7 — Backend Integration implemented and accepted by the project owner. Django REST Framework/PostgreSQL and the React frontend were merged to main in [PR #5](https://github.com/mohammad767/NooraGalary/pull/5) (`8af7a6f`). Next: Phase 8 — Optimization & Release. Production storage/deployment remain in Phase 8.
 
 ### Implemented
 

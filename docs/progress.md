@@ -1,10 +1,10 @@
 # وضعیت پیشرفت پروژه NooraGalary
 
 > آخرین به‌روزرسانی: 2026-12-23
-> آخرین Snapshot پذیرفته‌شده: Phase 7 پس از تست واقعی کاربر در 2026-12-23؛ ادغام نهایی PR #5
-> شاخه مبنای این گزارش: `feature/phase-7-backend-integration`
+> آخرین Snapshot پذیرفته‌شده: Phase 7؛ ادغام در main با Merge `8af7a6f` در 2026-12-23
+> شاخه مبنای این گزارش: `main`
 > وضعیت: Stabilization و Phase 5 تکمیل، تست و توسط کاربر پذیرفته شده‌اند.
-> فاز جاری: Phase 7 — Backend Integration (پذیرش عملکردی کامل؛ Phase 8 در ادامه)
+> فاز جاری: Phase 8 — Optimization & Release (Phase 7 تکمیل و ادغام شد)
 
 
 ## 1. خلاصه وضعیت
@@ -149,7 +149,7 @@ feat(gallery): implement first gallery room
 | Stabilization | CC-01 تا CC-08 | تکمیل و ادغام در main؛ پذیرش محلی کاربر ثبت شد |
 | Phase 5 | UI & User Experience | تکمیل‌شده؛ تست مستقل و تأیید محلی کاربر؛ PR #3 |
 | Phase 6 | Multi-Room Architecture | تکمیل‌شده؛ تست مستقل و پذیرش کاربر؛ ادغام PR #4 |
-| Phase 7 | Backend Integration | Backend و Frontend متصل؛ تست واقعی کاربر موفق؛ PR #5 |
+| Phase 7 | Backend Integration | تکمیل؛ پذیرش کاربر و ادغام PR #5 در main |
 | Phase 8 | Optimization & Release | شروع نشده |
 
 ## 8. وضعیت پیاده‌سازی Phase 4
@@ -355,3 +355,5 @@ d2f2348 feat: complete artwork system
 - کاربر Migrationها و اجرای Django/PostgreSQL را گزارش کرد؛ JSON واقعی با Fixture مصوب تطبیق داده شد. کاربر در 2026-12-23 نمایش آثار، پیمایش بین سالن‌ها و تغییر داده از Admin و مشاهده آن در Frontend را تأیید کرد.
 - ادغام شاخه Backend و Frontend بدون Conflict؛ ۹ تست Backend برای قرارداد داده، بودجه Query، فایل‌های رسانه، CORS، گالری منتشرنشده، چیدمان نامعتبر، Constraint مسیر و Seed idempotent/Rollback. CI مستقل Backend با PostgreSQL 17 ایجاد شد؛ تست مستقل SQLite و HTTP واقعی Django با Provider Frontend، و ۴۳ تست Frontend موفق بودند.
 - Media محلی برای پذیرش توسعه کافی است؛ انتقال به Object Storage/CDN و استقرار ایمن Production به Phase 8 منتقل شده‌اند. هیچ اطلاعات محیطی واقعی در Git ذخیره نشد.
+
+- CI هر دو Push و PR موفق: Frontend 43 تست و Backend 9 تست روی PostgreSQL 17 به همراه Migration. شاخه ترکیبی در [PR #5](https://github.com/mohammad767/NooraGalary/pull/5) به `main` با Merge `8af7a6f` ادغام شد.

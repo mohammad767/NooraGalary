@@ -161,3 +161,57 @@ test('a removed immutable fragment is identified without wasting retries', async
   )
   assert.equal(calls, 1)
 })
+
+test('a permanently interrupted primary switches origins and accepts only verified bytes', async () => {
+  const calls: string[] = []
+  const cache = memoryCache()
+  const mirrored = { ...piece, mirror: 'https://backup.example/engine-segment-test.js' }
+  const bytes = await getPiece(mirrored, {
+    origin,
+    cache,
+    pause,
+    fetcher: async (url) => {
+      calls.push(String(url))
+      if (String(url).startsWith(origin)) throw new TypeError('primary connection reset')
+      return new Response(expectedBytes)
+    },
+  })
+  assert.deepEqual(new Uint8Array(bytes), expectedBytes)
+  assert.deepEqual(calls, [origin + piece.url, mirrored.mirror])
+  assert.equal(cache.values.size, 1)
+  assert.ok(cache.values.has(origin + piece.url))
+})
+
+test('a missing primary still reaches the mirror, and corrupt mirror data is rejected', async () => {
+  const mirrored = { ...piece, mirror: 'https://backup.example/engine-segment-test.js' }
+  let calls = 0
+  await assert.rejects(
+    getPiece(mirrored, {
+      origin,
+      pause,
+      fetcher: async (url) => {
+        calls++
+        return String(url).startsWith(origin)
+          ? new Response('missing', { status: 404 })
+          : new Response(new Uint8Array([0, 0, 0, 0]))
+      },
+    }),
+    /failed after retries/,
+  )
+  assert.equal(calls, 4)
+})
+
+test('after failover the working mirror can be preferred for remaining pieces', async () => {
+  const mirrored = { ...piece, mirror: 'https://backup.example/engine-segment-test.js' }
+  const sources: string[] = []
+  await getPiece(mirrored, {
+    origin,
+    preferMirror: true,
+    pause,
+    fetcher: async (url) => {
+      sources.push(String(url))
+      return new Response(expectedBytes)
+    },
+  })
+  assert.deepEqual(sources, [mirrored.mirror])
+})

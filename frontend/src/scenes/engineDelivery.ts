@@ -81,3 +81,56 @@ export function subscribeEngineDelivery(listener: (message: string) => void): ()
   navigator.serviceWorker.addEventListener('message', onMessage)
   return () => navigator.serviceWorker.removeEventListener('message', onMessage)
 }
+
+export type EngineDownloadStatus =
+  | {
+      type: 'progress'
+      verifiedBytes: number
+      totalBytes: number
+      verifiedParts: number
+      totalParts: number
+    }
+  | { type: 'retry'; attempt: number; attempts: number; mirror?: boolean }
+
+export async function downloadEngineAssets(
+  onStatus: (status: EngineDownloadStatus) => void,
+): Promise<'ready' | 'paused' | 'direct'> {
+  await prepareEngineDelivery()
+  if (
+    !('serviceWorker' in navigator) ||
+    !navigator.serviceWorker.controller ||
+    navigator.serviceWorker.controller.scriptURL !== workerURL()
+  )
+    return 'direct'
+  const controller = navigator.serviceWorker.controller
+  return new Promise((resolve) => {
+    const channel = new MessageChannel()
+    let timer: ReturnType<typeof setTimeout>
+    const finish = (result: 'ready' | 'paused' | 'direct') => {
+      clearTimeout(timer)
+      channel.port1.close()
+      resolve(result)
+    }
+    const resetWatchdog = () => {
+      clearTimeout(timer)
+      // No fixed download deadline. Only pause if the worker has been silent
+      // for two minutes; active/retrying transfers continually reset this.
+      timer = setTimeout(() => finish('paused'), 120000)
+    }
+    channel.port1.onmessage = (event: MessageEvent) => {
+      const data = event.data
+      if (data?.type === 'result') {
+        finish(data.ready ? 'ready' : 'paused')
+      } else if (data?.type === 'progress' || data?.type === 'retry') {
+        resetWatchdog()
+        onStatus(data as EngineDownloadStatus)
+      }
+    }
+    resetWatchdog()
+    try {
+      controller.postMessage({ type: 'prepare-noora-engine' }, [channel.port2])
+    } catch {
+      finish('direct')
+    }
+  })
+}

@@ -162,3 +162,43 @@ tries the original module once with a bounded timeout and validates the full
 hash. This rollback fallback is covered by the same real-browser test.
 
 **Live release validation (2026-12-23):** [PR #13](https://github.com/mohammad767/NooraGalary/pull/13) merged at `a76421b`, all four CI workflows green, 59 unit tests and the local real-Chromium fault-injection suite passed. Public CDN HTML references the same versioned worker as the local production build. Retrieved all 34 public pieces over HTTPS (HTTP 200, immutable cache, max 98,304 raw bytes / 44,115 gzip bytes); every SHA matched, all three modules reassembled byte-for-byte identical to their deployed originals. The live public snapshot returned 6 rooms, 5 passages and 24 artworks with correct CORS. A real WebGL2 browser ran the byte-identical API-mode build locally using that live snapshot and all 24 corresponding images, entered Room 01 with the controller locked, and raised zero page errors. Direct Headless Chrome internet navigation from the test environment failed before the document with ERR_EMPTY_RESPONSE, so the verified live asset check and local identical-build 3D test are separate evidence, not proof of the owner's internet path. Owner browser validation remains pending.
+
+### Continuous preparation and independent backup origin
+
+The owner could download GalleryCanvas and Three.js via the first service
+worker but Rapier still failed at around 48% after retry exhaustion.
+The worker now prepares all byte-verified pieces before importing 3D,
+reports cumulative unique-piece progress, tries all remaining pieces even
+if one fails, pauses rather than rejecting/caching a failed JavaScript
+import, and resumes in the same document. Up to three automatic retry
+rounds, online-event recovery, and a manual Continue download button
+are available. An inactivity watchdog replaces the old overall download
+deadline; engine initialization after verification has its own deadline.
+Previous versioned Noora caches are read and validated, copied into a
+content-addressed shared piece cache, and cleaned only once preparation
+succeeds; unchanged Rapier fragments can be reused across releases.
+
+The owner explicitly approved a separate **public**, read-only-to-visitors
+Supabase bucket `engine-assets` for the already-public JavaScript fragments.
+It has a 1 MB per-file cap, restricted MIME types, and contains only
+content-hashed engine fragments, no credentials or private data. The
+Frontend static site uses public
+`VITE_GALLERY_ENGINE_MIRROR_BASE_URL=https://ftroomoyedaknanqixac.supabase.co/storage/v1/object/public/engine-assets`.
+The worker tries a failed piece on the independent origin, validates size
+and SHA-256 against the committed build metadata, and prefers the working
+origin for subsequent pieces after a verified failover. Django API/admin,
+artwork storage, and the original module identities remain unchanged.
+
+**Release procedure:** before deploying a code change affecting 3D chunks,
+build Frontend with the same Render Vite variables, upload only the
+`dist/assets/engine-segment-*.js` objects to the approved bucket, check
+all manifest SHA-256 values/HTTP/CORS, then deploy Render. Content-addressed
+objects can coexist across versions; do not overwrite or delete active
+version fragments.
+
+Tests verify a persistent interruption can be resumed in the SAME document,
+previous cache pieces are reused, and an unavailable primary piece is
+recovered through a separate cross-origin server. The remaining limitation
+is prolonged simultaneous unavailability of both public origins or a
+browser without the required features; in that case, the 2D collection
+remains available and verified pieces are retained.

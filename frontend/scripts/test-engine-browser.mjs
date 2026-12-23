@@ -29,6 +29,9 @@ let denyAllPieces = false
 let simulateMissingPieces = false
 let injectTransientErrors = true
 let directRequests = 0
+let mirrorMode = false
+let mirrorRequests = 0
+let mirrorOrigin
 
 const mime = {
   '.html': 'text/html',
@@ -62,6 +65,16 @@ const server = createServer(async (req, res) => {
   }
   try {
     let bytes = await readFile(normalized)
+    if (mirrorMode && path === '/' + workerName) {
+      // Only the test server supplies a second localhost origin; production
+      // requires a public HTTPS mirror and uses the same downloader functions.
+      const mirrored = structuredClone(release)
+      for (const asset of mirrored.assets)
+        for (const part of asset.parts) part.mirror = mirrorOrigin + part.url
+      bytes = Buffer.from(
+        source.replace(/^const release = [^\n]+$/m, 'const release = ' + JSON.stringify(mirrored)),
+      )
+    }
     if (allParts.has(path)) {
       const count = (attempts.get(path) ?? 0) + 1
       attempts.set(path, count)
@@ -69,7 +82,7 @@ const server = createServer(async (req, res) => {
         res.writeHead(404)
         return res.end('Injected previous-release fragment missing')
       }
-      if (denyAllPieces || (failPersistently && path === blocked)) {
+      if (denyAllPieces || ((failPersistently || mirrorMode) && path === blocked)) {
         res.writeHead(503)
         return res.end('Injected persistent interruption')
       }
@@ -106,6 +119,23 @@ const server = createServer(async (req, res) => {
 
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
 const origin = 'http://127.0.0.1:' + server.address().port
+const mirrorServer = createServer(async (req, res) => {
+  const path = new URL(req.url, 'http://localhost').pathname
+  if (!allParts.has(path)) {
+    res.writeHead(404)
+    return res.end()
+  }
+  mirrorRequests++
+  const bytes = await readFile(resolve(dist, '.' + path))
+  res.writeHead(200, {
+    'Access-Control-Allow-Origin': origin,
+    'Content-Type': 'application/javascript',
+    'Content-Length': bytes.length,
+  })
+  res.end(bytes)
+})
+await new Promise((resolve) => mirrorServer.listen(0, '127.0.0.1', resolve))
+mirrorOrigin = 'http://127.0.0.1:' + mirrorServer.address().port
 let browser
 try {
   browser = await chromium.launch({
@@ -192,19 +222,42 @@ try {
   failPersistently = true
   attempts.clear()
   await page2.goto(origin)
+  // Seed the cache as the previous production release did. The new worker
+  // must preserve/migrate this verified, unchanged Rapier piece.
+  const seeded = physics.parts[0].url
+  await page2.evaluate(async (path) => {
+    const response = await fetch(path)
+    const cache = await globalThis.caches.open('noora-engine-previous-release')
+    await cache.put(path, response)
+  }, seeded)
+  attempts.clear()
   await enter(page2)
-  await page2.getByRole('button', { name: 'Reload page' }).waitFor({ timeout: 90000 })
+  await page2.getByRole('button', { name: 'Continue download' }).waitFor({ timeout: 90000 })
   assert.ok(attempts.get(blocked) >= 4, 'Retry budget must be exhausted before the error')
-  const goodCount = attempts.get(physics.parts[0].url)
+  assert.equal(
+    attempts.get(seeded),
+    undefined,
+    'Previous release cached piece must not be downloaded',
+  )
+  const goodPiece = physics.parts[1].url
+  const goodCount = attempts.get(goodPiece)
   assert.equal(goodCount, 1)
+  const beforeProgress = Number(
+    await page2
+      .getByRole('progressbar', { name: 'Engine download progress' })
+      .getAttribute('value'),
+  )
+  assert.ok(beforeProgress > 0 && beforeProgress < 100)
+  const navigationCount = await page2.evaluate(() => performance.timeOrigin)
   failPersistently = false
-  await page2.reload()
-  await enter(page2)
+  await page2.getByRole('button', { name: 'Continue download' }).click()
   await ready(page2)
-  assert.equal(attempts.get(physics.parts[0].url), goodCount)
+  assert.equal(await page2.evaluate(() => performance.timeOrigin), navigationCount)
+  assert.equal(attempts.get(goodPiece), goodCount)
+  assert.equal(attempts.get(seeded), undefined)
   assert.equal(directRequests, 0)
   console.log(
-    'PASS: permanent interruption gives actionable error; refresh resumes from saved pieces and recovers',
+    'PASS: persistent interruption pauses, previous-version pieces migrate, continue resumes in the SAME document',
   )
   await second.close()
 
@@ -219,7 +272,25 @@ try {
     'PASS: stale worker with missing release fragments recovers via verified original files',
   )
   await third.close()
+
+  simulateMissingPieces = false
+  mirrorMode = true
+  attempts.clear()
+  directRequests = 0
+  const fourth = await browser.newContext({ serviceWorkers: 'allow' })
+  const page4 = await fourth.newPage()
+  await page4.goto(origin)
+  await enter(page4)
+  await ready(page4)
+  assert.equal(attempts.get(blocked), 1)
+  assert.ok(mirrorRequests >= 1)
+  assert.equal(directRequests, 0)
+  console.log(
+    'PASS: permanently unavailable piece on origin recovered via independent cross-origin verified mirror',
+  )
+  await fourth.close()
 } finally {
   await browser?.close()
   await new Promise((resolve) => server.close(resolve))
+  await new Promise((resolve) => mirrorServer.close(resolve))
 }

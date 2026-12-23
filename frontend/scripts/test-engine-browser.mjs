@@ -181,7 +181,10 @@ try {
   console.log(
     'PASS: incomplete TCP response, corrupt same-length response and HTTP 503 recovered; real WebGL2 scene ready',
   )
-  await page.getByRole('button', { name: 'Start exploring' }).click()
+  // Keyboard activation prevents a synthetic pointer recenter from rotating
+  // the headless camera as the real Pointer Lock is obtained.
+  await page.getByRole('button', { name: 'Start exploring' }).focus()
+  await page.keyboard.press('Enter')
   await page.getByTestId('gallery-location').waitFor({ timeout: 10000 })
   assert.equal(
     await page
@@ -189,9 +192,18 @@ try {
       .evaluate((canvas) => canvas.ownerDocument.pointerLockElement?.tagName),
     'CANVAS',
   )
+  assert.equal(await page.getByRole('button', { name: 'Move forward' }).count(), 0)
+  await page.keyboard.down('w')
+  await page
+    .getByTestId('gallery-location')
+    .filter({ hasText: /Room 02/ })
+    .waitFor({ timeout: 30000 })
+  await page.keyboard.up('w')
   await page.keyboard.press('p')
   await page.getByRole('heading', { name: 'Visit paused.' }).waitFor({ timeout: 10000 })
-  console.log('PASS: initialized 3D visit supports pointer lock, keyboard pause and HUD')
+  console.log(
+    'PASS: desktop pointer lock, WASD room transition, keyboard pause and HUD; no touch layer',
+  )
 
   const before = [...attempts.values()].reduce((sum, n) => sum + n, 0)
   denyAllPieces = true

@@ -1,0 +1,75 @@
+import { createHash } from 'node:crypto'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import type { Plugin } from 'vite'
+
+const PIECE_BYTES = 96 * 1024
+const sha256 = (data: Uint8Array) => createHash('sha256').update(data).digest('hex')
+
+/** Losslessly segment final emitted 3D modules, without patching vendor code or
+ * changing JavaScript module URLs. The service worker reassembles the same bytes. */
+export function resilientEngine(): Plugin {
+  const workerTemplate = readFileSync(new URL('./engine-worker.mjs', import.meta.url), 'utf8')
+  return {
+    name: 'noora-resilient-engine',
+    apply: 'build',
+    // Read files from the completed output, NOT generateBundle's intermediate
+    // code: Vite can still rewrite its module-preload placeholders afterwards.
+    writeBundle: {
+      order: 'post',
+      handler(output, bundle) {
+        const directory = resolve(output.dir ?? 'dist')
+        const modules = Object.values(bundle).filter(
+          (entry) =>
+            entry.type === 'chunk' &&
+            /^(GalleryCanvas|three-core|physics-engine)$/.test(entry.name),
+        )
+        const assets = []
+        const emitted = new Set<string>()
+        mkdirSync(join(directory, 'assets'), { recursive: true })
+        for (const module of modules) {
+          if (module.type !== 'chunk') continue
+          const bytes = readFileSync(join(directory, module.fileName))
+          const parts = []
+          for (let offset = 0; offset < bytes.length; offset += PIECE_BYTES) {
+            const piece = bytes.subarray(offset, offset + PIECE_BYTES)
+            const hash = sha256(piece)
+            // .js lets the CDN compress fragments like ordinary scripts; they
+            // are fetched as opaque bytes, never imported or executed separately.
+            const fileName = `assets/engine-segment-${hash.slice(0, 24)}.js`
+            if (!emitted.has(fileName)) {
+              writeFileSync(join(directory, fileName), piece)
+              emitted.add(fileName)
+            }
+            parts.push({ url: `/${fileName}`, size: piece.length, sha256: hash })
+          }
+          assets.push({
+            url: `/${module.fileName}`,
+            label: module.name,
+            size: bytes.length,
+            sha256: sha256(bytes),
+            parts,
+          })
+        }
+        if (assets.length < 3) this.error('Expected three separately built 3D modules')
+        const version = sha256(Buffer.from(JSON.stringify(assets) + workerTemplate)).slice(0, 16)
+        const config = JSON.stringify({ version, assets })
+        const marker = '/* __NOORA_ENGINE_RELEASE__ */ null'
+        if (!workerTemplate.includes(marker)) this.error('Missing engine worker release marker')
+        const source = workerTemplate.replace(marker, config).replace(/^export /gm, '')
+        const workerFile = `engine-worker-${version}.js`
+        writeFileSync(join(directory, workerFile), source)
+        const htmlPath = join(directory, 'index.html')
+        const html = readFileSync(htmlPath, 'utf8')
+        if (!html.includes('</head>')) this.error('Cannot insert engine worker metadata')
+        writeFileSync(
+          htmlPath,
+          html.replace(
+            '</head>',
+            `  <meta name="noora-engine-worker" content="/${workerFile}">\n  </head>`,
+          ),
+        )
+      },
+    },
+  }
+}

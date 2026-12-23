@@ -13,6 +13,11 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
   {
+    files: ['build/engine-worker.mjs'],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: globals.serviceworker },
+  },
+  {
     files: ['tests/**/*.test.mts'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     languageOptions: {

@@ -23,3 +23,32 @@ const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8'
 for (const prefix of ['GalleryCanvas-', 'three-core-', 'physics-engine-']) {
   assert.ok(!html.includes(prefix), `${prefix} must remain lazy`)
 }
+
+// Validate all emitted bytes against the exact final Rollup/Rolldown modules,
+// not just the intermediate transform. This catches any bundler hook mismatch.
+const workerName = html.match(/noora-engine-worker" content="\/(engine-worker-[a-f0-9]+\.js)"/)?.[1]
+assert.ok(workerName, 'Engine worker must be discoverable without loading it on the landing page')
+const worker = readFileSync(new URL('../dist/' + workerName, import.meta.url), 'utf8')
+const release = JSON.parse(worker.match(/const release = (\{[^\n]+\})\s*$/m)?.[1] ?? 'null')
+assert.ok(release?.assets?.length >= 3, 'Expected versioned engine manifest')
+const { createHash } = await import('node:crypto')
+const digest = (data) => createHash('sha256').update(data).digest('hex')
+let partCount = 0
+for (const asset of release.assets) {
+  const parts = asset.parts.map((part) => {
+    const data = readFileSync(new URL('../dist' + part.url, import.meta.url))
+    assert.ok(data.length <= 96 * 1024, 'Network piece is too large')
+    assert.equal(data.length, part.size)
+    assert.equal(digest(data), part.sha256)
+    partCount++
+    return data
+  })
+  const assembled = Buffer.concat(parts)
+  const original = readFileSync(new URL('../dist' + asset.url, import.meta.url))
+  assert.equal(assembled.length, asset.size)
+  assert.equal(digest(assembled), asset.sha256)
+  assert.deepEqual(assembled, original)
+}
+console.log(
+  `${release.assets.length} exact modules reconstructed from ${partCount} verified pieces`,
+)

@@ -80,3 +80,11 @@ Use tagged/verified commits and an isolated staging rehearsal before deployment.
 For multi-instance deployment or larger media traffic, migrate artwork files to object storage/CDN with HTTPS, CORS as required, restricted upload permissions, lifecycle policy and backup/restore. This requires selecting a real provider and credentials; it is not implemented here.
 
 References: [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/), [Docker Compose startup order](https://docs.docker.com/compose/how-tos/startup-order/), [Caddy HTTPS quick start](https://caddyserver.com/docs/quick-starts/https).
+
+
+## Validation evidence (2026-12-23)
+
+- Local frontend: 50 automated tests, format check, lint and API-mode release build succeeded. Local backend: 11 automated tests (SQLite), migrations, 154 collected admin static files, demo seed, Gunicorn HTTP with 20 gzip requests (zero errors) and production configuration checks succeeded.
+- [Production stack CI](https://github.com/mohammad767/NooraGalary/actions/runs/51299353132) at `ce77222`: Compose validated, Docker images built, PostgreSQL 17 and backend health checks passed, init exited successfully, demo seed and HTTPS configuration check succeeded. HTTP smoke tested the built frontend assets, exact gzip/identity JSON, all 24 WebP media files, admin login/CSS and missing-path handling through Caddy. Both HSTS warnings correspond to the explicit conservative HSTS subdomain/preload policy above.
+- Frontend, Backend and Production stack checks succeeded on both push and PR at the implementation commit. The environment initializer was independently verified to create mode-600 ignored secrets and refuse an overwrite.
+- Owner manual browser acceptance (desktop/collection and 3D) and selection of a public deployment target remain pending; public HTTPS and actual backup restoration have not yet been exercised.

@@ -320,3 +320,8 @@ Date:
 - هندسه بصری `GalleryRoom` تغییر نمی‌کند.
 
 **Date:** 2026-12-22
+
+
+## Decision — local, verified artwork assets (CC-05)
+
+تصاویر شش اثر نمونه از منابع Open Access موزه Met با وضعیت Public Domain و CC0 انتخاب و به WebP محلی تبدیل شدند. URL خارجی در زمان اجرای گالری استفاده نمی‌شود؛ قرارداد Artwork و شناسه‌ها حفظ شده‌اند و فیلد اختیاری dateDisplay تاریخ کاتالوگ را بدون دقت ساختگی نمایش می‌دهد. شواهد و منابع در `docs/artwork-assets.md` ثبت شده‌اند.

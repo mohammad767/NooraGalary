@@ -417,7 +417,7 @@ Phase 4 includes the artwork information panel and the interaction lifecycle req
 ### Domain and Mock Data
 
 - `features/artworks/types/artwork.types.ts` defines `Artwork`, `ArtworkPlacement`, and a tuple-based 3D vector contract.
-- `features/artworks/data/mockArtworks.ts` provides six sample records for the `main-gallery` room.
+- `features/artworks/data/mockArtworks.ts` provides six sample records for the `main-gallery` room using real catalogue metadata and local WebP assets from The Met Open Access collection. Stable placement IDs remain internal. `dateDisplay` preserves approximate dates; see `docs/artwork-assets.md` for rights and source evidence.
 - `features/artworks/utils/artworkPlacement.ts` filters records by room ID.
 - The model includes ID, title, description, artist, image URL, optional metadata, room ID, position, rotation, and scale.
 

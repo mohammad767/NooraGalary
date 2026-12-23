@@ -18,7 +18,7 @@ Development is organized into phases. The current implementation includes the fi
 - Three.js rendering through React Three Fiber.
 - A 3D gallery room with floor, ceiling, walls, and a central entrance.
 - First-person WASD movement, Pointer Lock, and Rapier-based collision handling.
-- Artwork mock data, 3D frames and image textures.
+- Sample artwork data from The Met Open Access collection, local WebP textures and 3D frames.
 - Center-screen artwork targeting and selection with the `E` key.
 - Artwork information panel and controller pause/resume flow.
 - Per-artwork image error isolation: a failed artwork image does not take down the rest of the gallery.
@@ -185,6 +185,7 @@ Run `npm test` after installing the locked dependencies. Tests exercise real mov
 | `docs/decisions.md` | Technical and architectural decisions |
 | `docs/development-roadmap.md` | Development phases and acceptance criteria |
 | `docs/progress.md` | Implementation status, verification evidence, and known issues |
+| `docs/artwork-assets.md` | Local artwork sources and rights evidence |
 
 ## Development Principles
 

@@ -9,9 +9,17 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+.pytest_cache/
+
+# Environment
 .env
 .env.*
 !.env.example
+
+# Django
+/backend/media/
+/backend/db.sqlite3
+/backend/staticfiles/
 
 # Editors and OS
 .vscode/

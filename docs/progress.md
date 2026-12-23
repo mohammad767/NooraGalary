@@ -1,10 +1,10 @@
 # وضعیت پیشرفت پروژه NooraGalary
 
 > آخرین به‌روزرسانی: 2026-12-23
-> آخرین Snapshot پذیرفته‌شده: بهینه‌سازی 3D در Phase 8؛ ادغام در main با Merge `a8b1ac8` در 2026-12-23
+> آخرین Snapshot پذیرفته‌شده: بهینه‌سازی Backend در Phase 8؛ ادغام در main با Merge `ae73b63` در 2026-12-23
 > شاخه مبنای این گزارش: `main`
 > وضعیت: Stabilization و Phase 5 تکمیل، تست و توسط کاربر پذیرفته شده‌اند.
-> فاز جاری: Phase 8 — Optimization & Release (Benchmark و 3D تکمیل؛ Backend و Release باقی مانده‌اند)
+> فاز جاری: Phase 8 — Optimization & Release (Benchmark، 3D و Backend تکمیل؛ Release باقی مانده است)
 
 
 ## 1. خلاصه وضعیت
@@ -150,7 +150,7 @@ feat(gallery): implement first gallery room
 | Phase 5 | UI & User Experience | تکمیل‌شده؛ تست مستقل و تأیید محلی کاربر؛ PR #3 |
 | Phase 6 | Multi-Room Architecture | تکمیل‌شده؛ تست مستقل و پذیرش کاربر؛ ادغام PR #4 |
 | Phase 7 | Backend Integration | تکمیل؛ پذیرش کاربر و ادغام PR #5 در main |
-| Phase 8 | Optimization & Release | Benchmark و 3D تکمیل و ادغام شدند؛ Backend و Release باقی مانده‌اند |
+| Phase 8 | Optimization & Release | Benchmark، 3D و Backend ادغام شدند؛ Release باقی مانده است |
 
 ## 8. وضعیت پیاده‌سازی Phase 4
 
@@ -365,3 +365,9 @@ d2f2348 feat: complete artwork system
 - Instancing بخش‌های هم‌رنگ در هر سالن/راهرو و چهار میله هر Frame؛ هندسه قابل مشاهده، Colliderها، نور و Texture residency بدون تغییر در Layout. در شش زاویه ثابت Chromium نرم‌افزاری: میانگین Draw Call از 65.5 به 33 و Geometry از 136.8 به 59.7 کاهش یافت؛ Triangle ارسالی حدود 21٪ بیشتر است. مقایسه پیکسل مرکز صحنه تقریباً یکسان بود. FPS سخت‌افزار واقعی هنوز ثبت نشده است.
 - ابزار محلی Benchmark با `?benchmark=1`، حالت baseline/optimized، B برای شروع/پایان و دانلود گزارش JSON؛ بدون ارسال اطلاعات به سرور.
 - 49 تست Frontend، Format/Lint/Build و تست واقعی WebGL/Inspect/Pointer Lock و دانلود گزارش موفق. جزئیات و چک‌لیست تست سخت‌افزار مرجع: `docs/development/phase-8-benchmark.md`. گزارش کامل هر شش سالن و پنج گذرگاه: Draw Call متوسط 57.79 → 30.88، P95 Frame Time 13 → 9 ms و حداکثر Geometry 194 → 84؛ FPS تقریباً ثابت در حدود 144. کاربر در 2026-12-23 ادغام را تأیید کرد؛ CI Frontend و Backend موفق بودند و [PR #6](https://github.com/mohammad767/NooraGalary/pull/6) با Merge `a8b1ac8` ادغام شد. اندازه‌گیری VRAM واقعی و Release هنوز انجام نشده‌اند.
+
+## 15. Phase 8 — Benchmark و بهینه‌سازی Backend
+
+- API snapshot با چهار Query و فشرده‌سازی Gzip محدود به مسیر عمومی، بدون تغییر قرارداد، مدل یا Migration. حجم پاسخ حدود ۷۹٪ کمتر شد؛ ۱۰ تست Backend و ۶۰۰ درخواست PostgreSQL 17 CI موفق بودند.
+- کاربر ۲۰۰ درخواست موفق و عملکرد گالری را تأیید کرد؛ [PR #7](https://github.com/mohammad767/NooraGalary/pull/7) با CI سبز و Merge `ae73b63` در 2026-12-23 ادغام شد. جزئیات: `docs/development/phase-8-backend-benchmark.md`.
+- Release و آماده‌سازی سرویس‌های Production مرحله بعد است؛ هیچ استقرار عمومی انجام نشده است.

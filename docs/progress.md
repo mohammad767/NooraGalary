@@ -1,10 +1,10 @@
 # وضعیت پیشرفت پروژه NooraGalary
 
 > آخرین به‌روزرسانی: 2026-12-23
-> آخرین Snapshot بررسی‌شده: `main`، Merge Commit `1ea0132` (کد تست‌شده `8382966`)
-> شاخه مبنای این گزارش: `main`
+> آخرین Snapshot بررسی‌شده: شاخه Phase 5 بر مبنای main در `54a03dd`
+> شاخه مبنای این گزارش: `feature/phase-5-ui-ux`
 > وضعیت: Phase 4 و مرحله Stabilization تکمیل، ادغام و توسط کاربر پذیرفته شده‌اند.
-> فاز بعدی: Phase 5 — UI & User Experience (آماده برنامه‌ریزی؛ شروع نشده)
+> فاز جاری: Phase 5 — UI & User Experience (پیاده‌سازی و تست مستقل؛ در انتظار پذیرش کاربر، ادغام نشده)
 
 
 ## 1. خلاصه وضعیت
@@ -147,7 +147,7 @@ feat(gallery): implement first gallery room
 | Phase 3 | First Person Controller | تکمیل و پذیرفته‌شده پس از CC-04 |
 | Phase 4 | Artwork System | تکمیل‌شده، تست‌شده، پذیرفته‌شده و ادغام‌شده در `main` |
 | Stabilization | CC-01 تا CC-08 | تکمیل و ادغام در main؛ پذیرش محلی کاربر ثبت شد |
-| Phase 5 | UI & User Experience | آماده برنامه‌ریزی؛ شروع نشده |
+| Phase 5 | UI & User Experience | پیاده‌سازی‌شده؛ تست مستقل، در انتظار پذیرش محلی و Merge |
 | Phase 6 | Multi-Room Architecture | شروع نشده |
 | Phase 7 | Backend Integration | شروع نشده |
 | Phase 8 | Optimization & Release | شروع نشده |
@@ -305,4 +305,14 @@ d2f2348 feat: complete artwork system
 - تأیید دستی کاربر روی main محلی: 2026-12-23، همه موارد بررسی‌شده درست بودند.
 - Workflow: `.github/workflows/frontend-ci.yml`؛ هر Push و Pull Request با Node.js 26، نصب قفل‌شده وابستگی‌ها، تست، Format Check، Lint و Build را اجرا می‌کند. [اجرای اولیه CI](https://github.com/mohammad767/NooraGalary/actions/runs/51258488666) موفق بوده است؛ اجرای مرورگری جداگانه باقی می‌ماند.
 - هشدار غیرمسدودکننده حجم Bundle و Deprecationهای کتابخانه‌ها برای بهینه‌سازی بعدی ثبت شده‌اند.
-- وضعیت نهایی: Stabilization پذیرفته و بسته شد؛ Phase 5 هنوز شروع نشده است.
+- وضعیت نهایی: Stabilization پذیرفته و بسته شد؛ Phase 5 پس از این مرحله به دستور کاربر در شاخه جداگانه شروع شد؛ بخش 11 وضعیت آن را ثبت می‌کند.
+
+## 11. وضعیت Phase 5 — UI & User Experience
+
+- شاخه: `feature/phase-5-ui-ux` از main با Commit پایه `54a03dd`.
+- Landing Page با زبان بصری گرم و مینیمال گالری، ورود به بازدید و مجموعه قابل مرور ساخته شد. در این فاز هیچ وابستگی جدید یا تغییر مغایر قرارداد Backend ایجاد نشده است.
+- Lifecycle بازدید با reducer مشخص است: ورود → Loading → Ready → Exploring → Pause یا Inspect → Resume یا Exit. حرکت فقط در Exploring فعال است. Loading قابل لغو، خطاهای Pointer Lock، WebGL و تصاویر قابل بازیابی‌اند.
+- Collection واکنش‌گرا با جستجو و Empty State، پنل اطلاعات دسترس‌پذیر و منبع آثار؛ در موبایل و دستگاه بدون WebGL قابل استفاده است.
+- کنترل‌ها، Raycast و Colliderهای پایدارسازی حفظ شده‌اند؛ صحنه سه‌بعدی صرفاً هنگام درخواست بازدید بارگذاری می‌شود.
+- اعتبارسنجی مستقل: 19/19 تست واحد، Format Check، Lint و Build موفق؛ 37 بررسی مرورگر شامل مسیرهای خطا، دسکتاپ/موبایل، کنترل حرکت/پنل و Collider موفق. چک‌لیست و محدودیت‌ها: `docs/development/phase-5-validation.md`.
+- وضعیت: پیاده‌سازی انجام شده؛ تأیید محلی کاربر و Merge در main باقی است. Phase 6 شروع نشده است.

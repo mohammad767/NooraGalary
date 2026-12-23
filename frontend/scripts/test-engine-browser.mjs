@@ -26,6 +26,7 @@ const attempts = new Map()
 const requests = []
 let failPersistently = false
 let denyAllPieces = false
+let simulateMissingPieces = false
 let injectTransientErrors = true
 let directRequests = 0
 
@@ -49,8 +50,10 @@ const server = createServer(async (req, res) => {
   }
   if (directModules.has(path)) {
     directRequests++
-    res.writeHead(503)
-    return res.end('Direct module download intentionally unavailable')
+    if (!simulateMissingPieces) {
+      res.writeHead(503)
+      return res.end('Direct module download intentionally unavailable')
+    }
   }
   const normalized = resolve(dist, '.' + (path === '/' ? '/index.html' : path))
   if (!normalized.startsWith(dist.endsWith(sep) ? dist : dist + sep)) {
@@ -62,6 +65,10 @@ const server = createServer(async (req, res) => {
     if (allParts.has(path)) {
       const count = (attempts.get(path) ?? 0) + 1
       attempts.set(path, count)
+      if (simulateMissingPieces) {
+        res.writeHead(404)
+        return res.end('Injected previous-release fragment missing')
+      }
       if (denyAllPieces || (failPersistently && path === blocked)) {
         res.writeHead(503)
         return res.end('Injected persistent interruption')
@@ -200,6 +207,18 @@ try {
     'PASS: permanent interruption gives actionable error; refresh resumes from saved pieces and recovers',
   )
   await second.close()
+
+  simulateMissingPieces = true
+  const third = await browser.newContext({ serviceWorkers: 'allow' })
+  const page3 = await third.newPage()
+  await page3.goto(origin)
+  await enter(page3)
+  await ready(page3)
+  assert.equal(directRequests, release.assets.length)
+  console.log(
+    'PASS: stale worker with missing release fragments recovers via verified original files',
+  )
+  await third.close()
 } finally {
   await browser?.close()
   await new Promise((resolve) => server.close(resolve))

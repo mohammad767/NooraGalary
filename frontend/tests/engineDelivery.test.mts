@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { assembleAsset, createLimiter, getPiece, sha256 } from '../build/engine-worker.mjs'
+import {
+  assembleAsset,
+  createLimiter,
+  getPiece,
+  MissingEnginePiece,
+  sha256,
+} from '../build/engine-worker.mjs'
 
 const origin = 'https://gallery.example'
 const pause = async () => {}
@@ -138,4 +144,20 @@ test('a global limiter never runs more than two simultaneous downloads', async (
     ),
   )
   assert.equal(maximum, 2)
+})
+
+test('a removed immutable fragment is identified without wasting retries', async () => {
+  let calls = 0
+  await assert.rejects(
+    getPiece(piece, {
+      origin,
+      pause,
+      fetcher: async () => {
+        calls++
+        return new Response('missing', { status: 404 })
+      },
+    }),
+    MissingEnginePiece,
+  )
+  assert.equal(calls, 1)
 })

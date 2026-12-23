@@ -1,6 +1,13 @@
 // The build plugin replaces only this marker with a versioned, public asset map.
 const release = /* __NOORA_ENGINE_RELEASE__ */ null
 
+export class MissingEnginePiece extends Error {
+  constructor() {
+    super('This engine fragment is no longer deployed')
+    this.name = 'MissingEnginePiece'
+  }
+}
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export async function sha256(bytes) {
@@ -54,6 +61,7 @@ export async function getPiece(piece, options = {}) {
         credentials: 'omit',
         redirect: 'error',
       })
+      if (response.status === 404 || response.status === 410) throw new MissingEnginePiece()
       const bytes = await validateResponse(response, piece)
       if (cache) {
         try {
@@ -64,6 +72,7 @@ export async function getPiece(piece, options = {}) {
       }
       return bytes
     } catch (error) {
+      if (error instanceof MissingEnginePiece) throw error
       failure = error
       if (attempt < attempts) {
         onRetry(attempt + 1, attempts)
@@ -196,7 +205,25 @@ function installWorker(config) {
             }),
           ),
         (loaded, total) => void notify(clientId, { file: asset.label, loaded, total }),
-      )
+      ).catch(async (error) => {
+        // Old service workers may survive a deployment/rollback. When a
+        // content-hashed fragment is missing, permit exactly one verified
+        // direct-file fallback. Never retry a large file on ordinary outages.
+        if (!(error instanceof MissingEnginePiece)) throw error
+        const controller = new AbortController()
+        const timeout = setTimeout(() => controller.abort(), 25000)
+        try {
+          const response = await fetch(url, {
+            signal: controller.signal,
+            cache: 'reload',
+            credentials: 'omit',
+            redirect: 'error',
+          })
+          return await validateResponse(response, asset)
+        } finally {
+          clearTimeout(timeout)
+        }
+      })
       pending.set(url, download)
       void download.finally(() => pending.delete(url)).catch(() => undefined)
     }

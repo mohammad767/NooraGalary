@@ -155,3 +155,8 @@ download followed by reload/resume. The Chromium binary for CI is installed
 in a temporary test-only directory, not included in production dependencies.
 A sustained internet outage can still prevent an online visit; the system
 does not bypass provider or client network controls.
+
+A stale service worker after a rollback may refer to a removed fragment. A
+404/410 is handled as release mismatch (not retried endlessly): the worker
+tries the original module once with a bounded timeout and validates the full
+hash. This rollback fallback is covered by the same real-browser test.

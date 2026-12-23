@@ -10,7 +10,7 @@ Development is organized into phases. The implementation includes a first-person
 
 ## Project Status
 
-**Current development stage:** Phase 8 — the public gallery and Noora Studio are online. The accepted release baseline is main at [PR #14](https://github.com/mohammad767/NooraGalary/pull/14) (`12f3d61`, 2026-12-23). The owner verified 3D entry on their connection. The post-release audit fixes (F-01–F-03) are being reviewed in [PR #15](https://github.com/mohammad767/NooraGalary/pull/15); they are not yet deployed.
+**Current development stage:** Phase 8 — the public gallery and Noora Studio are online. The owner accepted 3D entry on their connection at [PR #14](https://github.com/mohammad767/NooraGalary/pull/14) (`12f3d61`). The current public deployment is [PR #15](https://github.com/mohammad767/NooraGalary/pull/15) (`69f8d2a`, 2026-12-23), with the post-release validation, login protection, conditional HTTP caching and documentation fixes. All four main CI workflows and live HTTP/asset checks succeeded. Owner testing of the updated public build remains separate.
 
 - [Live gallery (Render Static)](https://noora-gallery-web.onrender.com/)
 - [Noora Studio (Django Admin)](https://noora-gallery.onrender.com/admin/)
@@ -70,7 +70,7 @@ CC-04: camera position/rotation synchronize after Rapier interpolation and befor
 - PostgreSQL 17 (Docker Compose for development)
 - Pillow and local development media storage
 - Gunicorn, Caddy (portable stack), S3-compatible media in hosted deployment
-- django-axes (approved post-release audit branch; not in the live baseline)
+- django-axes (live account-scoped administrator login protection)
 
 ### 3D Assets
 

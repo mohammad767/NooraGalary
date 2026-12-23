@@ -1,9 +1,9 @@
 # معماری فنی پروژه NooraGalary
 
-> وضعیت سند: بازبینی پس از انتشار Phase 8 و اصلاحات بازبینی مستقل (در شاخه بررسی)
+> وضعیت سند: بازبینی پس از انتشار Phase 8 و انتشار اصلاحات F-01 تا F-04
 > آخرین بازبینی: 2026-12-23
-> Commit انتشار تأییدشده: `12f3d61` روی main (PR #14)
-> شاخه بررسی اصلاحات: `fix/post-release-review` (PR #15؛ هنوز منتشر نشده)
+> Commit انتشار فعلی: `69f8d2a` روی main (PR #15؛ تأیید فنی آنلاین)
+> مبنای ورود 3D تأییدشده کاربر: `12f3d61` (PR #14)
 > مرجع محصول و معماری: `Virtual Art Gallery Project Context`
 
 ## 1. هدف و محدوده
@@ -16,7 +16,7 @@ NooraGalary یک گالری هنری سه‌بعدی تحت وب است. تجر�
 
 آخرین وضعیت بررسی‌شده در GitHub:
 
-- `main` در `12f3d61` شامل Phase 5 تا 8، Noora Studio، انتشار Render/Supabase و دانلود مقاوم موتور با مسیر پشتیبان است؛ هر فاز توسط کاربر پذیرفته شده است. شاخه بازبینی پس از انتشار مستقل است.
+- `main` در `12f3d61` شامل Phase 5 تا 8، Noora Studio، انتشار Render/Supabase و دانلود مقاوم موتور با مسیر پشتیبان است؛ هر فاز توسط کاربر پذیرفته شده است. اصلاحات بازبینی پس از انتشار نیز در `69f8d2a` ادغام و منتشر شدند.
 - Phase 4 در Commitهای پیشین در `main` ادغام شده و شامل Artwork Model، Mock Data، رندر تابلو، Raycasting، پنل اطلاعات و چرخه توقف/ازسرگیری کنترلر است.
 - همه اصلاحات پایدارسازی CC-01 تا CC-08 در main ادغام شده‌اند؛ شش تصویر محلی، تست‌های واحد، و همگام‌سازی دوربین/فیزیک و Raycast در نسخه فعلی موجودند.
 
@@ -552,4 +552,4 @@ The layout model still produces exactly the same structural boxes and fixed Rapi
 
 The accepted online frontend is `https://noora-gallery-web.onrender.com/`; API and Admin use `https://noora-gallery.onrender.com/`. The public catalog opens separately from the heavy 3D initializer. `frontend/build/resilientEngine.ts` emits content-addressed fragments, and `frontend/build/engine-worker.mjs` verifies lengths and SHA-256, reuses verified cache entries across releases, downloads the remaining pieces even after a failure, and falls back to the independent Supabase `engine-assets` mirror. `frontend/src/scenes/engineDelivery.ts` separates preparation from dynamic import; stalled downloads can continue in the same document. API, admin and artwork requests are outside this worker’s interception. No secret is embedded in the public mirror. PR #14 reached the live site and the owner confirmed entry; the independent software WebGL integration test runs in CI.
 
-The separate post-release review branch tightens metadata validation (HTTP(S), 20,000 UTF-16 code units), skips an invalid artwork row with a warning while retaining strict layout and envelope validation, adds database-backed username login throttling with django-axes, and adds a 30-second HTTP freshness period and content-derived weak ETag to successful public snapshots. Revalidation still assembles the current four-query snapshot. These changes are not yet merged or deployed. See `docs/api/phase-7-gallery-api.md`, `docs/development/phase-8-production.md`, and `docs/progress.md` for limits and evidence.
+The deployed post-release audit release tightens metadata validation (HTTP(S), 20,000 UTF-16 code units), skips an invalid artwork row with a warning while retaining strict layout and envelope validation, adds database-backed username login throttling with django-axes, and adds a 30-second HTTP freshness period and content-derived weak ETag to successful public snapshots. Revalidation still assembles the current four-query snapshot. These changes were merged and deployed; the live conditional GET, login throttle, migrations and all engine fragment hashes were verified. See `docs/api/phase-7-gallery-api.md`, `docs/development/phase-8-production.md`, and `docs/progress.md` for limits and evidence.

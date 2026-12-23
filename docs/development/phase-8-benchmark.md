@@ -55,3 +55,24 @@ Normal visits without the query flag always use optimized rendering and do not m
 4. Send both reports. They contain viewport/DPR, detected renderer (when available), sample count/time, mean FPS, median/p95/worst frame interval, mean/peak draw calls, mean triangles, peak geometry/texture counts and optional Chromium JS heap. No data are sent to any server. The renderer memory counts are not true VRAM; on the NVIDIA laptop, optional system measurement is `nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv -l 1` while the test runs. Confirm the NVIDIA GPU is actually rendering via the renderer reported in JSON.
 
 Acceptance requires target-hardware results and a normal manual six-room visit before merging. Aim at stable frame intervals near 16.7 ms at 60 FPS without sacrificing visual quality; an exact FPS gain cannot be guaranteed based on cloud measurements. Only benchmark/3D work is in this branch; Backend optimization and Release are still pending.
+
+
+## Owner laptop measurements (2026-12-23)
+
+The owner provided two complete browser recordings covering **all six rooms and five passage locations**. Both used 1847×944 backing-buffer dimensions, DPR ~1.154, the same browser and reported renderer. The renderer identifier was a generic NVIDIA label, so the exact physical GPU and VRAM usage are not established by these reports. Baseline recorded 10,995 frames over 76.44 s; optimized recorded 7,402 frames over 51.43 s. Dwell times/angles differ, so this is representative manual navigation rather than identical scripted camera frames.
+
+| Metric | Baseline | Optimized | Change |
+| --- | ---: | ---: | ---: |
+| Average FPS | 143.83 | 143.93 | +0.07% (approximately unchanged, consistent with a 144 Hz refresh cap) |
+| Median frame interval | 7 ms | 7 ms | unchanged |
+| P95 frame interval | 13 ms | 9 ms | −30.8% |
+| Worst interval | 41 ms | 33 ms | −19.5% |
+| Mean draw calls | 57.79 | 30.88 | −46.6% |
+| Peak draw calls | 126 | 56 | −55.6% |
+| Peak renderer geometry count | 194 | 84 | −56.7% |
+| Peak renderer texture count | 17 | 16 | — (timing/residency can differ; not VRAM bytes) |
+| Mean submitted triangles | 622.82 | 854.32 | +37.2% (different view dwell and batch-frustum tradeoff) |
+
+Each individual location's average draw calls decreased. Equal-weighting the eleven locations gives 56.70 → 29.62 (−47.8%), reducing the effect of different dwell times but not ensuring identical viewing angles. P95 improved or remained equal in ten locations; the 03–04 passage changed 9 → 10 ms. The improvement is primarily lower draw-call/resource overhead and a better frame-time tail, not higher FPS at the apparent refresh cap. No actual GPU utilization or VRAM-byte reduction is inferred.
+
+The independent screenshot comparison and full owner route support progressing to acceptance. Explicit owner approval to merge is pending; Backend and Release remain out of scope.

@@ -70,3 +70,10 @@ The commands target the **hosted** database and storage, not the local Compose v
 ## 4. Verify before announcing the site
 
 Open the actual Render service HTTPS URL, then `/healthz/`, public snapshot and `/admin/login/`; verify admin sign-in and image upload, WebGL images across all six rooms, collection view on mobile, and a manual restart/re-deploy proving data/files survived. Confirm the storage URL's CORS header permits the app origin (WebGL textures need this). If Supabase is paused, resume the free project from its dashboard. Pin and test backups; free services do not provide uptime guarantees. Keep the online admin isolated by credentials and do not leave first-admin secrets in the environment. No claim of live hosting is made before provider-side verification.
+
+
+## Validation evidence (2026-12-23)
+
+- 20 local Django regressions and five hosted settings/S3 protocol stub tests passed. The hosted container explicitly maps WebP/JPEG/PNG MIME types, independent of OS MIME registries.
+- [Hosted CI](https://github.com/mohammad767/NooraGalary/actions/runs/51317966249) at `01f6912` built the actual Render Dockerfile, tested the storage upload protocol in the image, started isolated TLS PostgreSQL, verified migration into the private `noora` schema (not public), and tested Gunicorn/WhiteNoise frontend, health check, Django Admin CSS/login and HTTPS security settings. All four push and PR workflows passed.
+- Supabase S3 and Render production service have not been verified yet. The CI does not use actual external account secrets or publish content; real storage upload, browser CORS, admin sign-in and restart persistence must be validated after provisioning.

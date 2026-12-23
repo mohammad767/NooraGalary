@@ -1,4 +1,5 @@
 """Parse explicit hosted configuration without exposing credentials in errors."""
+import re
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
@@ -47,3 +48,8 @@ def require_https_url(value, label):
         return value.rstrip("/")
     except (AttributeError, TypeError, ValueError):
         raise ImproperlyConfigured(f"{label} must be an HTTPS URL without credentials.") from None
+
+
+def is_hashed_frontend_asset(path, url):
+    """Match only Vite's generated, content-addressed JS/CSS asset filenames."""
+    return bool(re.fullmatch(r"/assets/[^/]+-[A-Za-z0-9_-]{8,}\.(?:js|css)", url))

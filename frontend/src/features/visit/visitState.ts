@@ -34,6 +34,7 @@ export type VisitAction =
       location?: GalleryLocation
     }
   | { type: 'controller-ready'; ready: boolean }
+  | { type: 'continue-with-pending-artworks' }
   | { type: 'asset-settled'; id: string; result: 'loaded' | 'failed' }
   | { type: 'asset-released'; id: string }
   | { type: 'location-change'; location: GalleryLocation }
@@ -100,6 +101,8 @@ export function visitReducer(state: VisitState, action: VisitAction): VisitState
       return isSceneMounted(state.mode)
         ? readyIfSettled({ ...state, controllerReady: action.ready })
         : state
+    case 'continue-with-pending-artworks':
+      return state.mode === 'loading' && state.controllerReady ? { ...state, mode: 'ready' } : state
     case 'asset-settled':
       return isSceneMounted(state.mode)
         ? readyIfSettled({

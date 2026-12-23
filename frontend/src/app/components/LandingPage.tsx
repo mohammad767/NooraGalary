@@ -3,9 +3,10 @@ import type { GalleryDefinition } from '../../features/gallery/gallery.types'
 import type { Artwork } from '../../features/artworks/types/artwork.types'
 
 interface LandingPageProps {
-  gallery: GalleryDefinition
+  gallery?: GalleryDefinition
   artworks: Artwork[]
   onEnter: () => void
+  onPrepareVisit?: () => void
   onBrowse: () => void
   onSelect: (id: string) => void
 }
@@ -58,17 +59,32 @@ export function ArtworkThumbnail({
   )
 }
 
-function LandingPage({ gallery, artworks, onEnter, onBrowse, onSelect }: LandingPageProps) {
+function LandingPage({
+  gallery,
+  artworks,
+  onEnter,
+  onPrepareVisit,
+  onBrowse,
+  onSelect,
+}: LandingPageProps) {
+  const loading = !gallery
   const featured = artworks[0]
   return (
     <div className="site-page landing">
       <header className="site-nav">
         <Brand />
         <nav aria-label="Main navigation">
-          <button className="text-link" onClick={onBrowse} type="button">
+          <button className="text-link" onClick={onBrowse} type="button" disabled={loading}>
             Collection
           </button>
-          <button className="nav-visit" onClick={onEnter} type="button">
+          <button
+            className="nav-visit"
+            onClick={onEnter}
+            onPointerEnter={onPrepareVisit}
+            onFocus={onPrepareVisit}
+            disabled={loading}
+            type="button"
+          >
             Visit the gallery <span aria-hidden="true">↗</span>
           </button>
         </nav>
@@ -77,8 +93,8 @@ function LandingPage({ gallery, artworks, onEnter, onBrowse, onSelect }: Landing
         <section className="landing__hero" aria-labelledby="landing-title">
           <div className="landing__copy">
             <p className="eyebrow">
-              <span className="eyebrow__line" /> {gallery.title.toUpperCase()} / A VIRTUAL ART
-              EXPERIENCE
+              <span className="eyebrow__line" /> {gallery?.title.toUpperCase() ?? 'NOORAGALARY'} / A
+              VIRTUAL ART EXPERIENCE
             </p>
             <h1 id="landing-title">
               Art, at your
@@ -90,24 +106,42 @@ function LandingPage({ gallery, artworks, onEnter, onBrowse, onSelect }: Landing
               the gallery, and make each visit your own.
             </p>
             <div className="landing__actions">
-              <button className="button button--primary" onClick={onEnter} type="button">
+              <button
+                className="button button--primary"
+                onClick={onEnter}
+                onPointerEnter={onPrepareVisit}
+                onFocus={onPrepareVisit}
+                disabled={loading}
+                type="button"
+              >
                 Enter gallery <span aria-hidden="true">↗</span>
               </button>
-              <button className="button button--outline" onClick={onBrowse} type="button">
+              <button
+                className="button button--outline"
+                onClick={onBrowse}
+                disabled={loading}
+                type="button"
+              >
                 Browse collection <span aria-hidden="true">→</span>
               </button>
             </div>
+            {loading && (
+              <p className="landing__note" role="status">
+                Connecting to the gallery server. The first visit after inactivity may take a
+                minute.
+              </p>
+            )}
             <p className="landing__note">
               3D visits are designed for a mouse and keyboard. The collection is available on every
               device.
             </p>
             <div className="landing__facts" aria-label="Gallery information">
               <div>
-                <strong>{String(gallery.rooms.length).padStart(2, '0')}</strong>
+                <strong>{gallery ? String(gallery.rooms.length).padStart(2, '0') : '—'}</strong>
                 <span>GALLERY ROOMS</span>
               </div>
               <div>
-                <strong>{String(artworks.length).padStart(2, '0')}</strong>
+                <strong>{loading ? '—' : String(artworks.length).padStart(2, '0')}</strong>
                 <span>WORKS TO EXPLORE</span>
               </div>
               <div>
@@ -121,7 +155,9 @@ function LandingPage({ gallery, artworks, onEnter, onBrowse, onSelect }: Landing
               {featured ? (
                 <ArtworkThumbnail artwork={featured} eager />
               ) : (
-                <div className="landing__empty">No artworks on display</div>
+                <div className="landing__empty">
+                  {loading ? 'Preparing the collection…' : 'No artworks on display'}
+                </div>
               )}
               <span className="landing__frame-tag">01 / THE COLLECTION</span>
             </div>
@@ -135,29 +171,31 @@ function LandingPage({ gallery, artworks, onEnter, onBrowse, onSelect }: Landing
             )}
           </figure>
         </section>
-        <section className="landing__collection" aria-labelledby="collection-preview">
-          <div>
-            <p className="eyebrow">A MOMENT OF DISCOVERY</p>
-            <h2 id="collection-preview">From the collection.</h2>
-          </div>
-          <button className="text-link" onClick={onBrowse} type="button">
-            View all works <span aria-hidden="true">→</span>
-          </button>
-          <div className="landing__artworks">
-            {artworks.slice(1, 4).map((artwork) => (
-              <button
-                className="preview-card"
-                type="button"
-                key={artwork.id}
-                onClick={() => onSelect(artwork.id)}
-              >
-                <ArtworkThumbnail artwork={artwork} />
-                <span>{artwork.title}</span>
-                <small>{artwork.artistName}</small>
-              </button>
-            ))}
-          </div>
-        </section>
+        {!loading && (
+          <section className="landing__collection" aria-labelledby="collection-preview">
+            <div>
+              <p className="eyebrow">A MOMENT OF DISCOVERY</p>
+              <h2 id="collection-preview">From the collection.</h2>
+            </div>
+            <button className="text-link" onClick={onBrowse} type="button" disabled={loading}>
+              View all works <span aria-hidden="true">→</span>
+            </button>
+            <div className="landing__artworks">
+              {artworks.slice(1, 4).map((artwork) => (
+                <button
+                  className="preview-card"
+                  type="button"
+                  key={artwork.id}
+                  onClick={() => onSelect(artwork.id)}
+                >
+                  <ArtworkThumbnail artwork={artwork} />
+                  <span>{artwork.title}</span>
+                  <small>{artwork.artistName}</small>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
       <footer className="site-footer">
         <span>

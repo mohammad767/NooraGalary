@@ -3,7 +3,7 @@ WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
-ENV VITE_GALLERY_DATA_SOURCE=api VITE_GALLERY_API_BASE_URL=/api/v1/ VITE_GALLERY_ID=noora-gallery
+ENV VITE_GALLERY_DATA_SOURCE=api VITE_GALLERY_API_BASE_URL=/api/v1/ VITE_GALLERY_ID=noora-gallery VITE_GALLERY_API_TIMEOUT_MS=90000
 RUN npm run build
 
 FROM python:3.12-slim

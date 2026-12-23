@@ -96,10 +96,15 @@ export function VisitOverlay({
         {loading ? (
           <>
             <p role="status">
-              Preparing the first rooms and artworks… {loaded}/{total} works
+              {state.controllerReady
+                ? 'Preparing artworks. You can enter shortly…'
+                : 'Loading the 3D engine and preparing rooms…'}{' '}
+              {loaded}/{total} works
             </p>
             <progress aria-label="Gallery loading progress" max={100} value={progress} />
-            <p className="visit-dialog__subtle">{progress}% complete</p>
+            <p className="visit-dialog__subtle">
+              {progress}% complete. On a slow connection, the first 3D download may take a minute.
+            </p>
           </>
         ) : error ? (
           <p role="alert">
@@ -114,6 +119,11 @@ export function VisitOverlay({
                 : 'Your place is saved while this visit remains open. Resume when you’re ready.'}
             </p>
             <ControlsGuide />
+            {ready && loaded < total && (
+              <p className="visit-dialog__subtle" role="status">
+                Remaining artwork images will appear while you explore.
+              </p>
+            )}
             {problemCount > 0 && (
               <p className="visit-dialog__subtle">
                 {problemCount} artwork {problemCount === 1 ? 'image is' : 'images are'} unavailable;

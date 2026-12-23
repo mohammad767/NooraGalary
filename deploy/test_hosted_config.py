@@ -27,10 +27,17 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
 from botocore.stub import Stubber, ANY
-from config.hosted_config import parse_database_url, require_https_url
+from config.hosted_config import parse_database_url, require_https_url, is_hashed_frontend_asset
 
 
 class ConfigTests(unittest.TestCase):
+    def test_only_content_hashed_frontend_bundles_are_immutable(self):
+        for url in ("/assets/index-Df4KLJIr.js", "/assets/GalleryCanvas-DJfAZyHt.js", "/assets/index-BvXdw-4E.css"):
+            self.assertTrue(is_hashed_frontend_asset("unused", url))
+        for url in ("/", "/index.html", "/assets/artworks/painting.webp", "/assets/index.js", "/admin/"):
+            self.assertFalse(is_hashed_frontend_asset("unused", url))
+        self.assertEqual(settings.CORS_URLS_REGEX, r"^/api/v1/")
+
     def test_external_database_uses_tls_and_isolated_schema_backend(self):
         config = settings.DATABASES["default"]
         self.assertEqual(config["ENGINE"], "config.database_backend")

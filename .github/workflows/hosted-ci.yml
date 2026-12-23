@@ -1,0 +1,90 @@
+name: Hosted deployment CI
+
+on:
+  push:
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "deploy/**"
+      - "render.yaml"
+      - ".github/workflows/hosted-ci.yml"
+      - ".dockerignore"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "deploy/**"
+      - "render.yaml"
+      - ".github/workflows/hosted-ci.yml"
+      - ".dockerignore"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hosted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build hosted image
+        run: docker build -f deploy/Dockerfile.render -t noora-hosted-ci .
+      - name: Hosted settings and S3 upload protocol
+        run: docker run --rm -v "$PWD/deploy/test_hosted_config.py:/tmp/test_hosted_config.py:ro" -e PYTHONPATH=/app/backend noora-hosted-ci python /tmp/test_hosted_config.py
+      - name: Start disposable PostgreSQL with TLS
+        run: |
+          set -euo pipefail
+          docker network create noora-hosted-ci
+          docker run -d --name noora-hosted-db --network noora-hosted-ci \
+            -e POSTGRES_DB=noora -e POSTGRES_USER=noora -e POSTGRES_PASSWORD=ci-only-password postgres:17
+          for i in $(seq 1 30); do
+            if docker exec noora-hosted-db pg_isready -h 127.0.0.1 -U noora -d noora >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec -u postgres noora-hosted-db sh -ec '
+            cd "$PGDATA"
+            openssl req -new -x509 -nodes -days 1 -subj /CN=noora-hosted-db -out server.crt -keyout server.key >/dev/null 2>&1
+            chmod 600 server.key
+            psql -U noora -d noora -c "ALTER SYSTEM SET ssl = on;"
+            psql -U noora -d noora -c "SELECT pg_reload_conf();"
+          '
+          sleep 2
+      - name: Run hosted image with HTTPS proxy headers and no external credentials
+        run: |
+          docker run -d --name noora-hosted-app --network noora-hosted-ci -p 127.0.0.1:8765:10000 \
+            -e DJANGO_SECRET_KEY=ci-only-test-key-not-for-production-abcdefghijklmnopqrstuvwxyz0123456789 \
+            -e DJANGO_HTTPS=true -e DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1 \
+            -e NOORA_DATABASE_URL='postgresql://noora:ci-only-password@noora-hosted-db:5432/noora?sslmode=require' \
+            -e NOORA_S3_BUCKET=artworks -e NOORA_S3_REGION=eu-central-1 \
+            -e NOORA_S3_ENDPOINT_URL=https://fake.storage.supabase.co/storage/v1/s3 \
+            -e NOORA_S3_ACCESS_KEY_ID=fake-key -e NOORA_S3_SECRET_ACCESS_KEY=fake-secret \
+            -e NOORA_MEDIA_PUBLIC_BASE_URL=https://fake.supabase.co/storage/v1/object/public/artworks \
+            noora-hosted-ci
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8765/healthz/ >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/healthz/
+          curl -fsS -H 'X-Forwarded-Proto: https' http://127.0.0.1:8765/ | grep '<script' >/dev/null
+          curl -fsS -H 'X-Forwarded-Proto: https' http://127.0.0.1:8765/admin/login/ | grep 'password' >/dev/null
+          curl -fsS -H 'X-Forwarded-Proto: https' http://127.0.0.1:8765/static/admin/css/base.css >/dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8765/api/v1/galleries/noora-gallery/snapshot/)" = 404
+          docker exec noora-hosted-db psql -U noora -d noora -Atc "SELECT CASE WHEN to_regclass('noora.gallery_artwork') IS NOT NULL AND to_regclass('public.gallery_artwork') IS NULL THEN 1 ELSE 0 END" | grep -x 1
+          docker exec noora-hosted-app python manage.py check --deploy --fail-level ERROR
+      - name: Show logs on failure
+        if: failure()
+        run: |
+          docker logs --tail 100 noora-hosted-app || true
+          docker logs --tail 50 noora-hosted-db || true
+      - name: Clean disposable services
+        if: always()
+        run: |
+          docker rm -f noora-hosted-app noora-hosted-db || true
+          docker network rm noora-hosted-ci || true

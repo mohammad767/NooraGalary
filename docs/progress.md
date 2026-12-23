@@ -376,3 +376,8 @@ d2f2348 feat: complete artwork system
 
 - نسخه Production-like با Docker Compose، PostgreSQL، Gunicorn، Caddy، تنظیمات جداگانه، volumeهای مستقل و smoke test پیاده‌سازی شد؛ CI هر سه workflow موفق و اجرای محلی کاربر تأیید شد. [PR #8](https://github.com/mohammad767/NooraGalary/pull/8) با Merge `68ccf15` ادغام شد.
 - انتشار عمومی هنوز انجام نشده است. کاربر اول تکمیل پنل مدیریت و سپس بررسی راه انتشار رایگان را انتخاب کرد. جزئیات: `docs/development/phase-8-production.md`.
+
+## 17. Noora Studio — Content administration
+
+- پنل مدیریت Django با پیش‌نمایش، جستجو/فیلتر، جایگذاری در همان فرم، مخفی/نمایش آثار، اعتبارسنجی Upload و تبدیل WebP، گروه Curators و حفاظت از ساختار سالن‌ها پیاده‌سازی شد. Migration افزایشی `0002_artwork_is_on_display` آثار قبلی را حفظ می‌کند. ۲۰ تست PostgreSQL و CI کامل Docker موفق بودند.
+- اجرای محلی کاربر تأیید شد؛ [PR #9](https://github.com/mohammad767/NooraGalary/pull/9) با Merge `3b7ed73` ادغام شد. کاربر انتشار رایگان با Backend و Admin آنلاین را انتخاب کرد. محتوای واقعی و استقرار عمومی هنوز انجام نشده است. جزئیات `docs/development/content-admin.md`.

@@ -981,7 +981,19 @@ kbd {
   cursor: pointer;
 }
 
-/* Visit-only touch controls: do not affect scrolling/zooming on the collection. */
+/* Visit-only touch controls: suppress native long-press callouts on Safari/iOS
+   and text selection/drag on mobile browsers without changing normal links. */
+.touch-look,
+.touch-dpad,
+.touch-dpad *,
+.touch-actions,
+.touch-actions * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
 .touch-look {
   position: absolute;
   inset: 0;

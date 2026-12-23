@@ -328,7 +328,7 @@ frontend/src/
 
 ## Phase 7 — Backend Integration
 
-**وضعیت:** Frontend در شاخه مستقل Phase 7 پیاده‌سازی شده؛ اتصال با HTTP Fixture آزمایش شده است. کاربر Backend مبتنی بر Django/DRF را جداگانه پیاده‌سازی می‌کند؛ پذیرش Django واقعی و Storage هنوز باقی است.
+**وضعیت:** ارتباط Django/DRF/PostgreSQL با Frontend پیاده‌سازی و توسط کاربر در 2026-12-23 پذیرفته شد؛ Media محلی برای توسعه استفاده می‌شود. Storage و Deployment تولیدی به Phase 8 منتقل شدند.
 
 **هدف:** جایگزینی تدریجی Mock Data با داده‌های واقعی Backend.
 
@@ -340,7 +340,7 @@ frontend/src/
 - [x] مدیریت خطاهای شبکه و پاسخ‌های نامعتبر.
 - [x] مدیریت Loading و Empty State.
 - [x] حفظ امکان استفاده از Mock Provider در تست و توسعه.
-- [ ] انتقال فایل‌های حجیم به Object Storage یا CDN.
+- [x] ذخیره و ارائه تصاویر از Django Media در توسعه؛ Frontend با URL محلی یا CDN سازگار است. انتقال به Object Storage/CDN تولیدی در Phase 8 انجام می‌شود.
 
 ### خروجی مورد انتظار
 گالری اطلاعات سالن‌ها و آثار را از Backend دریافت کند.
@@ -348,7 +348,7 @@ frontend/src/
 ### معیار پذیرش
 - [x] Endpointها و قراردادهای API مستند و هماهنگ باشند.
 - [x] UI و Scene مستقیماً درخواست HTTP ارسال نکنند.
-- [ ] داده واقعی از Django جایگزین Mock Data شود (Frontend با HTTP Fixture آماده است؛ پذیرش Live Backend باقی مانده).
+- [x] داده واقعی از Django/PostgreSQL جایگزین Mock Data در حالت API شد (تأیید دستی کاربر).
 - [x] خطا و Loading شبکه مدیریت شوند.
 - [x] داده نامعتبر باعث شکست کنترل‌نشده برنامه نشود.
 - [x] امکان تست با Mock Data حفظ شود.
@@ -375,6 +375,7 @@ frontend/src/
 - [ ] تست اندازه‌های مختلف صفحه.
 - [ ] رفع مشکلات تجربه کاربری.
 - [ ] آماده‌سازی Production Build و Deployment.
+- [ ] انتقال Media به Object Storage/CDN و CORS/امنیت/تنظیمات Production.
 
 ### خروجی مورد انتظار
 نسخه Frontend پایدار و آماده استقرار.

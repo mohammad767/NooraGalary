@@ -1,6 +1,6 @@
 # Phase 7 — Gallery API contract (v1)
 
-This contract is the boundary between the Django/DRF backend (owner) and the React/Three.js frontend. Phase 7 uses a single coherent read snapshot: room geometry, connections, artworks and artist records are delivered together before a visit starts. This avoids separate requests racing with each other or rendering a room from a different catalog revision.
+This contract is the implemented boundary between the Django/DRF backend and the React/Three.js frontend. Phase 7 uses a single coherent read snapshot: room geometry, connections, artworks and artist records are delivered together before a visit starts. This avoids separate requests racing with each other or rendering a room from a different catalog revision.
 
 ## Endpoint
 
@@ -82,12 +82,12 @@ The example above is a valid one-room snapshot; use the complete fixture for the
 | Gallery | id, title, spawn_room_id, spawn_local_xz, spawn_yaw | spawn_room_id references a room in this gallery. Spawn is local [X,Z]; yaw radians. |
 | Room | id, number, title, center, width, length, height, theme | center is world [X,floor Y,Z]; dimensions in scene units, positive reals. number is a string (preserve leading zeroes). theme colors are six-digit hex strings. |
 | Passage | id, from_room_id, to_room_id, width, height | The centered rooms must align in X **or** Z, with clear longitudinal gap. Optional steps is a positive integer if floor levels differ; absent/null/0 for a flat passage. Refer to the golden fixture for both stair directions. |
-| Artist | id, name | All referenced artist IDs must exist. Use an explicit unknown-artist record rather than a null FK. |
+| Artist (API record) | id, name | All referenced artist IDs must exist in the snapshot. Backend stores artist_name directly on Artwork and deterministically generates this record; no Artist table is required. |
 | Artwork | id, title, description, artist_id, image_url, placement | description may be empty; required strings otherwise nonempty. Optional source_url, source_credit, date_display, year, medium, dimensions may be omitted or null (optional source_url may also be empty); year is an integer. |
 | Placement | room_id, position, rotation, scale | room_id references the owning room; position/rotation are finite numeric [X,Y,Z] in **room-local coordinates**, rotations in radians (Euler XYZ); scale is positive. |
 
 - IDs must be unique within their entity collection; serialize them as stable lowercase strings containing letters, digits and hyphens (slugs or lowercase UUID strings). Do not use database numeric IDs as JSON numbers.
-- Recommended relations: Gallery → Room (1:N), Gallery → Passage (1:N), Passage.from_room/to_room FKs, Room → Artwork (1:N), Artist → Artwork (1:N). A separate ArtworkPlacement model is optional; the nested JSON object is the required representation.
+- Implemented Django relations: Gallery → Room (1:N); Passage.from_room/to_room FKs; Room → ArtworkPlacement (1:N); Artwork → ArtworkPlacement (one-to-one in Phase 7). Artist names are stored on Artwork, and the transport records synthesized with stable IDs. Public IDs are slugs; placement is a nested JSON object.
 - No room may be unreachable from spawn. Rooms must not overlap, and passage interiors may not intersect unrelated rooms or other passages. At most one centered doorway per wall side. Current character controller allows at most 0.25 units per stair riser and at least 0.65 units per tread. Door height must be at least 2.0 units and less than the adjoining room heights; passage width at least 1.0 and less than the wall widths. Room width/length at least 2.4 and height at least 2.5. Spawn must remain clear of walls.
 - An empty `artworks: []` (and `artists: []`) is valid; the collection shows its empty state, and geometry still works. An empty rooms array is not a valid walkable gallery.
 - Keep catalog reasonable for current architecture (up to 64 rooms, 128 passages, 2000 artworks/2000 artists as defensive input bounds, **not** a performance guarantee). All numbers are finite JSON numbers, not strings; e.g., choose DRF FloatField or explicitly serialize Decimal as number.
@@ -102,7 +102,7 @@ VITE_GALLERY_API_BASE_URL=http://localhost:8000/api/v1/
 VITE_GALLERY_ID=noora-gallery
 ```
 
-Default `VITE_GALLERY_DATA_SOURCE=mock` keeps the standalone frontend functional. API mode never silently substitutes mock data after a network error, malformed JSON, or invalid layout; it shows an actionable retry screen. The catalog is loaded once per app mount/explicit retry and kept stable for the entire visit. Image failures remain isolated per artwork. To try the HTTP contract before Django is ready, run `npm run api:fixture` from `frontend/` in one terminal and configure `VITE_GALLERY_API_BASE_URL=http://127.0.0.1:8001/api/v1/` plus API mode in another terminal. This loopback-only test server serves the example and local media; it is not the production backend.
+Default `VITE_GALLERY_DATA_SOURCE=mock` keeps the standalone frontend functional. API mode never silently substitutes mock data after a network error, malformed JSON, or invalid layout; it shows an actionable retry screen. The catalog is loaded once per app mount/explicit retry and kept stable for the entire visit. Image failures remain isolated per artwork. For a standalone HTTP contract test, run `npm run api:fixture` from `frontend/` in one terminal and configure `VITE_GALLERY_API_BASE_URL=http://127.0.0.1:8001/api/v1/` plus API mode in another terminal. This loopback-only test server serves the example and local media; it is not the production backend.
 
 ## Backend handoff checklist
 
@@ -110,4 +110,4 @@ Default `VITE_GALLERY_DATA_SOURCE=mock` keeps the standalone frontend functional
 2. Populate the current room, passage, artist and artwork records and serve imported WebP images. Preserve IDs and coordinates exactly.
 3. Validate references and layout server-side. Configure CORS and media hosting.
 4. Start the Django API and run the frontend in API mode. Use the actual API URL and confirm all six rooms, 24 works, filters and both stairs. Verify network failure/recovery and empty artwork collection.
-5. The frontend is responsible only for read/display/visit behavior. Backend database migrations, object storage/CDN deployment and admin/auth write APIs are not implemented by the frontend change.
+5. The Django backend, migrations and Admin are implemented. The frontend is responsible only for read/display/visit behavior. Production object storage/CDN deployment remains Phase 8.

@@ -1,10 +1,10 @@
 # وضعیت پیشرفت پروژه NooraGalary
 
 > آخرین به‌روزرسانی: 2026-12-23
-> آخرین Snapshot پذیرفته‌شده: Phase 6 در main، Merge `7872e45`
-> شاخه مبنای این گزارش: `feature/phase-6-multi-room`
+> آخرین Snapshot پذیرفته‌شده: Phase 7 پس از تست واقعی کاربر در 2026-12-23؛ ادغام نهایی PR #5
+> شاخه مبنای این گزارش: `feature/phase-7-backend-integration`
 > وضعیت: Stabilization و Phase 5 تکمیل، تست و توسط کاربر پذیرفته شده‌اند.
-> فاز جاری: Phase 7 — Backend Integration (Frontend آماده؛ Backend توسط کاربر در حال پیاده‌سازی)
+> فاز جاری: Phase 7 — Backend Integration (پذیرش عملکردی کامل؛ Phase 8 در ادامه)
 
 
 ## 1. خلاصه وضعیت
@@ -149,7 +149,7 @@ feat(gallery): implement first gallery room
 | Stabilization | CC-01 تا CC-08 | تکمیل و ادغام در main؛ پذیرش محلی کاربر ثبت شد |
 | Phase 5 | UI & User Experience | تکمیل‌شده؛ تست مستقل و تأیید محلی کاربر؛ PR #3 |
 | Phase 6 | Multi-Room Architecture | تکمیل‌شده؛ تست مستقل و پذیرش کاربر؛ ادغام PR #4 |
-| Phase 7 | Backend Integration | Frontend پیاده‌سازی و با Fixture HTTP تست شد؛ Live Backend باقی مانده |
+| Phase 7 | Backend Integration | Backend و Frontend متصل؛ تست واقعی کاربر موفق؛ PR #5 |
 | Phase 8 | Optimization & Release | شروع نشده |
 
 ## 8. وضعیت پیاده‌سازی Phase 4
@@ -336,7 +336,7 @@ d2f2348 feat: complete artwork system
 
 ## 13. Phase 7 — Backend Integration
 
-- پیش‌نیاز Phase 6 تکمیل شد. Backend در این Snapshot هنوز placeholder است (`backend/.gitkeep`). ابتدا قرارداد API و محدوده پیاده‌سازی Django REST Framework مشخص شود؛ سپس داده واقعی و Mock Provider در کنار هم از لایه Service دریافت شوند.
+- پیش‌نیاز Phase 6 تکمیل شد. قرارداد API طراحی و منتشر شد؛ بخش Frontend و Backend ابتدا روی شاخه‌های جداگانه توسعه یافتند و سپس ادغام شدند.
 
 
 ### 13.1 — تحویل سمت Frontend
@@ -345,4 +345,13 @@ d2f2348 feat: complete artwork system
 - قرارداد نسخه ۱ و seed کامل ۶ سالن، ۵ Passage، هنرمندان و ۲۴ اثر در `docs/api/phase-7-gallery-api.md` و `docs/api/gallery-snapshot.example.json`.
 - API Client و تنظیمات Vite، Serviceهای تبدیل/اعتبارسنجی Gallery/Room/Artist/Artwork، Mock Provider، Abort/Timeout، Loading/Error و Retry. App/Scene از Snapshot تزریق‌شده استفاده می‌کنند و UI مستقیماً درخواست HTTP ندارد. تصاویر با URL سرور API یا CDN کار می‌کنند.
 - 43/43 تست خودکار شامل قرارداد، هندسه، ورودی نامعتبر، HTTP و Abort؛ Format Check، Lint و Build موفق. Chromium در حالت Mock و API با سرور HTTP مستقل، داده واقعی Fixture، فیلترها، Spawn پویا، نمایش سه‌بعدی، خطاهای HTTP/JSON/CORS/Schema و Empty State بررسی شد. جزئیات: `docs/development/phase-7-validation.md`.
-- اتصال به Django واقعی، CORS/Media تولیدی و Storage پس از آماده‌شدن Backend کاربر تأیید خواهند شد؛ فاز ۷ هنوز به‌طور کامل پایان نیافته است.
+- اتصال به Django واقعی در ادامه بخش 13.2 توسط کاربر پذیرفته شد.
+
+
+### 13.2 — پیاده‌سازی و پذیرش Backend
+
+- Backend در Commit کاربر `26bed1d` روی `feature/phase-7-backend`: Django 5.2، DRF، PostgreSQL 17 در Docker Compose، پنج مدل Gallery/Room/Passage/Artwork/ArtworkPlacement، Migration، Django Admin و ذخیره فایل‌ها در Media. artist_name در Artwork ذخیره و رکوردهای Artist برای API تولید می‌شوند.
+- Endpoint عمومی GET `/api/v1/galleries/noora-gallery/snapshot/` و Seed Command با اعتبارسنجی هندسه، کنترل انتشار، ذخیره Media، Rollback و جلوگیری از بازنویسی داده موجود. Snapshot دارای ۶ سالن، ۵ Passage، ۲۴ اثر؛ ۴ Query دیتابیس.
+- کاربر Migrationها و اجرای Django/PostgreSQL را گزارش کرد؛ JSON واقعی با Fixture مصوب تطبیق داده شد. کاربر در 2026-12-23 نمایش آثار، پیمایش بین سالن‌ها و تغییر داده از Admin و مشاهده آن در Frontend را تأیید کرد.
+- ادغام شاخه Backend و Frontend بدون Conflict؛ ۹ تست Backend برای قرارداد داده، بودجه Query، فایل‌های رسانه، CORS، گالری منتشرنشده، چیدمان نامعتبر، Constraint مسیر و Seed idempotent/Rollback. CI مستقل Backend با PostgreSQL 17 ایجاد شد؛ تست مستقل SQLite و HTTP واقعی Django با Provider Frontend، و ۴۳ تست Frontend موفق بودند.
+- Media محلی برای پذیرش توسعه کافی است؛ انتقال به Object Storage/CDN و استقرار ایمن Production به Phase 8 منتقل شده‌اند. هیچ اطلاعات محیطی واقعی در Git ذخیره نشد.

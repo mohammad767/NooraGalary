@@ -1,6 +1,6 @@
-# Phase 7 — Frontend API integration validation
+# Phase 7 — Full-stack API integration validation
 
-Scope: frontend only on `feature/phase-7-backend-integration`, based on accepted Phase 6 main. The owner is implementing Django/DRF and PostgreSQL on a separate backend branch. No source under `backend/` is changed.
+Scope: the frontend originally implemented on `feature/phase-7-backend-integration` and the owner’s Django/DRF/PostgreSQL backend from `feature/phase-7-backend` (`26bed1d`). Both branches are combined for final acceptance.
 
 ## Contract & operation
 
@@ -22,4 +22,9 @@ From `frontend/`: `npm ci`, `npm test`, `npm run format:check`, `npm run lint`, 
 - Valid empty artwork collection showed empty state; 3D geometry still reached Ready.
 - No unexpected JavaScript exceptions across the tested flows.
 
-Actual API smoke test and server-side validation are pending the owner's backend implementation. Once available, use the Django endpoint with the fixtures, verify media CORS and inspect the six-room gallery in a normal desktop browser before the complete Phase 7 is accepted.
+## Actual Django integration and acceptance
+
+- Owner ran Django/PostgreSQL migrations, seeded the 6 rooms/5 passages/24 artworks, and provided the real API response. It matched the published fixture after normalizing artist identifiers and the API-origin image URL; all metadata/placement fields matched. The owner also confirmed navigating both staircases, viewing artworks and changes made via Django Admin reflected in the real frontend on 2026-12-23.
+- The combined branch was merged locally without conflict. Independent Django check, migration dry-run and migrations succeeded in a clean SQLite test environment. Nine automated Backend regression tests pass: exact response and four-query budget, media file existence, public read-only/CORS, unpublished gallery, empty collection, invalid layout, reverse duplicate connection, seed rerun and rollback. `backend-ci.yml` runs the same suite against PostgreSQL 17.
+- A live local Django HTTP server from the merged repository was seeded with the approved fixture. The real frontend API provider accepted the JSON, produced 98 structural geometry parts and retrieved all 24 WebP media URLs with successful CORS responses. Frontend format, lint, 43 tests, mock and API builds passed.
+- Phase 7 is functionally accepted. Media hosting is local development storage; production object storage/CDN, security hardening and performance on target hardware are Phase 8 tasks.

@@ -388,3 +388,12 @@ Date:
 **Reason:** هندسه، مسیرها، Spawn و Placement به یکدیگر وابسته‌اند. دریافت یک Snapshot منسجم خطر ناهماهنگی بین چند پاسخ HTTP را کاهش داده و پیاده‌سازی Serializer تو در تو در DRF را ساده می‌کند.
 
 **Consequences:** اعتبارسنجی ساختار و سازگاری داده در مرز Frontend؛ Loading و Retry مستقل از Visit Loading؛ خطای API به طور پنهانی به Mock تبدیل نمی‌شود. Backend Django/DRF، PostgreSQL و Media Storage توسط کاربر پیاده‌سازی و سپس به همین قرارداد متصل می‌شوند. Fixture محلی برای تست Read API است و Backend تولیدی محسوب نمی‌شود.
+
+
+## Decision — accepted backend schema and operational boundary
+
+**Date:** 2026-12-23
+
+**Decision:** پنج مدل Django: Gallery، Room، Passage، Artwork و ArtworkPlacement. هنرمند به صورت artist_name روی Artwork ذخیره می‌شود؛ Artist record نسخه ۱ در API از نام هنرمند و شناسه قطعی ساخته می‌شود. Media با ImageField در Storage محلی توسعه نگهداری می‌شود و دیتابیس تنها مسیر فایل را دارد. PostgreSQL 17 در Compose اجرا می‌شود؛ فایل واقعی .env و media به Git وارد نمی‌شوند.
+
+**Verification:** کاربر پاسخ Django واقعی و تجربه WebGL متصل به دیتابیس را پذیرفت. Backend CI با PostgreSQL و تست‌های Django، و Frontend CI با Node، مسیر یکپارچه را حفاظت می‌کنند. Storage تولیدی و استقرار در Phase 8 ادامه دارند.

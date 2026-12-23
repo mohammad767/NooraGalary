@@ -6,11 +6,11 @@ An immersive 3D virtual art gallery where visitors can explore artworks through 
 
 NooraGalary is a web-based virtual art gallery. Visitors can navigate connected gallery rooms using first-person controls, target and select artworks, and inspect artwork information.
 
-Development is organized into phases. The implementation includes a first-person controller, the artwork system, the Phase 5 landing/visit/collection experience, and the Phase 6 data-driven multi-room gallery.
+Development is organized into phases. The implementation includes a first-person controller, the artwork system, the Phase 5 landing/visit/collection experience, the Phase 6 data-driven multi-room gallery, and Phase 7 Django/PostgreSQL integration.
 
 ## Project Status
 
-**Current development stage:** Phase 6 — Multi-Room Architecture accepted and merged in [PR #4](https://github.com/mohammad767/NooraGalary/pull/4) (`7872e45`). Phase 7 frontend integration is implemented on `feature/phase-7-backend-integration`; the owner is implementing the Django backend separately. Live Django acceptance remains pending.
+**Current development stage:** Phase 7 — Backend Integration implemented and accepted by the project owner. Django REST Framework/PostgreSQL and the React frontend are integrated in [PR #5](https://github.com/mohammad767/NooraGalary/pull/5). Next: Phase 8 — Optimization & Release. Production storage/deployment remain in Phase 8.
 
 ### Implemented
 
@@ -27,7 +27,7 @@ Development is organized into phases. The implementation includes a first-person
 - Keyboard-accessible dialogs and reduced-motion support.
 - Live room/passage HUD, room-filtered collection, room-local artwork placement and a data-driven player spawn.
 - Current/adjacent-room artwork residency with explicit texture disposal on unloading.
-- Phase 7: versioned snapshot API provider, runtime catalog validation, explicit mock/API modes, and recoverable catalog loading/error screens.
+- Phase 7: Django REST API and PostgreSQL models, migrations, admin, validated seed command, versioned snapshot provider, runtime catalog validation, explicit mock/API modes, and recoverable catalog loading/error screens.
 
 ### Stabilization acceptance
 
@@ -56,12 +56,13 @@ CC-04: camera position/rotation synchronize after Rapier interpolation and befor
 - `@react-three/drei`
 - Tailwind CSS
 
-### Backend — Owner implementation in progress
+### Backend — Installed
 
 - Python
 - Django
 - Django REST Framework
-- PostgreSQL
+- PostgreSQL 17 (Docker Compose for development)
+- Pillow and local development media storage
 
 ### 3D Assets
 
@@ -85,7 +86,23 @@ The following is a focused snapshot of the current tracked structure. Empty plac
 ```text
 NooraGalary/
 ├── backend/
-│   └── .gitkeep
+│   ├── .env.example
+│   ├── compose.yaml
+│   ├── requirements.txt
+│   ├── manage.py
+│   ├── config/
+│   │   ├── settings.py
+│   │   └── urls.py
+│   └── gallery/
+│       ├── models.py
+│       ├── admin.py
+│       ├── services.py
+│       ├── serializers.py
+│       ├── views.py
+│       ├── urls.py
+│       ├── tests.py
+│       ├── migrations/
+│       └── management/commands/seed_gallery.py
 ├── docs/
 │   ├── architecture.md
 │   ├── decisions.md
@@ -186,6 +203,34 @@ From the landing page, choose **Enter gallery**, wait for the room and artwork i
 
 The responsive **Browse collection** path works without WebGL, a mouse, or a keyboard. The 3D first-person controls still require a mouse and keyboard; touch locomotion is not part of Phase 5.
 
+## Full-stack development — Django + PostgreSQL
+
+From the repository root, open a terminal for the backend. Python 3.12 (CI), Docker Compose, and the locked Python dependencies are required.
+
+```bash
+cd backend
+cp .env.example .env
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+Set `DJANGO_SECRET_KEY` to the generated value and `POSTGRES_PASSWORD` to a nonempty local password in `backend/.env`. Do not commit the real environment file. If you already initialized the PostgreSQL volume, keep its existing password. Defaults in the example use database/user `noora`, host `127.0.0.1`, port `5433`.
+
+```bash
+docker compose up -d db
+docker compose exec db pg_isready -U noora -d noora
+python manage.py migrate
+python manage.py seed_gallery --publish
+python manage.py createsuperuser  # optional, for local admin
+python manage.py runserver
+```
+
+The idempotent demo seed creates one published gallery, six rooms, five passages, 24 artworks/placements and copies the bundled WebP files to ignored `backend/media/artworks/`. It does not overwrite existing gallery data. The admin is at `http://localhost:8000/admin/` and the public API at `http://localhost:8000/api/v1/galleries/noora-gallery/snapshot/`.
+
+Keep the Django terminal running. Configure the frontend in API mode below and start it in a second terminal at `http://localhost:5173`. Development CORS permits localhost and 127.0.0.1 on port 5173. Stop the local database with `docker compose stop`; do not remove its volume unless you deliberately want to discard its data.
+
 ## Phase 7 — data sources and API integration
 
 The frontend starts in **mock** mode with the existing six rooms and 24 works. To use the Django API, copy `frontend/.env.example` to `frontend/.env.local` and set:
@@ -198,7 +243,7 @@ VITE_GALLERY_ID=noora-gallery
 
 Restart Vite after changing the environment file; production values are set at build time. The frontend makes one public GET to `/api/v1/galleries/noora-gallery/snapshot/`. See the [API contract](docs/api/phase-7-gallery-api.md) and [full 24-artwork seed JSON](docs/api/gallery-snapshot.example.json).
 
-To exercise genuine HTTP/CORS and media loading without Django, run `npm run api:fixture` in a separate terminal inside `frontend/`, then use `http://127.0.0.1:8001/api/v1/` as the API base URL. This loopback-only read fixture is for development, not a production backend. The actual Django API and media hosting are the owner's responsibility. No backend code, database or production credentials are created by this frontend phase.
+To exercise genuine HTTP/CORS and media loading without Django, run `npm run api:fixture` in a separate terminal inside `frontend/`, then use `http://127.0.0.1:8001/api/v1/` as the API base URL. This loopback-only read fixture is for development, not a production backend. The repository now includes the real Django API and local media hosting. The development fixture remains useful when PostgreSQL/Django are unavailable. Production media hosting is deferred to Phase 8.
 
 ## Available Commands
 
@@ -214,9 +259,23 @@ Run these commands from the `frontend/` directory.
 | `npm run format` | Format project files with Prettier |
 | `npm run format:check` | Check code formatting |
 
-Run `npm test` after installing the locked dependencies. The 29 unit tests cover movement, camera synchronization, artwork filtering, bundled assets, visit state, room topology, corridor geometry and resource selection using Node.js native TypeScript stripping. Browser/WebGL/Pointer Lock and physics integration are verified separately.
+Run `npm test` after installing the locked dependencies. The 43 automated frontend tests cover API contract/transport, camera, movement, artwork filtering, bundled assets, visit state, room topology, Rapier physics and resource selection using Node.js native TypeScript stripping. Browser/WebGL/Pointer Lock and physics integration are verified separately.
+
+### Backend commands
+
+Run these from `backend/` with the virtual environment and PostgreSQL service active:
+
+| Command | Description |
+|---|---|
+| `python manage.py check` | Validate Django configuration |
+| `python manage.py makemigrations --check --dry-run` | Verify migration completeness |
+| `python manage.py migrate` | Apply database migrations |
+| `python manage.py seed_gallery --publish` | Import the approved demo layout and media without overwriting existing records |
+| `python manage.py test gallery` | Run backend API, database constraint, and seed tests |
 
 ### Continuous integration
+
+[Backend CI](https://github.com/mohammad767/NooraGalary/actions/workflows/backend-ci.yml) runs Django checks, migration validation and nine automated regression tests using a PostgreSQL 17 service.
 
 [Frontend CI](https://github.com/mohammad767/NooraGalary/actions/workflows/frontend-ci.yml) runs on pushes and pull requests, using Node.js 26 and `frontend/package-lock.json`: `npm ci`, `npm test`, `npm run format:check`, `npm run lint`, and `npm run build`. It can also be started manually from Actions once available on the default branch. It does not replace browser interaction tests.
 
@@ -231,6 +290,8 @@ Run `npm test` after installing the locked dependencies. The 29 unit tests cover
 | `docs/artwork-assets.md` | Local artwork sources and rights evidence |
 | `docs/development/phase-5-validation.md` | Phase 5 validation, limitations and acceptance checklist |
 | `docs/development/phase-6-validation.md` | Multi-room layout, resource policy and Phase 6 verification |
+| `docs/development/phase-7-validation.md` | Full-stack API integration, backend test coverage and acceptance |
+| `docs/api/phase-7-gallery-api.md` | Versioned public API contract, fixture and setup |
 
 ## Development Principles
 

@@ -9,3 +9,6 @@ export const PLAYER_HALF_HEIGHT = 0.55
 export const PLAYER_EYE_HEIGHT = 0.7
 
 export const CHARACTER_CONTROLLER_OFFSET = 0.01
+export const MAX_STAIR_STEP_HEIGHT = 0.3
+export const MIN_STAIR_TREAD_WIDTH = 0.2
+export const STAIR_SNAP_DISTANCE = 0.35

@@ -18,6 +18,7 @@ export interface PassageDefinition {
   toRoomId: string
   width: number
   height: number
+  steps?: number
 }
 
 export interface GalleryDefinition {

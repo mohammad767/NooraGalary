@@ -31,7 +31,7 @@ export const gallery: GalleryDefinition = {
       id: 'color-form',
       number: '03',
       title: 'Colour & form',
-      center: [0, 0, 38],
+      center: [0, 2.4, 44],
       width: 12,
       length: 16,
       height: 4.5,
@@ -52,6 +52,7 @@ export const gallery: GalleryDefinition = {
       toRoomId: 'color-form',
       width: 2.4,
       height: 2.8,
+      steps: 12,
     },
   ],
 }

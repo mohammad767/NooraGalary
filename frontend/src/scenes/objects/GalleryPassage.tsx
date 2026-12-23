@@ -16,7 +16,7 @@ function GalleryPassage({
   passage: PassageDefinition
   parts: GeometryPart[]
 }) {
-  const { x, y, centerZ } = passageBounds(layout, passage)
+  const { x, y, rise, centerZ, length } = passageBounds(layout, passage)
   return (
     <group name={passage.id}>
       {parts.map((part) => (
@@ -28,8 +28,16 @@ function GalleryPassage({
           }
         />
       ))}
+      {rise > 0 && (
+        <pointLight
+          position={[x, y + rise + passage.height - 0.3, centerZ + length / 4]}
+          color="#ffdeb1"
+          intensity={4}
+          distance={8}
+        />
+      )}
       <pointLight
-        position={[x, y + passage.height - 0.2, centerZ]}
+        position={[x, y + rise / 2 + passage.height - 0.2, centerZ]}
         color="#ffdeb1"
         intensity={5}
         distance={7}

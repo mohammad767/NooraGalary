@@ -14,6 +14,11 @@ import {
   locationKey,
   passageBounds,
 } from '../src/features/gallery/galleryLayout.ts'
+import {
+  MAX_STAIR_STEP_HEIGHT,
+  MIN_STAIR_TREAD_WIDTH,
+  STAIR_SNAP_DISTANCE,
+} from '../src/controllers/first-person/constants.ts'
 import type { GeometryPart, Position3 } from '../src/features/gallery/gallery.types.ts'
 
 const contains = (part: GeometryPart, point: Position3) =>
@@ -31,16 +36,16 @@ test('gallery model has three distinct rooms, two valid passages and a valid spa
   })
   for (const passage of gallery.passages) {
     const bounds = passageBounds(gallery, passage)
-    assert.equal(bounds.length, 4)
+    assert.equal(bounds.length, passage.steps ? 10 : 4)
     assert.ok(passage.width > 0.7 && passage.height > 1.8)
   }
 })
 
 test('every artwork remains uniquely assigned to an independent room and inside its local bounds', () => {
-  assert.equal(new Set(mockArtworks.map((artwork) => artwork.id)).size, 6)
+  assert.equal(new Set(mockArtworks.map((artwork) => artwork.id)).size, 12)
   for (const room of gallery.rooms) {
     const works = getArtworksForRoom(mockArtworks, room.id)
-    assert.equal(works.length, 2)
+    assert.equal(works.length, 4)
     for (const { placement } of works) {
       assert.ok(Math.abs(Math.abs(placement.position[0]) - (room.width / 2 - 0.18)) < 1e-9)
       assert.ok(Math.abs(placement.position[2]) < room.length / 2)
@@ -50,7 +55,13 @@ test('every artwork remains uniquely assigned to an independent room and inside 
 })
 
 test('room and passage detection follows the entire chain in both directions', () => {
-  const sequence = [-5.5, 9, 19, 28, 38]
+  const sequence: Position3[] = [
+    [0, 1.6, -5.5],
+    [0, 1.6, 9],
+    [0, 1.6, 19],
+    [0, 2.8, 31],
+    [0, 4, 44],
+  ]
   const expected = [
     'room:main-gallery',
     'passage:passage-01-02',
@@ -59,24 +70,28 @@ test('room and passage detection follows the entire chain in both directions', (
     'room:color-form',
   ]
   assert.deepEqual(
-    sequence.map((z) => locationKey(locateGalleryPosition(gallery, [0, 1.6, z])!)),
+    sequence.map((position) => locationKey(locateGalleryPosition(gallery, position)!)),
     expected,
   )
   assert.deepEqual(
-    [...sequence].reverse().map((z) => locationKey(locateGalleryPosition(gallery, [0, 1.6, z])!)),
+    [...sequence]
+      .reverse()
+      .map((position) => locationKey(locateGalleryPosition(gallery, position)!)),
     [...expected].reverse(),
   )
   assert.equal(locateGalleryPosition(gallery, [3, 1.6, 10]), null)
-  assert.equal(locateGalleryPosition(gallery, [0, 1.6, 47]), null)
+  assert.equal(locateGalleryPosition(gallery, [0, 4, 53]), null)
+  assert.equal(locateGalleryPosition(gallery, [0, 1.6, 44]), null)
 })
 
 test('only current and adjacent resources are selected, including both passage endpoints', () => {
-  const at = (z: number) => getMountedRoomIds(gallery, locateGalleryPosition(gallery, [0, 1.6, z])!)
+  const at = (z: number, y = 1.6) =>
+    getMountedRoomIds(gallery, locateGalleryPosition(gallery, [0, y, z])!)
   assert.deepEqual(at(0), ['main-gallery', 'print-portrait'])
   assert.deepEqual(at(10), ['main-gallery', 'print-portrait'])
   assert.deepEqual(at(19), ['main-gallery', 'print-portrait', 'color-form'])
-  assert.deepEqual(at(28), ['print-portrait', 'color-form'])
-  assert.deepEqual(at(38), ['print-portrait', 'color-form'])
+  assert.deepEqual(at(31, 2.8), ['print-portrait', 'color-form'])
+  assert.deepEqual(at(44, 4), ['print-portrait', 'color-form'])
   assert.deepEqual(at(0), ['main-gallery', 'print-portrait'])
 })
 
@@ -86,41 +101,70 @@ test('procedural collider parts have positive dimensions and unique IDs', () => 
   for (const part of parts) assert.ok(part.size.every((size) => size > 0))
 })
 
-test('every internal door is traversable at player height while side walls and lintels remain solid', () => {
+function surfaceAt(parts: GeometryPart[], z: number): number {
+  const floors = parts.filter(
+    (part) => part.kind === 'floor' && Math.abs(z - part.center[2]) <= part.size[2] / 2 + 1e-9,
+  )
+  assert.ok(floors.length > 0, `floor gap at ${z}`)
+  return Math.max(...floors.map((part) => part.center[1] + part.size[1] / 2))
+}
+
+test('internal doors are open at the local floor level and side walls and lintels remain solid', () => {
   const parts = buildGalleryParts(gallery)
   for (const passage of gallery.passages) {
-    const { startZ, endZ } = passageBounds(gallery, passage)
+    const { startZ, endZ, y, endY } = passageBounds(gallery, passage)
     for (const z of [startZ, (startZ + endZ) / 2, endZ]) {
+      const centerY = surfaceAt(parts, z) + 0.9
       assert.equal(
-        parts.some((part) => contains(part, [0, 0.9, z])),
+        parts.some((part) => contains(part, [0, centerY, z])),
         false,
       )
-      assert.ok(parts.some((part) => part.kind !== 'floor' && contains(part, [1.25, 0.9, z])))
+      assert.ok(parts.some((part) => part.kind !== 'floor' && contains(part, [1.25, centerY, z])))
     }
-    assert.ok(parts.some((part) => part.kind === 'lintel' && contains(part, [0, 3.1, startZ])))
+    assert.ok(parts.some((part) => part.kind === 'lintel' && contains(part, [0, y + 3.1, startZ])))
+    assert.ok(parts.some((part) => part.kind === 'lintel' && contains(part, [0, endY + 3.1, endZ])))
     assert.ok(
       buildPassageParts(gallery, passage).some((part) =>
-        contains(part, [0, 2.9, (startZ + endZ) / 2]),
+        contains(part, [0, endY + 2.9, (startZ + endZ) / 2]),
       ),
     )
   }
 })
 
-test('the continuous floor spans rooms and passages and both exterior end walls are closed', () => {
+test('twelve ascending treads are continuous, within the character step/snap limits, and reach the upper room', () => {
+  const stairs = gallery.passages[1]
+  const bounds = passageBounds(gallery, stairs)
+  assert.equal(bounds.steps, 12)
+  assert.equal(bounds.rise, 2.4)
+  assert.ok(bounds.rise / bounds.steps < MAX_STAIR_STEP_HEIGHT)
+  assert.ok(bounds.rise / bounds.steps < STAIR_SNAP_DISTANCE)
+  assert.ok(bounds.length / bounds.steps > MIN_STAIR_TREAD_WIDTH)
+  let prior = 0
+  const stairParts = buildPassageParts(gallery, stairs)
+  for (let i = 0; i < bounds.steps; i++) {
+    const z = bounds.startZ + (bounds.length * (i + 0.5)) / bounds.steps
+    const top = surfaceAt(stairParts, z)
+    assert.ok(Math.abs(top - (i + 1) * 0.2) < 1e-8)
+    assert.ok(top > prior && top - prior < MAX_STAIR_STEP_HEIGHT)
+    prior = top
+  }
+  assert.ok(Math.abs(prior - findRoom(gallery, 'color-form').center[1]) < 1e-8)
+})
+
+test('a continuous walkable floor spans all rooms and stairs; exterior end walls are closed', () => {
   const parts = buildGalleryParts(gallery)
-  const floors = parts.filter((part) => part.kind === 'floor')
-  for (let z = -7.8; z < 45.9; z += 0.05) {
-    assert.ok(
-      floors.some((part) => contains(part, [0, -0.1, z])),
-      `floor gap at ${z}`,
-    )
+  let top = 0
+  for (let z = -7.8; z < 51.9; z += 0.03) {
+    const next = surfaceAt(parts, z)
+    assert.ok(Math.abs(next - top) <= MAX_STAIR_STEP_HEIGHT, `unsafe stair seam at ${z}`)
+    top = next
   }
   assert.ok(parts.some((part) => part.kind === 'wall' && contains(part, [0, 0.9, -8])))
-  assert.ok(parts.some((part) => part.kind === 'wall' && contains(part, [0, 0.9, 46])))
+  assert.ok(parts.some((part) => part.kind === 'wall' && contains(part, [0, 3.3, 52])))
   for (const room of gallery.rooms) {
     assert.ok(
       buildRoomParts(gallery, room).some((part) =>
-        contains(part, [room.center[0] - room.width / 2, 0.9, room.center[2]]),
+        contains(part, [room.center[0] - room.width / 2, room.center[1] + 0.9, room.center[2]]),
       ),
     )
   }

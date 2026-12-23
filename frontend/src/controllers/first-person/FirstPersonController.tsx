@@ -15,6 +15,9 @@ import useFirstPersonInput from './hooks/useFirstPersonInput'
 
 import {
   CHARACTER_CONTROLLER_OFFSET,
+  MAX_STAIR_STEP_HEIGHT,
+  MIN_STAIR_TREAD_WIDTH,
+  STAIR_SNAP_DISTANCE,
   PLAYER_EYE_HEIGHT,
   PLAYER_GRAVITY,
   PLAYER_HALF_HEIGHT,
@@ -78,6 +81,9 @@ function FirstPersonController({
     const characterController = world.createCharacterController(CHARACTER_CONTROLLER_OFFSET)
 
     characterController.setSlideEnabled(true)
+    // Walk actual stair colliders; snap down short risers instead of falling between steps.
+    characterController.enableAutostep(MAX_STAIR_STEP_HEIGHT, MIN_STAIR_TREAD_WIDTH, false)
+    characterController.enableSnapToGround(STAIR_SNAP_DISTANCE)
     characterControllerRef.current = characterController
 
     return () => {

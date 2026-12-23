@@ -30,9 +30,17 @@ export function passageBounds(layout: GalleryDefinition, passage: PassageDefinit
   const to = findRoom(layout, passage.toRoomId)
   const startZ = from.center[2] + from.length / 2
   const endZ = to.center[2] - to.length / 2
+  const rise = to.center[1] - from.center[1]
+  const steps = passage.steps ?? 0
   if (
     from.center[0] !== to.center[0] ||
-    from.center[1] !== to.center[1] ||
+    rise < 0 ||
+    (rise === 0 && steps !== 0) ||
+    (rise > 0 &&
+      (!Number.isInteger(steps) ||
+        steps < 2 ||
+        rise / steps > 0.25 ||
+        (endZ - startZ) / steps < 0.65)) ||
     endZ <= startZ ||
     passage.width <= 0 ||
     passage.width >= Math.min(from.width, to.width) ||
@@ -44,6 +52,9 @@ export function passageBounds(layout: GalleryDefinition, passage: PassageDefinit
   return {
     x: from.center[0],
     y: from.center[1],
+    endY: to.center[1],
+    rise,
+    steps,
     startZ,
     endZ,
     length: endZ - startZ,
@@ -110,29 +121,52 @@ export function buildPassageParts(
   layout: GalleryDefinition,
   passage: PassageDefinition,
 ): GeometryPart[] {
-  const { x, y, centerZ, length } = passageBounds(layout, passage)
+  const { x, y, endY, rise, steps, startZ, centerZ, length } = passageBounds(layout, passage)
   const { width, height } = passage
   const t = WALL_THICKNESS
-  // Floors and ceiling overlap the doorway threshold slightly so the collider seam cannot open.
+  const sideHeight = rise + height
+  // The staircase is made of solid treads/riser boxes from their base to the walkable surface,
+  // with small overlaps at the thresholds. Visual geometry and the fixed colliders are identical.
+  const floors =
+    steps > 0
+      ? Array.from({ length: steps }, (_, index) => {
+          const tread = length / steps
+          const stepTop = y + rise * ((index + 1) / steps)
+          const stepHeight = stepTop - (y - t)
+          return part(
+            `${passage.id}-step-${index + 1}`,
+            'floor',
+            [x, y - t + stepHeight / 2, startZ + tread * (index + 0.5)],
+            [width + 2 * t, stepHeight, tread + 0.02],
+          )
+        })
+      : [
+          part(
+            `${passage.id}-floor`,
+            'floor',
+            [x, y - t / 2, centerZ],
+            [width + 2 * t, t, length + t],
+          ),
+        ]
   return [
-    part(`${passage.id}-floor`, 'floor', [x, y - t / 2, centerZ], [width + 2 * t, t, length + t]),
+    ...floors,
     part(
       `${passage.id}-ceiling`,
       'ceiling',
-      [x, y + height + t / 2, centerZ],
+      [x, endY + height + t / 2, centerZ],
       [width + 2 * t, t, length + t],
     ),
     part(
       `${passage.id}-left`,
       'wall',
-      [x - (width + t) / 2, y + height / 2, centerZ],
-      [t, height, length + t],
+      [x - (width + t) / 2, y + sideHeight / 2, centerZ],
+      [t, sideHeight, length + t],
     ),
     part(
       `${passage.id}-right`,
       'wall',
-      [x + (width + t) / 2, y + height / 2, centerZ],
-      [t, height, length + t],
+      [x + (width + t) / 2, y + sideHeight / 2, centerZ],
+      [t, sideHeight, length + t],
     ),
   ]
 }
@@ -148,9 +182,11 @@ export function locateGalleryPosition(
   layout: GalleryDefinition,
   position: Position3,
 ): GalleryLocation | null {
-  const [x, , z] = position
+  const [x, y, z] = position
   for (const room of layout.rooms) {
     if (
+      y >= room.center[1] - 0.05 &&
+      y <= room.center[1] + room.height &&
       Math.abs(x - room.center[0]) <= room.width / 2 &&
       Math.abs(z - room.center[2]) <= room.length / 2
     ) {
@@ -159,7 +195,13 @@ export function locateGalleryPosition(
   }
   for (const passage of layout.passages) {
     const bounds = passageBounds(layout, passage)
-    if (Math.abs(x - bounds.x) <= passage.width / 2 && z >= bounds.startZ && z <= bounds.endZ) {
+    if (
+      y >= bounds.y - 0.05 &&
+      y <= bounds.endY + passage.height &&
+      Math.abs(x - bounds.x) <= passage.width / 2 &&
+      z >= bounds.startZ &&
+      z <= bounds.endZ
+    ) {
       return { kind: 'passage', passageId: passage.id }
     }
   }

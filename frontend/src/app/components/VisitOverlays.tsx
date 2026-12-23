@@ -102,7 +102,7 @@ export function VisitOverlay({ state, onResume, onHome, onBrowse, onRetry }: Ove
           <>
             <p>
               {ready
-                ? 'Select Start exploring to capture the mouse. Walk through the open passages to visit all three rooms. Press Esc or P to take a break.'
+                ? 'Select Start exploring to capture the mouse. Walk through the passage, then climb the stairs to visit the upper room. Press Esc or P to take a break.'
                 : 'Your place is saved while this visit remains open. Resume when you’re ready.'}
             </p>
             <ControlsGuide />
@@ -176,7 +176,7 @@ export function VisitHUD({ state, onPause }: { state: VisitState; onPause: () =>
   const roomLabel = currentRoom
     ? `Room ${currentRoom.number} · ${currentRoom.title}`
     : passage
-      ? `Passage ${findRoom(gallery, passage.fromRoomId).number} ↔ ${findRoom(gallery, passage.toRoomId).number}`
+      ? `${passage.steps ? 'Stairs' : 'Passage'} ${findRoom(gallery, passage.fromRoomId).number} ↔ ${findRoom(gallery, passage.toRoomId).number}`
       : 'Gallery'
   return (
     <>
@@ -186,6 +186,9 @@ export function VisitHUD({ state, onPause }: { state: VisitState; onPause: () =>
           <strong data-testid="gallery-location" role="status">
             {roomLabel}
           </strong>
+          {currentRoom && currentRoom.center[1] > 0 && (
+            <span className="visit-hud__count">Upper level</span>
+          )}
           {pending > 0 && (
             <span className="visit-hud__count" role="status">
               Loading room artworks…
@@ -214,7 +217,11 @@ export function VisitHUD({ state, onPause }: { state: VisitState; onPause: () =>
           <div className="gallery-crosshair" aria-hidden="true" />
           <div className="visit-hint">
             {passage ? (
-              'Walk through the passage to the next room'
+              passage.steps ? (
+                'Walk up or down the stairs to change levels'
+              ) : (
+                'Walk through the passage to the next room'
+              )
             ) : roomArtworks.length > 0 ? (
               <>
                 Aim at a work · press <kbd>E</kbd> to inspect

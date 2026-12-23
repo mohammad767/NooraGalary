@@ -48,6 +48,7 @@ function ArtworkImage({
         settled = true
         window.clearTimeout(timeout)
         loaded.colorSpace = SRGBColorSpace
+        loaded.needsUpdate = true
         const source = loaded.image as HTMLImageElement
         if (source.naturalWidth > 0 && source.naturalHeight > 0) {
           onAspectRatioChange(source.naturalWidth / source.naturalHeight)
@@ -69,9 +70,18 @@ function ArtworkImage({
     <mesh userData={{ artworkId }} position={[0, 0, 0.065]}>
       <planeGeometry args={[width, height]} />
       {image.status === 'loaded' ? (
-        <meshBasicMaterial map={image.texture} toneMapped={false} />
+        // Map presence affects shader compilation: mount a fresh material for the loaded texture.
+        <meshBasicMaterial
+          key={image.texture.uuid}
+          map={image.texture}
+          color="#ffffff"
+          toneMapped={false}
+        />
       ) : (
-        <meshBasicMaterial color={image.status === 'failed' ? '#5b5148' : '#82796d'} />
+        <meshBasicMaterial
+          key="placeholder"
+          color={image.status === 'failed' ? '#5b5148' : '#82796d'}
+        />
       )}
     </mesh>
   )

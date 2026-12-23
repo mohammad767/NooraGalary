@@ -318,18 +318,20 @@ try {
   const cdp = await mobile.newCDPSession(phone)
   const touch = (type, points) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points })
+  const frame = () =>
+    phone.evaluate(() => new Promise((resolve) => globalThis.requestAnimationFrame(resolve)))
   const drag = async (x, y, dx, dy) => {
     await touch('touchStart', [{ x, y, id: 1 }])
+    await frame()
     for (let step = 1; step <= 8; step++) {
       await touch('touchMove', [{ x: x + (dx * step) / 8, y: y + (dy * step) / 8, id: 1 }])
+      // Let the renderer process the gesture at human speed. CDP can otherwise
+      // coalesce events across touchStart/touchEnd on a slower CI worker.
+      await frame()
     }
     await touch('touchEnd', [])
-    await phone.evaluate(
-      () =>
-        new Promise((resolve) =>
-          globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(resolve)),
-        ),
-    )
+    await frame()
+    await frame()
   }
   await phone.goto(origin)
   await enter(phone)
@@ -346,14 +348,30 @@ try {
   assert.match(await phone.getByTestId('gallery-location').innerText(), /Room 01/)
   // Turn toward Wheat Field with Cypresses, including the vertical look angle.
   await drag(45, 425, 236, -21)
+  // The starting artwork is right at the six-metre interaction boundary.
+  // Walk nearer using the real touch control so the assertion isn't testing a
+  // fragile ray/surface intersection at the distance limit.
+  const near = await movement.boundingBox()
+  assert.ok(near)
+  await touch('touchStart', [{ x: near.x + near.width / 2, y: near.y + near.height / 2, id: 2 }])
+  await phone.waitForTimeout(700)
+  await touch('touchEnd', [])
+  await frame()
+  await frame()
   await phone.getByRole('button', { name: 'Inspect artwork' }).tap()
   await phone
     .getByRole('heading', { name: 'Wheat Field with Cypresses' })
     .waitFor({ timeout: 10000 })
   await phone.getByRole('button', { name: 'Close artwork information' }).tap()
   await movement.waitFor({ timeout: 10000 })
-  // Look back toward the connecting passage, then hold the physical touch control.
-  await drag(281, 404, -236, 21)
+  // Start a new visit at its approved spawn for the independent walking/stairs
+  // assertion, rather than relying on the previous gesture's final position.
+  await phone.getByRole('button', { name: 'Pause visit' }).tap()
+  await phone.getByRole('button', { name: 'Exit to home' }).tap()
+  await enter(phone)
+  await ready(phone)
+  await phone.getByRole('button', { name: 'Start exploring' }).tap()
+  await movement.waitFor({ timeout: 10000 })
   const forward = await movement.boundingBox()
   assert.ok(forward)
   await touch('touchStart', [

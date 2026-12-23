@@ -10,7 +10,7 @@ Development is organized into phases. The implementation includes a first-person
 
 ## Project Status
 
-**Current development stage:** Phase 8 — the public gallery and Noora Studio are online. The owner accepted 3D entry on their connection at [PR #14](https://github.com/mohammad767/NooraGalary/pull/14) (`12f3d61`). The current public deployment is [PR #15](https://github.com/mohammad767/NooraGalary/pull/15) (`69f8d2a`, 2026-12-23), with the post-release validation, login protection, conditional HTTP caching and documentation fixes. All four main CI workflows and live HTTP/asset checks succeeded. Owner testing of the updated public build remains separate.
+**Current development stage:** Phase 8 — the public gallery and Noora Studio are online. The owner accepted 3D entry on their connection at [PR #14](https://github.com/mohammad767/NooraGalary/pull/14) (`12f3d61`). The public backend is [PR #15](https://github.com/mohammad767/NooraGalary/pull/15) (`69f8d2a`, 2026-12-23), with post-release validation, login protection and conditional caching. The public frontend now includes [PR #16](https://github.com/mohammad767/NooraGalary/pull/16) (`6010cea`), mobile touch controls, while preserving desktop controls. The updated engine fragments and API health were verified live; physical phone acceptance remains separate.
 
 - [Live gallery (Render Static)](https://noora-gallery-web.onrender.com/)
 - [Noora Studio (Django Admin)](https://noora-gallery.onrender.com/admin/)
@@ -209,7 +209,7 @@ http://localhost:5173
 
 From the landing page, choose **Enter gallery**, wait for the room and artwork images, then click **Start exploring**. Use WASD to move, the mouse to look, **E** to inspect an artwork, **P** or **Esc** to pause, and **Exit to home** to leave. Room 02 is the junction: take the forward staircase to Room 03 (Colour & form) and turn into Room 04 (Van Gogh salon), or use the side staircase to descend to Room 05 (Heritage vault) and walk to Room 06 (Works on paper). Six rooms on three levels contain 24 works, four per room. The HUD identifies the level and connected rooms. The HUD reports the current room or passage and keeps the total inspected artwork count. Closing an artwork panel attempts to recapture the mouse in the click gesture; if that fails, the pause screen offers a retry.
 
-The responsive **Browse collection** path works without WebGL, a mouse, or a keyboard. Phase 5 originally required a mouse and keyboard. The mobile-controls branch adds a touch-only D-pad, drag-to-look, Inspect and Pause to the same 3D scene, without requesting Pointer Lock; mouse/keyboard remain unchanged. The collection is still the fallback for devices without WebGL.
+The responsive **Browse collection** path works without WebGL, a mouse, or a keyboard. Phase 5 originally required a mouse and keyboard. PR #16 adds a touch-only D-pad, drag-to-look, Inspect and Pause to the same 3D scene, without requesting Pointer Lock; mouse/keyboard remain unchanged. The collection is still the fallback for devices without WebGL.
 
 ## Full-stack development — Django + PostgreSQL
 

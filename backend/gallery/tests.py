@@ -1,3 +1,170 @@
-from django.test import TestCase
+"""Regression tests for the public gallery snapshot and demo-data import."""
 
-# Create your tests here.
+import json
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from urllib.parse import urlsplit
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.db import IntegrityError, transaction
+from django.test import TestCase, override_settings
+
+from .management.commands import seed_gallery
+from .models import Artwork, ArtworkPlacement, Gallery, Passage, Room
+
+
+SNAPSHOT_URL = "/api/v1/galleries/noora-gallery/snapshot/"
+FIXTURE = Path(settings.BASE_DIR).parent / "docs/api/gallery-snapshot.example.json"
+
+
+class IsolatedMediaTestCase(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        media = TemporaryDirectory()
+        cls.media_path = Path(media.name)
+        cls.addClassCleanup(media.cleanup)
+        override = override_settings(MEDIA_ROOT=media.name)
+        override.enable()
+        cls.addClassCleanup(override.disable)
+        super().setUpClass()
+
+
+class SnapshotTests(IsolatedMediaTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_gallery", publish=True, stdout=StringIO())
+        cls.expected = json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+    def test_published_snapshot_matches_approved_fixture_with_four_queries(self):
+        with self.assertNumQueries(4):
+            response = self.client.get(SNAPSHOT_URL)
+        self.assertEqual(response.status_code, 200)
+        actual = response.json()
+        self.assertEqual(actual["schema_version"], 1)
+        self.assertEqual(actual["gallery"], self.expected["gallery"])
+        self.assertEqual(len(actual["rooms"]), 6)
+        self.assertEqual(len(actual["passages"]), 5)
+        self.assertEqual(len(actual["artworks"]), 24)
+
+        def by_id(records):
+            return {record["id"]: record for record in records}
+
+        self.assertEqual(by_id(actual["rooms"]), by_id(self.expected["rooms"]))
+        self.assertEqual(
+            by_id(actual["passages"]),
+            by_id([
+                {**passage, "steps": passage.get("steps", 0)}
+                for passage in self.expected["passages"]
+            ]),
+        )
+
+        expected_artists = {
+            row["id"]: row["name"] for row in self.expected["artists"]
+        }
+        actual_artists = {
+            row["id"]: row["name"] for row in actual["artists"]
+        }
+        self.assertEqual(set(actual_artists.values()), set(expected_artists.values()))
+
+        for artwork in actual["artworks"]:
+            expected = by_id(self.expected["artworks"])[artwork["id"]]
+            self.assertEqual(
+                actual_artists[artwork["artist_id"]],
+                expected_artists[expected["artist_id"]],
+            )
+            self.assertEqual(artwork["placement"], expected["placement"])
+            self.assertEqual(urlsplit(artwork["image_url"]).path, expected["image_url"])
+            for field in ("title", "description", "source_url", "source_credit",
+                          "date_display", "year", "medium", "dimensions"):
+                value = expected.get(field)
+                if value is None and field != "year":
+                    value = ""
+                self.assertEqual(artwork[field], value, f"{artwork['id']}.{field}")
+
+    def test_all_media_files_exist_and_api_returns_absolute_urls(self):
+        data = self.client.get(SNAPSHOT_URL).json()
+        for row in data["artworks"]:
+            with self.subTest(artwork=row["id"]):
+                artwork = Artwork.objects.get(slug=row["id"])
+                self.assertTrue(artwork.image.storage.exists(artwork.image.name))
+                self.assertEqual(urlsplit(row["image_url"]).netloc, "testserver")
+                self.assertTrue(row["image_url"].endswith(".webp"))
+
+    def test_public_read_only_and_cors(self):
+        response = self.client.get(SNAPSHOT_URL, HTTP_ORIGIN="http://localhost:5173")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["Access-Control-Allow-Origin"], "http://localhost:5173")
+        other = self.client.get(SNAPSHOT_URL, HTTP_ORIGIN="https://unauthorized.example")
+        self.assertNotIn("Access-Control-Allow-Origin", other.headers)
+        self.assertEqual(self.client.post(SNAPSHOT_URL).status_code, 405)
+        self.assertEqual(
+            self.client.get("/api/v1/galleries/missing/snapshot/").status_code, 404
+        )
+
+    def test_unpublished_gallery_is_hidden(self):
+        Gallery.objects.filter(slug="noora-gallery").update(is_published=False)
+        self.assertEqual(self.client.get(SNAPSHOT_URL).status_code, 404)
+
+    def test_empty_artwork_catalog_remains_a_valid_gallery(self):
+        ArtworkPlacement.objects.all().delete()
+        response = self.client.get(SNAPSHOT_URL)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["artworks"], [])
+        self.assertEqual(response.json()["artists"], [])
+        self.assertEqual(len(response.json()["rooms"]), 6)
+
+    def test_invalid_layout_is_rejected(self):
+        start = Room.objects.get(slug="main-gallery")
+        Room.objects.filter(slug="print-portrait").update(x=start.x, y=start.y, z=start.z)
+        self.assertEqual(self.client.get(SNAPSHOT_URL).status_code, 409)
+
+    def test_reverse_passage_duplicate_is_rejected_by_database(self):
+        passage = Passage.objects.first()
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Passage.objects.create(
+                slug="reverse-duplicate",
+                from_room=passage.to_room,
+                to_room=passage.from_room,
+                width=passage.width,
+                height=passage.height,
+                steps=passage.steps,
+            )
+
+    def test_seed_repeat_does_not_change_records_or_files(self):
+        original_files = sorted(self.media_path.rglob("*.webp"))
+        output = StringIO()
+        call_command("seed_gallery", publish=True, stdout=output)
+        self.assertIn("already exists", output.getvalue())
+        self.assertEqual(Gallery.objects.count(), 1)
+        self.assertEqual(Room.objects.count(), 6)
+        self.assertEqual(Artwork.objects.count(), 24)
+        self.assertEqual(ArtworkPlacement.objects.count(), 24)
+        self.assertEqual(sorted(self.media_path.rglob("*.webp")), original_files)
+
+
+class SeedRollbackTests(IsolatedMediaTestCase):
+    def test_failed_import_rolls_back_rows_and_new_media_only(self):
+        first_image = json.loads(FIXTURE.read_text(encoding="utf-8"))["artworks"][0]["image_url"]
+        existing = self.media_path / "artworks" / Path(first_image).name
+        existing.parent.mkdir(parents=True, exist_ok=True)
+        existing.write_bytes(b"existing file must survive")
+        original_save = seed_gallery.save_validated
+
+        def fail_on_placement(instance):
+            if isinstance(instance, ArtworkPlacement):
+                raise ValidationError("Intentional import test failure.")
+            return original_save(instance)
+
+        # No fixture file is modified. Trigger failure after a media save.
+        with patch.object(seed_gallery, "save_validated", side_effect=fail_on_placement):
+            with self.assertRaises(CommandError):
+                call_command("seed_gallery", publish=True, stdout=StringIO())
+        for model in (Gallery, Room, Passage, Artwork, ArtworkPlacement):
+            self.assertFalse(model.objects.exists())
+        self.assertEqual(list(self.media_path.rglob("*.webp")), [existing])
+        self.assertEqual(existing.read_bytes(), b"existing file must survive")

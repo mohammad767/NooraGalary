@@ -47,3 +47,6 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Verify lazy 3D chunk size budgets
+        run: node scripts/check-build-assets.mjs

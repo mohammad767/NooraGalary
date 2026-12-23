@@ -52,3 +52,16 @@ python manage.py test gallery --noinput
 Use the same DEBUG setting for comparisons; DEBUG=False is preferred with local allowed hosts configured. The benchmark reports successful throughput, mean/median/p95/worst HTTP latency, encoded body size, catalog counts and errors. It makes independent HTTP connections, validates the response after timing, and stops on a failed warm-up. It is not a production load test or a claim of max user capacity.
 
 Backend CI also includes a diagnostic PostgreSQL 17 benchmark when manually dispatched or pushed to the backend optimization branch; timings are reported without arbitrary performance assertions. Production worker/process tuning, true network performance, storage/CDN and deployment remain separate. Revisit database indexing or caching only if measured query costs, traffic or catalog growth justify the added complexity and invalidation design.
+
+
+## PostgreSQL 17 CI evidence (2026-12-23)
+
+[Backend CI run](https://github.com/mohammad767/NooraGalary/actions/runs/51297543687) at code commit `e054b1c`: all ten Django tests passed with PostgreSQL 17; 600 measured HTTP requests succeeded, with zero errors and consistent record counts.
+
+| Concurrent requests | Identity P95 | Gzip P95 | Identity req/s | Gzip req/s |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 24.95 ms | 24.28 ms | 45.02 | 44.90 |
+| 5 | 102.69 ms | 106.22 ms | 64.80 | 63.55 |
+| 10 | 209.08 ms | 221.48 ms | 63.52 | 61.35 |
+
+Identity 19,786 bytes, gzip 4,086–4,185 bytes (approximately 79% fewer body bytes). The small latency/throughput cost at higher concurrency is expected overhead plus run variation; this is a transfer-size optimization, not a proven latency improvement. The test uses Django's development server in CI, not a production worker setup. Frontend and Backend push/PR checks succeeded at the code commit. No evidence currently warrants Redis or extra database indexes. Owner acceptance remains pending.

@@ -4,19 +4,19 @@ An immersive 3D virtual art gallery where visitors can explore artworks through 
 
 ## Project Overview
 
-NooraGalary is a web-based virtual art gallery. Visitors can navigate a gallery room using first-person controls, target and select artworks, and inspect artwork information.
+NooraGalary is a web-based virtual art gallery. Visitors can navigate connected gallery rooms using first-person controls, target and select artworks, and inspect artwork information.
 
-Development is organized into phases. The current implementation includes the first gallery room, a first-person controller, and the initial artwork system. Phase 5 adds the landing page, visit lifecycle, responsive collection, and accessibility/error states.
+Development is organized into phases. The implementation includes a first-person controller, the artwork system, the Phase 5 landing/visit/collection experience, and the Phase 6 data-driven multi-room gallery.
 
 ## Project Status
 
-**Current development stage:** Phase 5 — UI & User Experience implemented and accepted by the owner on 2026-12-23 ([PR #3](https://github.com/mohammad767/NooraGalary/pull/3)); Phase 6 — Multi-Room Architecture is next.
+**Current development stage:** Phase 6 — Multi-Room Architecture implemented on `feature/phase-6-multi-room`, pending owner acceptance and merge. Phase 5 was accepted and merged in [PR #3](https://github.com/mohammad767/NooraGalary/pull/3).
 
 ### Implemented
 
 - React + Vite + TypeScript frontend.
 - Three.js rendering through React Three Fiber.
-- A 3D gallery room with floor, ceiling, walls, and a central entrance.
+- Three independently defined gallery rooms and two traversable passages, with geometry and fixed colliders generated from one layout.
 - First-person WASD movement, Pointer Lock, and Rapier-based collision handling.
 - Sample artwork data from The Met Open Access collection, local WebP textures and 3D frames.
 - Center-screen artwork targeting and selection with the `E` key.
@@ -25,14 +25,16 @@ Development is organized into phases. The current implementation includes the fi
 - Responsive landing page and searchable collection, with a WebGL-free artwork detail experience.
 - On-demand 3D scene loading, progress, persistent pause/resume, exit, and recoverable error states.
 - Keyboard-accessible dialogs and reduced-motion support.
+- Live room/passage HUD, room-filtered collection, room-local artwork placement and a data-driven player spawn.
+- Current/adjacent-room artwork residency with explicit texture disposal on unloading.
 
 ### Stabilization acceptance
 
-CC-04: camera position/rotation synchronize after Rapier interpolation and before artwork raycasting, with a fresh camera world matrix. The stabilization branch was merged in [PR #1](https://github.com/mohammad767/NooraGalary/pull/1) (`1ea0132`) after passing 12 unit tests, 18 Chromium integration checks and the production asset checks. The project owner subsequently confirmed the local browser checks, including simultaneous WASD and mouse movement, six images, artwork inspection and the entrance blocker. Phase 5 builds on that accepted baseline.
+CC-04: camera position/rotation synchronize after Rapier interpolation and before artwork raycasting, with a fresh camera world matrix. The stabilization branch was merged in [PR #1](https://github.com/mohammad767/NooraGalary/pull/1) (`1ea0132`) after passing 12 unit tests, 18 Chromium integration checks and the production asset checks. The project owner subsequently confirmed the local browser checks, including simultaneous WASD and mouse movement, six images, artwork inspection and the entrance blocker. Phase 5 built on that accepted baseline; Phase 6 replaces the temporary single-room blocker with genuinely traversable internal passages and sealed exterior walls.
 
 ### Current stabilization notes
 
-- An invisible collider has been added across the central entrance to prevent the visitor from leaving the gallery through it. Because the collider occupies the opening, its effect on entering from outside should be considered if an external entry flow is introduced.
+- The earlier single-room entrance blocker is superseded by layout-derived shared geometry and colliders: internal doorways and passages are open, both exterior end walls closed, and floors continuous.
 - A failed artwork image is contained by an error boundary around that artwork's image rendering. Other artworks and the information/selection flow remain available.
 
 ## Technology Stack
@@ -73,7 +75,7 @@ CC-04: camera position/rotation synchronize after Rapier interpolation and befor
 - Interactive artwork targeting and selection.
 - Artwork information panels.
 - Artwork image loading and per-artwork error isolation.
-- Support for multiple gallery rooms in future phases.
+- Three connected rooms with independent identities, local artwork coordinates, passage detection and resource management.
 
 ## Project Structure
 
@@ -119,17 +121,23 @@ NooraGalary/
         │   │   ├── data/mockArtworks.ts
         │   │   ├── types/artwork.types.ts
         │   │   └── utils/artworkPlacement.ts
+        │   ├── gallery/
+        │   │   ├── gallery.types.ts
+        │   │   ├── galleryData.ts
+        │   │   └── galleryLayout.ts
         │   └── visit/visitState.ts
         ├── hooks/useDialogFocus.ts
         └── scenes/
             ├── GalleryCanvas.tsx
             ├── GalleryScene.tsx
+            ├── gallerySpawn.ts
             ├── GalleryErrorBoundary.tsx
             ├── physics/GalleryPhysics.tsx
             └── objects/
                 ├── FoundationObjects.tsx
                 ├── GalleryRoom.tsx
                 ├── GalleryRoomColliders.tsx
+                ├── GalleryPassage.tsx
                 └── artworks/
                     ├── ArtworkErrorBoundary.tsx
                     ├── ArtworkFrame.tsx
@@ -173,7 +181,7 @@ http://localhost:5173
 
 ### Visit the gallery
 
-From the landing page, choose **Enter gallery**, wait for the room and artwork images, then click **Start exploring**. Use WASD to move, the mouse to look, **E** to inspect an artwork, **P** or **Esc** to pause, and **Exit to home** to leave. Closing an artwork panel attempts to recapture the mouse in the click gesture; if that fails, the pause screen offers a retry.
+From the landing page, choose **Enter gallery**, wait for the room and artwork images, then click **Start exploring**. Use WASD to move, the mouse to look, **E** to inspect an artwork, **P** or **Esc** to pause, and **Exit to home** to leave. Walk through the open doors and passages to move between Room 01 (Light & landscape), Room 02 (Print & portrait), and Room 03 (Colour & form). The HUD reports the current room or passage and keeps the total inspected artwork count. Closing an artwork panel attempts to recapture the mouse in the click gesture; if that fails, the pause screen offers a retry.
 
 The responsive **Browse collection** path works without WebGL, a mouse, or a keyboard. The 3D first-person controls still require a mouse and keyboard; touch locomotion is not part of Phase 5.
 
@@ -191,7 +199,7 @@ Run these commands from the `frontend/` directory.
 | `npm run format` | Format project files with Prettier |
 | `npm run format:check` | Check code formatting |
 
-Run `npm test` after installing the locked dependencies. The 19 unit tests cover movement, camera synchronization, artwork filtering, bundled assets and visit state transitions using Node.js native TypeScript stripping. Browser/WebGL/Pointer Lock and physics integration are verified separately.
+Run `npm test` after installing the locked dependencies. The 28 unit tests cover movement, camera synchronization, artwork filtering, bundled assets, visit state, room topology, corridor geometry and resource selection using Node.js native TypeScript stripping. Browser/WebGL/Pointer Lock and physics integration are verified separately.
 
 ### Continuous integration
 
@@ -207,6 +215,7 @@ Run `npm test` after installing the locked dependencies. The 19 unit tests cover
 | `docs/progress.md` | Implementation status, verification evidence, and known issues |
 | `docs/artwork-assets.md` | Local artwork sources and rights evidence |
 | `docs/development/phase-5-validation.md` | Phase 5 validation, limitations and acceptance checklist |
+| `docs/development/phase-6-validation.md` | Multi-room layout, resource policy and Phase 6 verification |
 
 ## Development Principles
 

@@ -18,3 +18,15 @@ The Met's [Open Access policy](https://www.metmuseum.org/policies/image-resource
 All files live in `frontend/public/assets/artworks/` and are served from `/assets/artworks/` by Vite. Browser display makes no request to The Met or Unsplash. Artwork metadata in the sample provider follows the Met catalogue; descriptions are project-written visual summaries. Approximate dates are retained in `dateDisplay`, not represented as exact years.
 
 Keep this inventory when replacing or adding new artwork. Verify the rights of both the work and the digital reproduction, include source and license, and avoid using external image CDN references as an implicit permission grant.
+
+## Phase 6 room assignment
+
+The six licensed files, internal IDs, source metadata and rights status above remain unchanged. Phase 6 changes placement from single-room world coordinates to room-local coordinates:
+
+| Room | Internal IDs |
+| --- | --- |
+| Room 01 — Light & landscape (`main-gallery`) | `quiet-study`, `golden-hour` |
+| Room 02 — Print & portrait (`print-portrait`) | `blue-distance`, `form-and-shadow` |
+| Room 03 — Colour & form (`color-form`) | `after-the-rain`, `open-composition` |
+
+Each room mounts its artwork group at its world center. The collection continues to expose all six works even when distant 3D textures are not resident.

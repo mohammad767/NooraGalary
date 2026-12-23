@@ -1,9 +1,9 @@
 # معماری فنی پروژه NooraGalary
 
-> وضعیت سند: بازبینی‌شده پس از پیاده‌سازی و پذیرش Phase 5
+> وضعیت سند: بازبینی‌شده پس از پیاده‌سازی Phase 6 (در انتظار پذیرش کاربر)
 > آخرین بازبینی: 2026-12-23
-> Commit مبنای Phase 5: `54a03dd` روی main
-> شاخه مبنای بررسی: `feature/phase-5-ui-ux`
+> Commit مبنای Phase 6: `d3947d8` روی main
+> شاخه مبنای بررسی: `feature/phase-6-multi-room`
 > مرجع محصول و معماری: `Virtual Art Gallery Project Context`
 
 ## 1. هدف و محدوده
@@ -16,7 +16,7 @@ NooraGalary یک گالری هنری سه‌بعدی تحت وب است. تجر�
 
 آخرین وضعیت بررسی‌شده در GitHub:
 
-- شاخه بررسی‌شده: `feature/phase-5-ui-ux`، مبتنی بر main در `54a03dd`؛ پایدارسازی قبلی در `1ea0132` پذیرفته شده است.
+- شاخه بررسی‌شده: `feature/phase-6-multi-room`، مبتنی بر main در `d3947d8`؛ Phase 5 پذیرفته و ادغام شده است.
 - Phase 4 در Commitهای پیشین در `main` ادغام شده و شامل Artwork Model، Mock Data، رندر تابلو، Raycasting، پنل اطلاعات و چرخه توقف/ازسرگیری کنترلر است.
 - همه اصلاحات پایدارسازی CC-01 تا CC-08 در main ادغام شده‌اند؛ شش تصویر محلی، تست‌های واحد، و همگام‌سازی دوربین/فیزیک و Raycast در نسخه فعلی موجودند.
 
@@ -65,17 +65,23 @@ NooraGalary/
         │   │   ├── data/mockArtworks.ts
         │   │   ├── types/artwork.types.ts
         │   │   └── utils/artworkPlacement.ts
+        │   ├── gallery/
+        │   │   ├── gallery.types.ts
+        │   │   ├── galleryData.ts
+        │   │   └── galleryLayout.ts
         │   └── visit/visitState.ts
         ├── hooks/useDialogFocus.ts
         └── scenes/
             ├── GalleryCanvas.tsx
             ├── GalleryScene.tsx
+            ├── gallerySpawn.ts
             ├── GalleryErrorBoundary.tsx
             ├── physics/GalleryPhysics.tsx
             └── objects/
                 ├── FoundationObjects.tsx
                 ├── GalleryRoom.tsx
                 ├── GalleryRoomColliders.tsx
+                ├── GalleryPassage.tsx
                 └── artworks/
                     ├── ArtworkErrorBoundary.tsx
                     ├── ArtworkFrame.tsx
@@ -467,7 +473,7 @@ This mechanism isolates rendering errors handled by React Error Boundaries. It s
 
 `frontend/src/scenes/objects/GalleryRoomColliders.tsx` contains an additional invisible `CuboidCollider` centered at `[0, 1.4, 8]` with half-extents `[1.2, 1.4, 0.1]`. It occupies the central entrance opening and blocks the visitor from leaving through that opening.
 
-The collider is a solid, two-sided physical barrier; it does not implement a one-way exit. If visitors must later enter the gallery through this opening from outside, the collision design will need to be revisited.
+The collider was a solid, two-sided physical barrier in the historical single-room snapshot. Phase 6 supersedes it with generated doorways, passages and sealed external end walls (§16).
 
 ### CC-05 — Local artwork assets
 
@@ -499,3 +505,25 @@ The previous physics/camera/Raycast ordering remains intact. The controller's in
 The 3D experience is intended for mouse and keyboard. Smaller and touch devices can browse every artwork with responsive HTML UI; mobile touch locomotion, multi-room transitions, backend APIs, and full performance optimization are outside this phase. See `docs/development/phase-5-validation.md` for verification and owner acceptance.
 
 **Owner acceptance:** On 2026-12-23 the owner reported successful local testing of the Phase 5 flow and approved merging [PR #3](https://github.com/mohammad767/NooraGalary/pull/3). The browser automation and its synthetic-mouse limitation are recorded separately in the validation checklist.
+
+## 16. Phase 6 — Multi-Room Architecture
+
+### Domain model and topology
+
+`frontend/src/features/gallery/gallery.types.ts` defines Gallery, Room, Passage, Location and GeometryPart contracts; `galleryData.ts` holds independent room identities, titles, dimensions, world centers, themes and the spawn room/local offset/yaw. The current topology is three aligned rooms on the Z axis, connected by two four-unit passages. Room 01: 12×16, room 02: 10×14, room 03: 12×16 (width × length); all rooms are 4.5 units high. Passages have 2.4-unit clear width and 2.8-unit height. A room's artwork coordinates are local; its group transforms them into world coordinates.
+
+### Geometry, physics and navigation
+
+`galleryLayout.ts` generates the floor, ceiling, walls and doorway lintels from room dimensions and explicit passage endpoints. `GalleryRoom.tsx` and `GalleryPassage.tsx` render those same box specifications; `GalleryRoomColliders.tsx` creates fixed Rapier cuboids using their half-extents. Corridor floors overlap room thresholds; exterior end walls are closed and there is no blocker in an internal connection. All structural meshes/colliders remain present for reliable physics. All room themes use lightweight, fixed lights. `gallerySpawn.ts` derives player and camera spawn from the model.
+
+One RigidBody/controller and one Rapier world persist throughout the visit. Physics (-2), camera (-1), location recognition (-0.5) and raycasting (0) execute in that order. Location detection updates React only when the room/passage identity changes; there is no teleportation or reinitialization at a boundary. The HUD reports location, progress remains gallery-wide, and raycasting is enabled for the current room only, not neighbours or corridors.
+
+### Resource residency
+
+Initially mount the spawn room plus its immediate neighbour (4 works); the loading gate waits for their settled status and the controller, not distant art. In a room, mount that room and immediate neighbours; in a passage, mount its two endpoints. Geometry and fixed collision are not unloaded. Each mounted ArtworkImage owns its TextureLoader texture; cleanup calls dispose and ignores late callbacks. There is no permanent useLoader texture cache. Failures/timeouts settle into local fallbacks without blocking the visit. HTML image/browser HTTP cache is independent of the WebGL resource lifecycle. Entering the middle room temporarily loads all six works; a distant room's artwork meshes/materials/textures unmount as soon as residency changes and reload on return.
+
+### UI and scope
+
+The landing advertises three rooms, the Collection can filter by room and search room titles, the information panel displays room metadata, and the HUD changes on passages and rooms. Pause/Inspect/Resume, navigation and error handling remain in the Phase 5 reducer. The six existing licensed asset files and IDs are preserved and divided 2/2/2.
+
+This phase implements a straight three-room chain, not arbitrary branched/rotated layout editing, backend persistence, touch locomotion, or full optimization. See `docs/development/phase-6-validation.md`.

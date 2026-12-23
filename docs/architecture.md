@@ -1,6 +1,6 @@
 # معماری فنی پروژه NooraGalary
 
-> وضعیت سند: بازبینی‌شده پس از پیاده‌سازی Phase 5 (در انتظار پذیرش کاربر)
+> وضعیت سند: بازبینی‌شده پس از پیاده‌سازی و پذیرش Phase 5
 > آخرین بازبینی: 2026-12-23
 > Commit مبنای Phase 5: `54a03dd` روی main
 > شاخه مبنای بررسی: `feature/phase-5-ui-ux`
@@ -497,3 +497,5 @@ The previous physics/camera/Raycast ordering remains intact. The controller's in
 ### Scope and validation
 
 The 3D experience is intended for mouse and keyboard. Smaller and touch devices can browse every artwork with responsive HTML UI; mobile touch locomotion, multi-room transitions, backend APIs, and full performance optimization are outside this phase. See `docs/development/phase-5-validation.md` for verification and owner acceptance.
+
+**Owner acceptance:** On 2026-12-23 the owner reported successful local testing of the Phase 5 flow and approved merging [PR #3](https://github.com/mohammad767/NooraGalary/pull/3). The browser automation and its synthetic-mouse limitation are recorded separately in the validation checklist.

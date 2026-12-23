@@ -38,4 +38,8 @@ Browser validation: **37 checks passed** (27 production flow checks, 3 loading/W
 
 ## Limitations
 
-Browser automation uses headless Chromium with software WebGL, real Pointer Lock and keyboard events; relative mouse deltas are scripted for deterministic camera checks. The owner's local physical mouse/keyboard check and visual approval are still required before merging. The 3D visit is intentionally mouse-and-keyboard based; touch users have the responsive HTML collection, not touch locomotion. Existing Three.js/Rapier deprecation warnings and the large lazy 3D chunk remain; optimization is planned for Phase 8.
+Browser automation uses headless Chromium with software WebGL, real Pointer Lock and keyboard events; relative mouse deltas are scripted for deterministic camera checks. The owner subsequently reported successful local browser checks and accepted the phase on 2026-12-23, approving [PR #3](https://github.com/mohammad767/NooraGalary/pull/3) for merge. The 3D visit is intentionally mouse-and-keyboard based; touch users have the responsive HTML collection, not touch locomotion. Existing Three.js/Rapier deprecation warnings and the large lazy 3D chunk remain; optimization is planned for Phase 8.
+
+## Acceptance
+
+The owner confirmed the prompted local check (landing/entry, mouse and WASD, artwork selection, pause/resume and exit) on 2026-12-23. Pre-acceptance GitHub Actions push and pull-request checks for `f144ef6` both passed. See [PR run](https://github.com/mohammad767/NooraGalary/actions/runs/51263388468).

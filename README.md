@@ -10,7 +10,7 @@ Development is organized into phases. The current implementation includes the fi
 
 ## Project Status
 
-**Current development stage:** Phase 5 — UI & User Experience implemented on `feature/phase-5-ui-ux`; pending owner acceptance and merge into `main`.
+**Current development stage:** Phase 5 — UI & User Experience implemented and accepted by the owner on 2026-12-23 ([PR #3](https://github.com/mohammad767/NooraGalary/pull/3)); Phase 6 — Multi-Room Architecture is next.
 
 ### Implemented
 

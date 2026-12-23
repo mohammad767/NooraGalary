@@ -4,11 +4,17 @@ import { join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
 
 const PIECE_BYTES = 96 * 1024
+const mirrorBase = process.env.VITE_GALLERY_ENGINE_MIRROR_BASE_URL?.replace(/\/$/, '')
 const sha256 = (data: Uint8Array) => createHash('sha256').update(data).digest('hex')
 
 /** Losslessly segment final emitted 3D modules, without patching vendor code or
  * changing JavaScript module URLs. The service worker reassembles the same bytes. */
 export function resilientEngine(): Plugin {
+  if (mirrorBase) {
+    const url = new URL(mirrorBase)
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash)
+      throw new Error('Engine mirror must be a public HTTPS base URL')
+  }
   const workerTemplate = readFileSync(new URL('./engine-worker.mjs', import.meta.url), 'utf8')
   return {
     name: 'noora-resilient-engine',
@@ -41,7 +47,12 @@ export function resilientEngine(): Plugin {
               writeFileSync(join(directory, fileName), piece)
               emitted.add(fileName)
             }
-            parts.push({ url: `/${fileName}`, size: piece.length, sha256: hash })
+            parts.push({
+              url: `/${fileName}`,
+              size: piece.length,
+              sha256: hash,
+              ...(mirrorBase ? { mirror: `${mirrorBase}/${fileName.split('/').pop()}` } : {}),
+            })
           }
           assets.push({
             url: `/${module.fileName}`,

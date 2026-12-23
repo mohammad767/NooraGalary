@@ -25,7 +25,7 @@ import CollectionPage from './components/CollectionPage'
 import { VisitHUD, VisitOverlay } from './components/VisitOverlays'
 import GalleryErrorBoundary from '../scenes/GalleryErrorBoundary'
 import { loadGalleryEngine } from '../scenes/galleryEngineLoad'
-import { prepareEngineDelivery, subscribeEngineDelivery } from '../scenes/engineDelivery'
+import { prepareEngineDelivery, downloadEngineAssets } from '../scenes/engineDelivery'
 import './App.css'
 
 // The large 3D chunk remains deferred, but desktop visitors can warm its HTTP cache
@@ -65,7 +65,71 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
   }, [gallery, artworks, spawnLocation])
   const [state, dispatch] = useReducer(visitReducer, initialVisitState)
   const [engineStatus, setEngineStatus] = useState('')
-  useEffect(() => subscribeEngineDelivery(setEngineStatus), [])
+  const [engineProgress, setEngineProgress] = useState(0)
+  const [engineReady, setEngineReady] = useState(false)
+  const [downloadPaused, setDownloadPaused] = useState(false)
+  const [downloadAttempt, setDownloadAttempt] = useState(0)
+
+  useEffect(() => {
+    if (state.mode !== 'loading' || engineReady) return
+    let active = true
+    void downloadEngineAssets((status) => {
+      if (!active) return
+      if (status.type === 'progress') {
+        setEngineProgress((previous) =>
+          Math.max(
+            previous,
+            Math.floor((100 * status.verifiedBytes) / Math.max(status.totalBytes, 1)),
+          ),
+        )
+        setEngineStatus(`Verified ${status.verifiedParts}/${status.totalParts} engine pieces`)
+      } else {
+        setEngineStatus(
+          status.mirror
+            ? 'Reconnecting through backup server…'
+            : `Reconnecting (attempt ${status.attempt}/${status.attempts})…`,
+        )
+      }
+    })
+      .then((result) => {
+        if (!active) return
+        if (result === 'paused') {
+          setDownloadPaused(true)
+          setEngineStatus(
+            'Connection interrupted. Verified pieces are saved. Continue downloading when ready.',
+          )
+        } else {
+          setEngineReady(true)
+          if (result === 'ready') setEngineProgress(100)
+          setEngineStatus('Initializing the 3D engine…')
+        }
+      })
+      .catch(() => {
+        if (active) setDownloadPaused(true)
+      })
+    return () => {
+      active = false
+    }
+  }, [state.mode, state.attempt, engineReady, downloadAttempt])
+
+  const continueDownload = useCallback(() => {
+    setDownloadPaused(false)
+    setEngineStatus('Continuing from verified pieces…')
+    setDownloadAttempt((value) => value + 1)
+  }, [])
+
+  useEffect(() => {
+    if (!downloadPaused || state.mode !== 'loading' || engineReady) return
+    // Reconnect automatically up to three rounds, or immediately when the
+    // browser reports that connectivity returned. The button always works.
+    const reconnect = () => continueDownload()
+    window.addEventListener('online', reconnect)
+    const timer = downloadAttempt < 3 ? window.setTimeout(reconnect, 10000) : undefined
+    return () => {
+      window.removeEventListener('online', reconnect)
+      if (timer !== undefined) window.clearTimeout(timer)
+    }
+  }, [downloadPaused, state.mode, engineReady, downloadAttempt, continueDownload])
   const requestLockRef = useRef<(() => Promise<void>) | null>(null)
   const selectedArtwork = artworks.find((artwork) => artwork.id === state.selectedId)
   const sceneMounted = isSceneMounted(state.mode)
@@ -73,6 +137,10 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
   const browse = useCallback(() => dispatch({ type: 'collection' }), [])
   const enter = useCallback(() => {
     setEngineStatus('')
+    setEngineProgress(0)
+    setEngineReady(false)
+    setDownloadPaused(false)
+    setDownloadAttempt(0)
     dispatch({
       type: 'start',
       totalArtworks: artworks.length,
@@ -154,15 +222,15 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
   }, [state.mode, pause])
 
   useEffect(() => {
-    if (state.mode !== 'loading') return
+    if (state.mode !== 'loading' || !engineReady) return
     const timeout = window.setTimeout(() => {
       handleSceneError(
-        'The 3D engine could not initialize within five minutes. Reload to continue from verified cached pieces or browse the collection.',
+        'The verified 3D engine could not initialize. Reload or browse the collection.',
         true,
       )
-    }, 300000)
+    }, 120000)
     return () => window.clearTimeout(timeout)
-  }, [state.mode, handleSceneError])
+  }, [state.mode, engineReady, handleSceneError])
 
   // Keep the fast path (all initial paintings loaded), but a slow media host
   // must not prevent a visitor from entering a fully initialized physics scene.
@@ -217,7 +285,7 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
 
   return (
     <main className="visit" id="main-content" aria-label="Virtual gallery">
-      {sceneMounted && (
+      {sceneMounted && engineReady && (
         <GalleryErrorBoundary key={state.attempt} onError={handleSceneError}>
           <Suspense fallback={null}>
             <GalleryCanvas
@@ -248,6 +316,10 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
           onBrowse={browse}
           onRetry={enter}
           engineStatus={engineStatus}
+          engineProgress={engineProgress}
+          engineReady={engineReady}
+          downloadPaused={downloadPaused}
+          onContinueDownload={continueDownload}
         />
       )}
 

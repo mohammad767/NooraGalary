@@ -44,6 +44,10 @@ interface OverlayProps {
   onBrowse: () => void
   onRetry: () => void
   engineStatus?: string
+  engineProgress?: number
+  engineReady?: boolean
+  downloadPaused?: boolean
+  onContinueDownload?: () => void
 }
 
 export function VisitOverlay({
@@ -54,6 +58,10 @@ export function VisitOverlay({
   onBrowse,
   onRetry,
   engineStatus,
+  engineProgress = 0,
+  engineReady = false,
+  downloadPaused = false,
+  onContinueDownload,
 }: OverlayProps) {
   const ref = useDialogFocus<HTMLDivElement>()
   const { loaded, total } = getInitialLoadProgress(state)
@@ -100,10 +108,23 @@ export function VisitOverlay({
             <p role="status">
               {state.controllerReady
                 ? 'Preparing artworks. You can enter shortly…'
-                : 'Loading the 3D engine and preparing rooms…'}{' '}
+                : 'Downloading and verifying the 3D engine…'}{' '}
               {loaded}/{total} works
             </p>
             {engineStatus && !state.controllerReady && <p role="status">{engineStatus}</p>}
+            {!engineReady && (
+              <>
+                <progress aria-label="Engine download progress" max={100} value={engineProgress} />
+                <p className="visit-dialog__subtle">
+                  {engineProgress}% of the complete engine verified
+                </p>
+              </>
+            )}
+            {downloadPaused && (
+              <button className="button button--primary" type="button" onClick={onContinueDownload}>
+                Continue download
+              </button>
+            )}
             {state.controllerReady && (
               <progress aria-label="Gallery loading progress" max={100} value={progress} />
             )}

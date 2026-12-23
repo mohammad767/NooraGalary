@@ -35,6 +35,8 @@ export async function getPiece(piece, options = {}) {
     attempts = 4,
     timeoutMs = 25000,
     onRetry = () => {},
+    preferMirror = false,
+    onSourceSuccess = () => {},
   } = options
   const url = new URL(piece.url, origin).href
   try {
@@ -51,17 +53,25 @@ export async function getPiece(piece, options = {}) {
   }
 
   let failure
+  const sources = [url, ...(piece.mirror ? [piece.mirror] : [])]
+  if (preferMirror && piece.mirror) sources.reverse()
+  const missing = new Set()
   for (let attempt = 1; attempt <= attempts; attempt++) {
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), timeoutMs)
     try {
-      const response = await fetcher(url, {
+      const source = sources[(attempt - 1) % sources.length]
+      const response = await fetcher(source, {
         signal: controller.signal,
         cache: attempt === 1 ? 'default' : 'reload',
         credentials: 'omit',
         redirect: 'error',
       })
-      if (response.status === 404 || response.status === 410) throw new MissingEnginePiece()
+      if (response.status === 404 || response.status === 410) {
+        missing.add(source)
+        if (missing.size === sources.length) throw new MissingEnginePiece()
+        throw new Error('Engine piece not found on this origin')
+      }
       const bytes = await validateResponse(response, piece)
       if (cache) {
         try {
@@ -70,12 +80,13 @@ export async function getPiece(piece, options = {}) {
           // A full/private cache must not prevent a successful download.
         }
       }
+      onSourceSuccess(source !== url, attempt)
       return bytes
     } catch (error) {
       if (error instanceof MissingEnginePiece) throw error
       failure = error
       if (attempt < attempts) {
-        onRetry(attempt + 1, attempts)
+        onRetry(attempt + 1, attempts, sources[attempt % sources.length] !== url)
         await pause(500 * 2 ** (attempt - 1))
       }
     } finally {
@@ -128,28 +139,173 @@ function installWorker(config) {
   const assets = new Map(config.assets.map((asset) => [new URL(asset.url, origin).href, asset]))
   const limit = createLimiter(2)
   const pending = new Map()
+  // Keep the content-addressed pieces separately across releases. Physics
+  // modules often have identical bytes even when gallery code changes.
+  const piecesCacheName = 'noora-engine-pieces-v1'
+  const pieceMemory = new Map()
+  const moduleMemory = new Map()
+  const allPieces = new Map(
+    config.assets.flatMap((asset) => asset.parts.map((piece) => [piece.url, piece])),
+  )
+  const totalBytes = [...allPieces.values()].reduce((sum, piece) => sum + piece.size, 0)
+  const subscribers = new Set()
+  let preparing
+  let preferMirror = false
+
+  function report(data) {
+    for (const port of subscribers) {
+      try {
+        port.postMessage(data)
+      } catch {
+        subscribers.delete(port)
+      }
+    }
+  }
+
+  function progress() {
+    const verifiedBytes = [...pieceMemory.values()].reduce(
+      (sum, bytes) => sum + bytes.byteLength,
+      0,
+    )
+    report({
+      type: 'progress',
+      verifiedBytes,
+      totalBytes,
+      verifiedParts: pieceMemory.size,
+      totalParts: allPieces.size,
+    })
+  }
+
+  async function getSavedPiece(piece, cache) {
+    const url = new URL(piece.url, origin).href
+    // Migrate matching pieces from the earlier versioned downloader only.
+    try {
+      for (const name of await caches.keys()) {
+        if (!name.startsWith('noora-engine-') || name === piecesCacheName) continue
+        const response = await (await caches.open(name)).match(url)
+        if (!response) continue
+        try {
+          const bytes = await validateResponse(response, piece)
+          if (cache) await cache.put(url, new Response(bytes))
+          return bytes
+        } catch {
+          /* obsolete/corrupt piece: try another cache or network */
+        }
+      }
+    } catch {
+      /* storage optional */
+    }
+    return undefined
+  }
+
+  async function loadVerifiedPiece(piece, cache) {
+    const memory = pieceMemory.get(piece.url)
+    if (memory) return memory
+    const saved = await getSavedPiece(piece, cache)
+    const bytes =
+      saved ??
+      (await getPiece(piece, {
+        cache,
+        origin,
+        preferMirror,
+        // A successful failover makes that route the next piece's first choice.
+        onSourceSuccess: (mirror, attempt) => {
+          if (attempt > 1) preferMirror = mirror
+        },
+        onRetry: (attempt, attempts, mirror) =>
+          report({ type: 'retry', attempt, attempts, mirror }),
+      }))
+    pieceMemory.set(piece.url, bytes)
+    progress()
+    return bytes
+  }
+
+  async function prepareAll() {
+    let cache
+    let moduleCache
+    try {
+      cache = await caches.open(piecesCacheName)
+      moduleCache = await caches.open(cacheName)
+    } catch {
+      /* cache is optional */
+    }
+    // Start by validating cached parts, then attempt every missing piece.
+    // One bad piece cannot block every later piece in a module.
+    progress()
+    const results = await Promise.allSettled(
+      [...allPieces.values()].map((piece) => limit(() => loadVerifiedPiece(piece, cache))),
+    )
+    if (results.some((result) => result.status === 'rejected')) {
+      // If the release disappeared, use the existing bounded verified direct
+      // fallback; otherwise keep all good pieces and resume without importing.
+      const failures = results.filter((r) => r.status === 'rejected')
+      if (!failures.every((r) => r.reason instanceof MissingEnginePiece)) return false
+      await Promise.all([...assets.entries()].map(([url, asset]) => serve(asset, url)))
+      return true
+    }
+    for (const [url, asset] of assets) {
+      const bytes = await assembleAsset(asset, async (piece) => pieceMemory.get(piece.url))
+      moduleMemory.set(url, bytes)
+      try {
+        await moduleCache?.put(url, moduleResponse(bytes))
+      } catch {
+        /* memory fallback */
+      }
+    }
+    // Old caches are retained until migration and assembly succeed.
+    try {
+      const names = await caches.keys()
+      await Promise.all(
+        names
+          .filter(
+            (name) =>
+              name.startsWith('noora-engine-') && name !== cacheName && name !== piecesCacheName,
+          )
+          .map((name) => caches.delete(name)),
+      )
+      if (cache) {
+        const current = new Set([...allPieces.keys()].map((url) => new URL(url, origin).href))
+        for (const request of await cache.keys())
+          if (!current.has(request.url)) await cache.delete(request)
+      }
+    } catch {
+      /* cache cleanup optional */
+    }
+    return true
+  }
+
+  self.addEventListener('message', (event) => {
+    if (event.data?.type !== 'prepare-noora-engine' || !event.ports?.[0]) return
+    const port = event.ports[0]
+    subscribers.add(port)
+    progress()
+    if (!preparing) {
+      preparing = prepareAll()
+        .catch((error) => {
+          console.warn('Noora engine preparation paused', error)
+          return false
+        })
+        .finally(() => {
+          preparing = undefined
+        })
+    }
+    event.waitUntil(
+      preparing.then((ready) => {
+        try {
+          port.postMessage({ type: 'result', ready })
+        } finally {
+          subscribers.delete(port)
+          port.close()
+        }
+      }),
+    )
+  })
 
   self.addEventListener('install', (event) => {
     event.waitUntil(self.skipWaiting())
   })
   self.addEventListener('activate', (event) => {
-    // Don't delete another app's caches. Keep previously verified, hash-named
-    // pieces across reloads within this release; remove only old Noora versions.
-    event.waitUntil(
-      Promise.all([
-        self.clients.claim(),
-        caches
-          .keys()
-          .then((names) =>
-            Promise.all(
-              names
-                .filter((name) => name.startsWith('noora-engine-') && name !== cacheName)
-                .map((name) => caches.delete(name)),
-            ),
-          )
-          .catch(() => undefined),
-      ]),
-    )
+    event.waitUntil(self.clients.claim())
   })
 
   async function notify(clientId, data) {
@@ -172,6 +328,8 @@ function installWorker(config) {
   }
 
   async function serve(asset, url, clientId) {
+    const inMemory = moduleMemory.get(url)
+    if (inMemory) return moduleResponse(inMemory)
     let cache
     try {
       cache = await caches.open(cacheName)
@@ -229,6 +387,7 @@ function installWorker(config) {
     }
 
     const bytes = await pending.get(url)
+    moduleMemory.set(url, bytes)
     const response = moduleResponse(bytes)
     if (cache) {
       try {

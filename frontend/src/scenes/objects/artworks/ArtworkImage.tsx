@@ -1,6 +1,5 @@
-import { useEffect, useMemo } from 'react'
-import { useLoader } from '@react-three/fiber'
-import { SRGBColorSpace, TextureLoader } from 'three'
+import { useEffect, useState } from 'react'
+import { SRGBColorSpace, TextureLoader, type Texture } from 'three'
 
 interface ArtworkImageProps {
   artworkId: string
@@ -9,7 +8,11 @@ interface ArtworkImageProps {
   height: number
   onAspectRatioChange: (aspectRatio: number) => void
   onLoaded: () => void
+  onFailed: () => void
 }
+
+type ImageState =
+  { status: 'loading' } | { status: 'loaded'; texture: Texture } | { status: 'failed' }
 
 function ArtworkImage({
   artworkId,
@@ -18,36 +21,58 @@ function ArtworkImage({
   height,
   onAspectRatioChange,
   onLoaded,
+  onFailed,
 }: ArtworkImageProps) {
-  const loadedTexture = useLoader(TextureLoader, imageUrl)
-
-  // Clone the cached texture so this component never mutates useLoader's shared result.
-  const texture = useMemo(() => {
-    const artworkTexture = loadedTexture.clone()
-    artworkTexture.colorSpace = SRGBColorSpace
-    artworkTexture.needsUpdate = true
-    return artworkTexture
-  }, [loadedTexture])
+  const [image, setImage] = useState<ImageState>({ status: 'loading' })
 
   useEffect(() => {
-    const image = loadedTexture.image as HTMLImageElement
-
-    if (image.naturalWidth > 0 && image.naturalHeight > 0) {
-      onAspectRatioChange(image.naturalWidth / image.naturalHeight)
+    // Each mounted artwork owns its texture. No permanent useLoader cache or shared mutable texture.
+    let active = true
+    let settled = false
+    const fail = (reason: unknown) => {
+      if (!active || settled) return
+      settled = true
+      window.clearTimeout(timeout)
+      console.warn(`Artwork image unavailable: ${artworkId}`, reason)
+      setImage({ status: 'failed' })
+      onFailed()
     }
-    onLoaded()
-  }, [loadedTexture, onAspectRatioChange, onLoaded])
-
-  useEffect(() => {
+    const timeout = window.setTimeout(() => fail('Image load timed out'), 12000)
+    const texture = new TextureLoader().load(
+      imageUrl,
+      (loaded) => {
+        if (!active || settled) {
+          loaded.dispose()
+          return
+        }
+        settled = true
+        window.clearTimeout(timeout)
+        loaded.colorSpace = SRGBColorSpace
+        const source = loaded.image as HTMLImageElement
+        if (source.naturalWidth > 0 && source.naturalHeight > 0) {
+          onAspectRatioChange(source.naturalWidth / source.naturalHeight)
+        }
+        setImage({ status: 'loaded', texture: loaded })
+        onLoaded()
+      },
+      undefined,
+      fail,
+    )
     return () => {
+      active = false
+      window.clearTimeout(timeout)
       texture.dispose()
     }
-  }, [texture])
+  }, [artworkId, imageUrl, onAspectRatioChange, onLoaded, onFailed])
 
   return (
     <mesh userData={{ artworkId }} position={[0, 0, 0.065]}>
       <planeGeometry args={[width, height]} />
-      <meshBasicMaterial map={texture} toneMapped={false} />
+      {image.status === 'loaded' ? (
+        <meshBasicMaterial map={image.texture} toneMapped={false} />
+      ) : (
+        <meshBasicMaterial color={image.status === 'failed' ? '#5b5148' : '#82796d'} />
+      )}
     </mesh>
   )
 }

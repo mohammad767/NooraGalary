@@ -1,5 +1,8 @@
 import { useDialogFocus } from '../../hooks/useDialogFocus'
-import type { VisitState } from '../../features/visit/visitState'
+import { getInitialLoadProgress, type VisitState } from '../../features/visit/visitState'
+import { gallery } from '../../features/gallery/galleryData'
+import { findRoom } from '../../features/gallery/galleryLayout'
+import { mockArtworks } from '../../features/artworks/data/mockArtworks'
 
 export function ControlsGuide() {
   return (
@@ -43,13 +46,13 @@ interface OverlayProps {
 
 export function VisitOverlay({ state, onResume, onHome, onBrowse, onRetry }: OverlayProps) {
   const ref = useDialogFocus<HTMLDivElement>()
-  const loaded = Object.keys(state.loadedArtworks).length
+  const { loaded, total } = getInitialLoadProgress(state)
   const problemCount = Object.values(state.loadedArtworks).filter(
     (result) => result === 'failed',
   ).length
   const progress = Math.min(
     100,
-    Math.round(((loaded + Number(state.controllerReady)) / (state.totalArtworks + 1)) * 100),
+    Math.round(((loaded + Number(state.controllerReady)) / (total + 1)) * 100),
   )
   const loading = state.mode === 'loading'
   const error = state.mode === 'error'
@@ -85,7 +88,7 @@ export function VisitOverlay({ state, onResume, onHome, onBrowse, onRetry }: Ove
         {loading ? (
           <>
             <p role="status">
-              Preparing the room and artworks… {loaded}/{state.totalArtworks} works
+              Preparing the first rooms and artworks… {loaded}/{total} works
             </p>
             <progress aria-label="Gallery loading progress" max={100} value={progress} />
             <p className="visit-dialog__subtle">{progress}% complete</p>
@@ -99,7 +102,7 @@ export function VisitOverlay({ state, onResume, onHome, onBrowse, onRetry }: Ove
           <>
             <p>
               {ready
-                ? 'Select Start exploring to capture the mouse. Press Esc or P whenever you want to take a break.'
+                ? 'Select Start exploring to capture the mouse. Walk through the open passages to visit all three rooms. Press Esc or P to take a break.'
                 : 'Your place is saved while this visit remains open. Resume when you’re ready.'}
             </p>
             <ControlsGuide />
@@ -157,12 +160,42 @@ export function VisitOverlay({ state, onResume, onHome, onBrowse, onRetry }: Ove
 }
 
 export function VisitHUD({ state, onPause }: { state: VisitState; onPause: () => void }) {
+  const location = state.location
+  const currentRoom = location?.kind === 'room' ? findRoom(gallery, location.roomId) : null
+  const passage =
+    location?.kind === 'passage'
+      ? gallery.passages.find((entry) => entry.id === location.passageId)
+      : null
+  const roomArtworks = currentRoom
+    ? mockArtworks.filter((artwork) => artwork.placement.roomId === currentRoom.id)
+    : []
+  const pending = roomArtworks.filter((artwork) => !(artwork.id in state.loadedArtworks)).length
+  const failed = roomArtworks.filter(
+    (artwork) => state.loadedArtworks[artwork.id] === 'failed',
+  ).length
+  const roomLabel = currentRoom
+    ? `Room ${currentRoom.number} · ${currentRoom.title}`
+    : passage
+      ? `Passage ${findRoom(gallery, passage.fromRoomId).number} ↔ ${findRoom(gallery, passage.toRoomId).number}`
+      : 'Gallery'
   return (
     <>
       <header className="visit-hud">
         <div>
           <p className="eyebrow">NOORAGALARY</p>
-          <strong>Room 01</strong>
+          <strong data-testid="gallery-location" role="status">
+            {roomLabel}
+          </strong>
+          {pending > 0 && (
+            <span className="visit-hud__count" role="status">
+              Loading room artworks…
+            </span>
+          )}
+          {failed > 0 && (
+            <span className="visit-hud__count">
+              {failed} image{failed === 1 ? '' : 's'} unavailable
+            </span>
+          )}
           <span className="visit-hud__count">
             {state.viewedIds.length} / {state.totalArtworks} viewed
           </span>
@@ -180,7 +213,9 @@ export function VisitHUD({ state, onPause }: { state: VisitState; onPause: () =>
         <>
           <div className="gallery-crosshair" aria-hidden="true" />
           <div className="visit-hint">
-            {state.totalArtworks > 0 ? (
+            {passage ? (
+              'Walk through the passage to the next room'
+            ) : roomArtworks.length > 0 ? (
               <>
                 Aim at a work · press <kbd>E</kbd> to inspect
               </>

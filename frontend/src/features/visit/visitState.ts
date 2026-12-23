@@ -1,3 +1,5 @@
+import type { GalleryLocation } from '../gallery/gallery.types'
+
 export type VisitMode =
   | 'landing'
   | 'collection'
@@ -12,6 +14,8 @@ export type VisitMode =
 export interface VisitState {
   mode: VisitMode
   totalArtworks: number
+  initialArtworkIds: string[] | null
+  location: GalleryLocation | null
   loadedArtworks: Record<string, 'loaded' | 'failed'>
   controllerReady: boolean
   selectedId: string | null
@@ -23,9 +27,16 @@ export interface VisitState {
 export type VisitAction =
   | { type: 'home' }
   | { type: 'collection' }
-  | { type: 'start'; totalArtworks: number }
+  | {
+      type: 'start'
+      totalArtworks: number
+      initialArtworkIds?: string[]
+      location?: GalleryLocation
+    }
   | { type: 'controller-ready'; ready: boolean }
   | { type: 'asset-settled'; id: string; result: 'loaded' | 'failed' }
+  | { type: 'asset-released'; id: string }
+  | { type: 'location-change'; location: GalleryLocation }
   | { type: 'pointer-change'; locked: boolean }
   | { type: 'pointer-error'; message: string }
   | { type: 'inspect'; id: string }
@@ -35,6 +46,8 @@ export type VisitAction =
 export const initialVisitState: VisitState = {
   mode: 'landing',
   totalArtworks: 0,
+  initialArtworkIds: null,
+  location: null,
   loadedArtworks: {},
   controllerReady: false,
   selectedId: null,
@@ -51,12 +64,18 @@ export function canControl(mode: VisitMode): boolean {
   return mode === 'exploring'
 }
 
+export function getInitialLoadProgress(state: VisitState) {
+  const required = state.initialArtworkIds
+  const total = required?.length ?? state.totalArtworks
+  const loaded = required
+    ? required.filter((id) => id in state.loadedArtworks).length
+    : Object.keys(state.loadedArtworks).length
+  return { loaded, total }
+}
+
 function readyIfSettled(state: VisitState): VisitState {
-  if (
-    state.mode === 'loading' &&
-    state.controllerReady &&
-    Object.keys(state.loadedArtworks).length >= state.totalArtworks
-  ) {
+  const { loaded, total } = getInitialLoadProgress(state)
+  if (state.mode === 'loading' && state.controllerReady && loaded >= total) {
     return { ...state, mode: 'ready' }
   }
   return state
@@ -73,6 +92,8 @@ export function visitReducer(state: VisitState, action: VisitAction): VisitState
         ...initialVisitState,
         mode: 'loading',
         totalArtworks: action.totalArtworks,
+        initialArtworkIds: action.initialArtworkIds ?? null,
+        location: action.location ?? null,
         attempt: state.attempt + 1,
       }
     case 'controller-ready':
@@ -86,6 +107,14 @@ export function visitReducer(state: VisitState, action: VisitAction): VisitState
             loadedArtworks: { ...state.loadedArtworks, [action.id]: action.result },
           })
         : state
+    case 'asset-released': {
+      if (!isSceneMounted(state.mode) || !(action.id in state.loadedArtworks)) return state
+      const loadedArtworks = { ...state.loadedArtworks }
+      delete loadedArtworks[action.id]
+      return { ...state, loadedArtworks }
+    }
+    case 'location-change':
+      return isSceneMounted(state.mode) ? { ...state, location: action.location } : state
     case 'pointer-change':
       if (action.locked && (state.mode === 'ready' || state.mode === 'paused')) {
         return { ...state, mode: 'exploring', message: null }

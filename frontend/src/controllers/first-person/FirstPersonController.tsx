@@ -20,7 +20,6 @@ import {
   PLAYER_HALF_HEIGHT,
   PLAYER_MOVE_SPEED,
   PLAYER_RADIUS,
-  PLAYER_SPAWN_POSITION,
 } from './constants'
 
 import {
@@ -34,6 +33,7 @@ import type { FirstPersonControllerProps } from './types'
 
 function FirstPersonController({
   enabled = true,
+  spawnPosition,
   onPointerLockChange,
   onPointerLockError,
   onResumeRequestReady,
@@ -169,12 +169,7 @@ function FirstPersonController({
   }, -1)
 
   return (
-    <RigidBody
-      ref={bodyRef}
-      type="kinematicPosition"
-      colliders={false}
-      position={PLAYER_SPAWN_POSITION}
-    >
+    <RigidBody ref={bodyRef} type="kinematicPosition" colliders={false} position={spawnPosition}>
       <CapsuleCollider ref={colliderRef} args={[PLAYER_HALF_HEIGHT, PLAYER_RADIUS]} />
       <group ref={eyeAnchorRef} position={[0, PLAYER_EYE_HEIGHT, 0]} />
     </RigidBody>

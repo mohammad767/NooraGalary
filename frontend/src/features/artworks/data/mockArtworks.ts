@@ -1,4 +1,6 @@
 import type { Artwork } from '../types/artwork.types'
+import { gallery } from '../../gallery/galleryData.ts'
+import { placeArtworkOnWall } from '../../gallery/galleryLayout.ts'
 
 export const mockArtworks: Artwork[] = [
   {
@@ -13,12 +15,7 @@ export const mockArtworks: Artwork[] = [
     year: 1889,
     medium: 'Oil on canvas',
     dimensions: '28 13/16 × 36 3/4 in. (73.2 × 93.4 cm)',
-    placement: {
-      roomId: 'main-gallery',
-      position: [-5.82, 2.35, -4.6],
-      rotation: [0, Math.PI / 2, 0],
-      scale: 1,
-    },
+    placement: placeArtworkOnWall(gallery, 'main-gallery', 'left', -4.6),
   },
   {
     id: 'golden-hour',
@@ -32,12 +29,7 @@ export const mockArtworks: Artwork[] = [
     dateDisplay: 'ca. 1890',
     medium: 'Oil on canvas',
     dimensions: '28 3/4 x 36 3/8 in. (73 x 92.4 cm)',
-    placement: {
-      roomId: 'main-gallery',
-      position: [-5.82, 2.35, 0],
-      rotation: [0, Math.PI / 2, 0],
-      scale: 1,
-    },
+    placement: placeArtworkOnWall(gallery, 'main-gallery', 'right', 0),
   },
   {
     id: 'blue-distance',
@@ -51,12 +43,7 @@ export const mockArtworks: Artwork[] = [
     dateDisplay: 'ca. 1830–32',
     medium: 'Woodblock print; ink and color on paper',
     dimensions: '10 1/8 x 14 15/16 in. (25.7 x 37.9 cm)',
-    placement: {
-      roomId: 'main-gallery',
-      position: [-5.82, 2.35, 4.6],
-      rotation: [0, Math.PI / 2, 0],
-      scale: 1,
-    },
+    placement: placeArtworkOnWall(gallery, 'print-portrait', 'left', -4.6),
   },
   {
     id: 'form-and-shadow',
@@ -69,12 +56,7 @@ export const mockArtworks: Artwork[] = [
     dateDisplay: 'ca. 1769',
     medium: 'Oil on canvas',
     dimensions: '32 x 25 3/4 in. (81.3 x 65.4 cm)',
-    placement: {
-      roomId: 'main-gallery',
-      position: [5.82, 2.35, -4.6],
-      rotation: [0, -Math.PI / 2, 0],
-      scale: 1,
-    },
+    placement: placeArtworkOnWall(gallery, 'print-portrait', 'right', 0),
   },
   {
     id: 'after-the-rain',
@@ -88,12 +70,7 @@ export const mockArtworks: Artwork[] = [
     year: 1884,
     medium: 'Oil on canvas',
     dimensions: '27 3/4 x 41 in. (70.5 x 104.1 cm)',
-    placement: {
-      roomId: 'main-gallery',
-      position: [5.82, 2.35, 0],
-      rotation: [0, -Math.PI / 2, 0],
-      scale: 1,
-    },
+    placement: placeArtworkOnWall(gallery, 'color-form', 'left', -4.6),
   },
   {
     id: 'open-composition',
@@ -108,11 +85,6 @@ export const mockArtworks: Artwork[] = [
     year: 1890,
     medium: 'Oil on canvas',
     dimensions: '29 x 36 1/4 in. (73.7 x 92.1 cm)',
-    placement: {
-      roomId: 'main-gallery',
-      position: [5.82, 2.35, 4.6],
-      rotation: [0, -Math.PI / 2, 0],
-      scale: 1,
-    },
+    placement: placeArtworkOnWall(gallery, 'color-form', 'right', 0),
   },
 ]

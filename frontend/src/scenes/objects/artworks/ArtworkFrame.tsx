@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { Artwork } from '../../../features/artworks/types/artwork.types'
 import ArtworkErrorBoundary from './ArtworkErrorBoundary'
 import ArtworkImage from './ArtworkImage'
@@ -7,9 +7,15 @@ interface ArtworkFrameProps {
   artwork: Artwork
   isTargeted: boolean
   onArtworkSettled: (id: string, result: 'loaded' | 'failed') => void
+  onArtworkReleased: (id: string) => void
 }
 
-function ArtworkFrame({ artwork, isTargeted, onArtworkSettled }: ArtworkFrameProps) {
+function ArtworkFrame({
+  artwork,
+  isTargeted,
+  onArtworkSettled,
+  onArtworkReleased,
+}: ArtworkFrameProps) {
   const [aspectRatio, setAspectRatio] = useState(2 / 3)
   const handleAspectRatioChange = useCallback((nextAspectRatio: number) => {
     setAspectRatio(nextAspectRatio)
@@ -22,6 +28,11 @@ function ArtworkFrame({ artwork, isTargeted, onArtworkSettled }: ArtworkFramePro
   const handleFailed = useCallback(
     () => onArtworkSettled(artwork.id, 'failed'),
     [artwork.id, onArtworkSettled],
+  )
+
+  useEffect(
+    () => () => onArtworkReleased(artwork.id),
+    [artwork.id, artwork.imageUrl, onArtworkReleased],
   )
 
   const maxHeight = 1.55
@@ -73,23 +84,16 @@ function ArtworkFrame({ artwork, isTargeted, onArtworkSettled }: ArtworkFramePro
           />
         }
       >
-        <Suspense
-          fallback={
-            <mesh userData={{ artworkId: artwork.id }} position={[0, 0, 0.065]}>
-              <planeGeometry args={[imageWidth, imageHeight]} />
-              <meshBasicMaterial color="#82796d" />
-            </mesh>
-          }
-        >
-          <ArtworkImage
-            artworkId={artwork.id}
-            height={imageHeight}
-            imageUrl={artwork.imageUrl}
-            onAspectRatioChange={handleAspectRatioChange}
-            onLoaded={handleSettled}
-            width={imageWidth}
-          />
-        </Suspense>
+        <ArtworkImage
+          key={artwork.imageUrl}
+          artworkId={artwork.id}
+          height={imageHeight}
+          imageUrl={artwork.imageUrl}
+          onAspectRatioChange={handleAspectRatioChange}
+          onLoaded={handleSettled}
+          onFailed={handleFailed}
+          width={imageWidth}
+        />
       </ArtworkErrorBoundary>
     </group>
   )

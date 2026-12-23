@@ -1,7 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useReducer, useRef } from 'react'
 import ArtworkInfoPanel from '../features/artworks/components/ArtworkInfoPanel'
 import { mockArtworks } from '../features/artworks/data/mockArtworks'
-import { getArtworksForRoom } from '../features/artworks/utils/artworkPlacement'
+import { gallery } from '../features/gallery/galleryData'
+import { getMountedRoomIds } from '../features/gallery/galleryLayout'
+import type { GalleryLocation } from '../features/gallery/gallery.types'
 import {
   canControl,
   initialVisitState,
@@ -15,7 +17,12 @@ import GalleryErrorBoundary from '../scenes/GalleryErrorBoundary'
 import './App.css'
 
 const GalleryCanvas = lazy(() => import('../scenes/GalleryCanvas'))
-const artworks = getArtworksForRoom(mockArtworks, 'main-gallery')
+const artworks = mockArtworks
+const spawnLocation: GalleryLocation = { kind: 'room', roomId: gallery.spawnRoomId }
+const initialRooms = getMountedRoomIds(gallery, spawnLocation)
+const initialArtworkIds = artworks
+  .filter((artwork) => initialRooms.includes(artwork.placement.roomId))
+  .map((artwork) => artwork.id)
 
 function App() {
   const [state, dispatch] = useReducer(visitReducer, initialVisitState)
@@ -24,7 +31,16 @@ function App() {
   const sceneMounted = isSceneMounted(state.mode)
   const home = useCallback(() => dispatch({ type: 'home' }), [])
   const browse = useCallback(() => dispatch({ type: 'collection' }), [])
-  const enter = useCallback(() => dispatch({ type: 'start', totalArtworks: artworks.length }), [])
+  const enter = useCallback(
+    () =>
+      dispatch({
+        type: 'start',
+        totalArtworks: artworks.length,
+        initialArtworkIds,
+        location: spawnLocation,
+      }),
+    [],
+  )
   const handleSelect = useCallback((id: string) => {
     if (artworks.some((artwork) => artwork.id === id)) dispatch({ type: 'inspect', id })
   }, [])
@@ -43,6 +59,14 @@ function App() {
   const handleArtworkSettled = useCallback((id: string, result: 'loaded' | 'failed') => {
     dispatch({ type: 'asset-settled', id, result })
   }, [])
+  const handleArtworkReleased = useCallback(
+    (id: string) => dispatch({ type: 'asset-released', id }),
+    [],
+  )
+  const handleLocationChange = useCallback(
+    (location: GalleryLocation) => dispatch({ type: 'location-change', location }),
+    [],
+  )
   const handleSceneError = useCallback(
     (message: string) => dispatch({ type: 'failure', message }),
     [],
@@ -139,6 +163,8 @@ function App() {
               onPointerLockError={handlePointerError}
               onResumeRequestReady={handleResumeRequestReady}
               onArtworkSettled={handleArtworkSettled}
+              onArtworkReleased={handleArtworkReleased}
+              onLocationChange={handleLocationChange}
               onError={handleSceneError}
             />
           </Suspense>

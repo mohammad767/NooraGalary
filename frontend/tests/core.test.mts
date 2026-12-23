@@ -82,8 +82,8 @@ test('frame displacement is independent of frame subdivision', () => {
 
 test('room filtering preserves input order and does not mutate the source', () => {
   const records = [...mockArtworks]
-  assert.equal(getArtworksForRoom(records, 'main-gallery').length, 6)
-  assert.deepEqual(getArtworksForRoom(records, 'main-gallery'), mockArtworks)
+  assert.equal(getArtworksForRoom(records, 'main-gallery').length, 2)
+  assert.deepEqual(getArtworksForRoom(records, 'main-gallery'), mockArtworks.slice(0, 2))
   assert.deepEqual(records, mockArtworks)
   assert.deepEqual(getArtworksForRoom([], 'main-gallery'), [])
 })

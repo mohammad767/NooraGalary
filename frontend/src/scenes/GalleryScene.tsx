@@ -1,10 +1,24 @@
+import { useCallback, useRef, useState } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { mockArtworks } from '../features/artworks/data/mockArtworks'
 import { getArtworksForRoom } from '../features/artworks/utils/artworkPlacement'
+import { gallery } from '../features/gallery/galleryData'
+import type { GalleryLocation } from '../features/gallery/gallery.types'
+import {
+  buildGalleryParts,
+  buildPassageParts,
+  buildRoomParts,
+  getMountedRoomIds,
+  locateGalleryPosition,
+  locationKey,
+} from '../features/gallery/galleryLayout'
 import GalleryArtworks from './objects/artworks/GalleryArtworks'
 import FirstPersonController from '../controllers/first-person/FirstPersonController'
 import GalleryPhysics from './physics/GalleryPhysics'
 import GalleryRoom from './objects/GalleryRoom'
 import GalleryRoomColliders from './objects/GalleryRoomColliders'
+import GalleryPassage from './objects/GalleryPassage'
+import { playerSpawnPosition } from './gallerySpawn'
 
 interface GallerySceneProps {
   controllerEnabled: boolean
@@ -12,49 +26,98 @@ interface GallerySceneProps {
   onPointerLockChange: (isLocked: boolean) => void
   onPointerLockError: (message: string) => void
   onArtworkSettled: (id: string, result: 'loaded' | 'failed') => void
+  onArtworkReleased: (id: string) => void
+  onLocationChange: (location: GalleryLocation) => void
   onResumeRequestReady: (request: (() => Promise<void>) | null) => void
 }
 
-const mainGalleryArtworks = getArtworksForRoom(mockArtworks, 'main-gallery')
+const roomParts = gallery.rooms.map((room) => ({
+  room,
+  parts: buildRoomParts(gallery, room),
+  artworks: getArtworksForRoom(mockArtworks, room.id),
+}))
+const passages = gallery.passages.map((passage) => ({
+  passage,
+  parts: buildPassageParts(gallery, passage),
+}))
+const colliderParts = buildGalleryParts(gallery)
+const spawnLocation: GalleryLocation = { kind: 'room', roomId: gallery.spawnRoomId }
+
+function LocationTracker({ onChange }: { onChange: (location: GalleryLocation) => void }) {
+  const previous = useRef(locationKey(spawnLocation))
+  // Camera pose is synchronized at -1. Report location changes before raycast (0).
+  useFrame(({ camera }) => {
+    const { x, y, z } = camera.position
+    const next = locateGalleryPosition(gallery, [x, y, z])
+    if (!next) return
+    const key = locationKey(next)
+    if (previous.current !== key) {
+      previous.current = key
+      onChange(next)
+    }
+  }, -0.5)
+  return null
+}
 
 function GalleryScene({
   controllerEnabled,
   onArtworkSelect,
   onPointerLockChange,
   onPointerLockError,
-  onArtworkSettled,
   onResumeRequestReady,
+  onArtworkSettled,
+  onArtworkReleased,
+  onLocationChange,
 }: GallerySceneProps) {
+  const [location, setLocation] = useState<GalleryLocation>(spawnLocation)
+  const handleLocation = useCallback(
+    (next: GalleryLocation) => {
+      setLocation(next)
+      onLocationChange(next)
+    },
+    [onLocationChange],
+  )
+  const mountedRooms = getMountedRoomIds(gallery, location)
+
   return (
     <>
       <color attach="background" args={['#151515']} />
+      <ambientLight intensity={0.9} />
+      <directionalLight position={[0, 4, 3]} intensity={1.35} />
 
-      <ambientLight intensity={0.8} />
+      {/* All lightweight fixed geometry and collisions remain present, irrespective of textures. */}
+      {roomParts.map(({ room, parts }) => (
+        <GalleryRoom key={room.id} room={room} parts={parts} lighting />
+      ))}
+      {passages.map(({ passage, parts }) => (
+        <GalleryPassage key={passage.id} layout={gallery} passage={passage} parts={parts} />
+      ))}
 
-      <directionalLight position={[0, 4, 3]} intensity={1.5} />
-
-      <pointLight position={[0, 3.8, 0]} color="#ffe2bd" intensity={8} distance={14} />
-
-      <pointLight position={[-3, 3.8, -4]} color="#ffe2bd" intensity={6} distance={12} />
-
-      <pointLight position={[3, 3.8, 4]} color="#ffe2bd" intensity={6} distance={12} />
-
-      <GalleryArtworks
-        artworks={mainGalleryArtworks}
-        enabled={controllerEnabled}
-        onSelect={onArtworkSelect}
-        onArtworkSettled={onArtworkSettled}
-      />
+      {roomParts
+        .filter(({ room }) => mountedRooms.includes(room.id))
+        .map(({ room, artworks }) => (
+          <GalleryArtworks
+            key={room.id}
+            roomId={room.id}
+            origin={room.center}
+            artworks={artworks}
+            enabled={controllerEnabled && location.kind === 'room' && location.roomId === room.id}
+            onSelect={onArtworkSelect}
+            onArtworkSettled={onArtworkSettled}
+            onArtworkReleased={onArtworkReleased}
+          />
+        ))}
 
       <GalleryPhysics>
-        <GalleryRoom />
-        <GalleryRoomColliders />
+        <GalleryRoomColliders parts={colliderParts} />
         <FirstPersonController
           enabled={controllerEnabled}
+          spawnPosition={playerSpawnPosition}
           onPointerLockChange={onPointerLockChange}
           onPointerLockError={onPointerLockError}
           onResumeRequestReady={onResumeRequestReady}
         />
+        <LocationTracker onChange={handleLocation} />
       </GalleryPhysics>
     </>
   )

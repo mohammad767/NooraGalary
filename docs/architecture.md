@@ -1,9 +1,9 @@
 # معماری فنی پروژه NooraGalary
 
 > وضعیت سند: بازبینی‌شده پس از Phase 4 و اصلاحات پایدارسازی  
-> آخرین بازبینی: 2026-12-22  
-> Commit مبنای بررسی کد: `416bcab`  
-> شاخه مبنای بررسی: `fix/stabilization-before-phase-5`  
+> آخرین بازبینی: 2026-12-23  
+> Commit مبنای بررسی کد: `8382966` (Merge `1ea0132`)  
+> شاخه مبنای بررسی: `main`  
 > مرجع محصول و معماری: `Virtual Art Gallery Project Context`
 
 ## 1. هدف و محدوده
@@ -16,9 +16,9 @@ NooraGalary یک گالری هنری سه‌بعدی تحت وب است. تجر�
 
 آخرین وضعیت بررسی‌شده در GitHub:
 
-- شاخه بررسی‌شده: `fix/stabilization-before-phase-5`، Commit `416bcab`.
+- شاخه بررسی‌شده: `main`، Merge Commit `1ea0132`؛ نسخه کد تست‌شده `8382966`.
 - Phase 4 در Commitهای پیشین در `main` ادغام شده و شامل Artwork Model، Mock Data، رندر تابلو، Raycasting، پنل اطلاعات و چرخه توقف/ازسرگیری کنترلر است.
-- اصلاحات پایدارسازی CC-01 و CC-03 نیز در شاخه بررسی‌شده موجودند.
+- همه اصلاحات پایدارسازی CC-01 تا CC-08 در main ادغام شده‌اند؛ شش تصویر محلی، تست‌های واحد، و همگام‌سازی دوربین/فیزیک و Raycast در نسخه فعلی موجودند.
 
 این بررسی، Snapshot شاخه GitHub را پوشش می‌دهد. نتیجه اجرای Build/Lint/Format و تست دستی مطابق شواهد ثبت‌شده در `docs/progress.md` است؛ وضعیت Working Tree محلی را نمی‌توان صرفاً از GitHub استنتاج کرد.
 
@@ -345,9 +345,9 @@ camera rotation, input handling, and collision-aware navigation.
 - Entrance collision handling
 - Input reset after focus loss
 
-### Known Issue
+### Stabilization and acceptance
 
-The reported Mouse Look problem during WASD is pending real-browser acceptance. CC-04 corrects a demonstrated stale camera-world-matrix issue and synchronizes render updates: Physics (-2), interpolated eye-anchor position and current yaw/pitch plus matrix update (-1), then artwork raycasting (0). The original browser symptom could not be reproduced in the cloud environment because WebGL context creation failed.
+CC-04 addressed a demonstrated stale camera-world-matrix issue and synchronizes render updates: Physics (-2), interpolated eye-anchor position and current yaw/pitch plus matrix update (-1), then artwork raycasting (0). Independent WebGL browser integration checks passed using controlled relative mouse events along with actual pointer lock and keyboard input; the project owner then confirmed simultaneous mouse/WASD movement on the local browser. The historical Mouse Look issue is accepted as resolved.
 
 <!-- END_PHASE_3_ARCHITECTURE -->
 
@@ -446,7 +446,7 @@ Phase 4 includes the artwork information panel and the interaction lifecycle req
 
 ### Verification Status
 
-The user reported successful `npm run format:check`, `npm run lint`, and `npm run build` runs, followed by successful manual browser checks for artwork image rendering, selection, information panel behavior, controller pause/resume, Pointer Lock, and Escape. Phase 4 was accepted by the user and merged into `main`. The subsequent CC-04 stabilization change is documented above; final browser acceptance is still pending.
+The user reported successful `npm run format:check`, `npm run lint`, and `npm run build` runs, followed by successful manual browser checks for artwork image rendering, selection, information panel behavior, controller pause/resume, Pointer Lock, and Escape. Phase 4 was accepted by the user and merged into `main`. The subsequent CC-04 stabilization change is documented above; the owner confirmed final local browser acceptance after [PR #1](https://github.com/mohammad767/NooraGalary/pull/1) was merged.
 
 
 ## 14. Stabilization fixes after Phase 4
@@ -462,3 +462,11 @@ This mechanism isolates rendering errors handled by React Error Boundaries. It s
 `frontend/src/scenes/objects/GalleryRoomColliders.tsx` contains an additional invisible `CuboidCollider` centered at `[0, 1.4, 8]` with half-extents `[1.2, 1.4, 0.1]`. It occupies the central entrance opening and blocks the visitor from leaving through that opening.
 
 The collider is a solid, two-sided physical barrier; it does not implement a one-way exit. If visitors must later enter the gallery through this opening from outside, the collision design will need to be revisited.
+
+### CC-05 — Local artwork assets
+
+Six verified public-domain/CC0 reproductions from The Met Open Access collection are bundled as WebP in `frontend/public/assets/artworks/`. Source attribution is recorded in `docs/artwork-assets.md`; the running gallery does not request images from an external CDN.
+
+### CC-06 — Continuous integration
+
+`.github/workflows/frontend-ci.yml` installs locked frontend dependencies using Node.js 26 and runs tests, format, lint and build on push and pull request. Browser interaction checks remain a separate verification layer. Final stabilization evidence and limitations are in `docs/progress.md`.

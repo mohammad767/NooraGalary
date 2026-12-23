@@ -10,7 +10,7 @@ Development is organized into phases. The current implementation includes the fi
 
 ## Project Status
 
-**Current development stage:** Stabilization after Phase 4; Phase 5 is next.
+**Current development stage:** Stabilization complete and accepted; Phase 5 — UI & User Experience is ready for planning (not started).
 
 ### Implemented
 
@@ -23,9 +23,9 @@ Development is organized into phases. The current implementation includes the fi
 - Artwork information panel and controller pause/resume flow.
 - Per-artwork image error isolation: a failed artwork image does not take down the rest of the gallery.
 
-### Known Issue
+### Stabilization acceptance
 
-CC-04: camera position/rotation now synchronize after Rapier interpolation and before artwork raycasting, with a fresh camera world matrix. Unit tests pass; the originally reported Mouse Look issue still requires real WebGL/Pointer Lock acceptance on the user’s browser. Phase 5 remains blocked on final stabilization approval.
+CC-04: camera position/rotation synchronize after Rapier interpolation and before artwork raycasting, with a fresh camera world matrix. The stabilization branch was merged in [PR #1](https://github.com/mohammad767/NooraGalary/pull/1) (`1ea0132`) after passing 12 unit tests, 18 Chromium integration checks and the production asset checks. The project owner subsequently confirmed the local browser checks, including simultaneous WASD and mouse movement, six images, artwork inspection and the entrance blocker. Phase 5 is ready for planning.
 
 ### Current stabilization notes
 
@@ -175,7 +175,11 @@ Run these commands from the `frontend/` directory.
 | `npm run format` | Format project files with Prettier |
 | `npm run format:check` | Check code formatting |
 
-Run `npm test` after installing the locked dependencies. Tests exercise real movement and artwork-filtering functions using Node.js native TypeScript stripping. Browser, WebGL, Pointer Lock and physics integration still require manual verification.
+Run `npm test` after installing the locked dependencies. The 12 unit tests cover movement, camera synchronization, artwork filtering and bundled assets using Node.js native TypeScript stripping. Browser/WebGL/Pointer Lock and physics integration are verified separately.
+
+### Continuous integration
+
+[Frontend CI](https://github.com/mohammad767/NooraGalary/actions/workflows/frontend-ci.yml) runs on pushes and pull requests, using Node.js 26 and `frontend/package-lock.json`: `npm ci`, `npm test`, `npm run format:check`, `npm run lint`, and `npm run build`. It can also be started manually from Actions once available on the default branch. It does not replace browser interaction tests.
 
 ## Documentation
 

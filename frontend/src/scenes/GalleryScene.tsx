@@ -1,9 +1,8 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { mockArtworks } from '../features/artworks/data/mockArtworks'
 import { getArtworksForRoom } from '../features/artworks/utils/artworkPlacement'
-import { gallery } from '../features/gallery/galleryData'
-import type { GalleryLocation } from '../features/gallery/gallery.types'
+import type { GalleryCatalog } from '../services/catalog/types'
+import type { GalleryDefinition, GalleryLocation } from '../features/gallery/gallery.types'
 import {
   buildGalleryParts,
   buildPassageParts,
@@ -18,9 +17,10 @@ import GalleryPhysics from './physics/GalleryPhysics'
 import GalleryRoom from './objects/GalleryRoom'
 import GalleryRoomColliders from './objects/GalleryRoomColliders'
 import GalleryPassage from './objects/GalleryPassage'
-import { playerSpawnPosition } from './gallerySpawn'
+import { createGallerySpawn } from './gallerySpawn'
 
 interface GallerySceneProps {
+  catalog: GalleryCatalog
   controllerEnabled: boolean
   onArtworkSelect: (artworkId: string) => void
   onPointerLockChange: (isLocked: boolean) => void
@@ -31,20 +31,14 @@ interface GallerySceneProps {
   onResumeRequestReady: (request: (() => Promise<void>) | null) => void
 }
 
-const roomParts = gallery.rooms.map((room) => ({
-  room,
-  parts: buildRoomParts(gallery, room),
-  artworks: getArtworksForRoom(mockArtworks, room.id),
-}))
-const passages = gallery.passages.map((passage) => ({
-  passage,
-  parts: buildPassageParts(gallery, passage),
-}))
-const colliderParts = buildGalleryParts(gallery)
-const spawnLocation: GalleryLocation = { kind: 'room', roomId: gallery.spawnRoomId }
-
-function LocationTracker({ onChange }: { onChange: (location: GalleryLocation) => void }) {
-  const previous = useRef(locationKey(spawnLocation))
+function LocationTracker({
+  gallery,
+  onChange,
+}: {
+  gallery: GalleryDefinition
+  onChange: (location: GalleryLocation) => void
+}) {
+  const previous = useRef(locationKey({ kind: 'room', roomId: gallery.spawnRoomId }))
   // Camera pose is synchronized at -1. Report location changes before raycast (0).
   useFrame(({ camera }) => {
     const { x, y, z } = camera.position
@@ -60,6 +54,7 @@ function LocationTracker({ onChange }: { onChange: (location: GalleryLocation) =
 }
 
 function GalleryScene({
+  catalog,
   controllerEnabled,
   onArtworkSelect,
   onPointerLockChange,
@@ -69,7 +64,30 @@ function GalleryScene({
   onArtworkReleased,
   onLocationChange,
 }: GallerySceneProps) {
-  const [location, setLocation] = useState<GalleryLocation>(spawnLocation)
+  const { gallery, artworks } = catalog
+  const roomParts = useMemo(
+    () =>
+      gallery.rooms.map((room) => ({
+        room,
+        parts: buildRoomParts(gallery, room),
+        artworks: getArtworksForRoom(artworks, room.id),
+      })),
+    [gallery, artworks],
+  )
+  const passages = useMemo(
+    () =>
+      gallery.passages.map((passage) => ({
+        passage,
+        parts: buildPassageParts(gallery, passage),
+      })),
+    [gallery],
+  )
+  const colliderParts = useMemo(() => buildGalleryParts(gallery), [gallery])
+  const { playerSpawnPosition } = useMemo(() => createGallerySpawn(gallery), [gallery])
+  const [location, setLocation] = useState<GalleryLocation>({
+    kind: 'room',
+    roomId: gallery.spawnRoomId,
+  })
   const handleLocation = useCallback(
     (next: GalleryLocation) => {
       setLocation(next)
@@ -130,7 +148,7 @@ function GalleryScene({
           onPointerLockError={onPointerLockError}
           onResumeRequestReady={onResumeRequestReady}
         />
-        <LocationTracker onChange={handleLocation} />
+        <LocationTracker gallery={gallery} onChange={handleLocation} />
       </GalleryPhysics>
     </>
   )

@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { gallery } from '../../features/gallery/galleryData'
+import type { GalleryDefinition } from '../../features/gallery/gallery.types'
 import type { Artwork } from '../../features/artworks/types/artwork.types'
 
 interface LandingPageProps {
+  gallery: GalleryDefinition
   artworks: Artwork[]
   onEnter: () => void
   onBrowse: () => void
@@ -57,7 +58,7 @@ export function ArtworkThumbnail({
   )
 }
 
-function LandingPage({ artworks, onEnter, onBrowse, onSelect }: LandingPageProps) {
+function LandingPage({ gallery, artworks, onEnter, onBrowse, onSelect }: LandingPageProps) {
   const featured = artworks[0]
   return (
     <div className="site-page landing">
@@ -76,7 +77,8 @@ function LandingPage({ artworks, onEnter, onBrowse, onSelect }: LandingPageProps
         <section className="landing__hero" aria-labelledby="landing-title">
           <div className="landing__copy">
             <p className="eyebrow">
-              <span className="eyebrow__line" /> A VIRTUAL ART EXPERIENCE
+              <span className="eyebrow__line" /> {gallery.title.toUpperCase()} / A VIRTUAL ART
+              EXPERIENCE
             </p>
             <h1 id="landing-title">
               Art, at your
@@ -85,7 +87,7 @@ function LandingPage({ artworks, onEnter, onBrowse, onSelect }: LandingPageProps
             </h1>
             <p className="landing__intro">
               Step into a quiet space for looking closer. Discover remarkable works, wander through
-              six connected gallery rooms across three levels, and make each visit your own.
+              the gallery, and make each visit your own.
             </p>
             <div className="landing__actions">
               <button className="button button--primary" onClick={onEnter} type="button">
@@ -161,7 +163,7 @@ function LandingPage({ artworks, onEnter, onBrowse, onSelect }: LandingPageProps
         <span>
           NOORAGALARY <span aria-hidden="true">·</span> VIRTUAL ART GALLERY
         </span>
-        <span>Reproductions: The Metropolitan Museum of Art, Open Access.</span>
+        <span>Artwork credits appear in the individual artwork details.</span>
       </footer>
     </div>
   )

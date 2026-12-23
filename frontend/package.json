@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --test tests/*.test.mts"
+    "test": "node --test tests/*.test.mts",
+    "api:fixture": "node scripts/serve-api-fixture.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",

@@ -1,10 +1,12 @@
 import { Canvas, useThree } from '@react-three/fiber'
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import GalleryScene from './GalleryScene'
-import { cameraSpawnPosition, cameraSpawnRotation } from './gallerySpawn'
+import { createGallerySpawn } from './gallerySpawn'
+import type { GalleryCatalog } from '../services/catalog/types'
 import type { GalleryLocation } from '../features/gallery/gallery.types'
 
 interface GalleryCanvasProps {
+  catalog: GalleryCatalog
   controllerEnabled: boolean
   onArtworkSelect: (artworkId: string) => void
   onPointerLockChange: (isLocked: boolean) => void
@@ -30,6 +32,10 @@ function SceneHealth({ onError }: { onError: GalleryCanvasProps['onError'] }) {
 }
 
 function GalleryCanvas({ onError, ...sceneProps }: GalleryCanvasProps) {
+  const { cameraSpawnPosition, cameraSpawnRotation } = useMemo(
+    () => createGallerySpawn(sceneProps.catalog.gallery),
+    [sceneProps.catalog.gallery],
+  )
   return (
     <div className="gallery-canvas">
       <Canvas

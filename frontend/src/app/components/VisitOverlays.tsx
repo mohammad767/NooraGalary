@@ -1,8 +1,8 @@
 import { useDialogFocus } from '../../hooks/useDialogFocus'
 import { getInitialLoadProgress, type VisitState } from '../../features/visit/visitState'
-import { gallery } from '../../features/gallery/galleryData'
+import type { GalleryDefinition } from '../../features/gallery/gallery.types'
+import type { GalleryCatalog } from '../../services/catalog/types'
 import { findRoom } from '../../features/gallery/galleryLayout'
-import { mockArtworks } from '../../features/artworks/data/mockArtworks'
 
 export function ControlsGuide() {
   return (
@@ -37,6 +37,7 @@ export function ControlsGuide() {
 }
 
 interface OverlayProps {
+  gallery: GalleryDefinition
   state: VisitState
   onResume: () => void
   onHome: () => void
@@ -44,7 +45,14 @@ interface OverlayProps {
   onRetry: () => void
 }
 
-export function VisitOverlay({ state, onResume, onHome, onBrowse, onRetry }: OverlayProps) {
+export function VisitOverlay({
+  gallery,
+  state,
+  onResume,
+  onHome,
+  onBrowse,
+  onRetry,
+}: OverlayProps) {
   const ref = useDialogFocus<HTMLDivElement>()
   const { loaded, total } = getInitialLoadProgress(state)
   const problemCount = Object.values(state.loadedArtworks).filter(
@@ -73,7 +81,7 @@ export function VisitOverlay({ state, onResume, onHome, onBrowse, onRetry }: Ove
             : error
               ? 'VISIT UNAVAILABLE'
               : ready
-                ? 'ROOM 01 / READY'
+                ? `ROOM ${findRoom(gallery, gallery.spawnRoomId).number} / READY`
                 : 'TAKE YOUR TIME'}
         </p>
         <h2 id="visit-dialog-title">
@@ -102,7 +110,7 @@ export function VisitOverlay({ state, onResume, onHome, onBrowse, onRetry }: Ove
           <>
             <p>
               {ready
-                ? 'Select Start exploring to capture the mouse. Explore six rooms on three levels. Room 02 connects to the upstairs wing and the basement wing. Press Esc or P to take a break.'
+                ? 'Select Start exploring to capture the mouse. Explore the connected rooms, and use the HUD to see adjacent rooms and changes in level. Press Esc or P to take a break.'
                 : 'Your place is saved while this visit remains open. Resume when you’re ready.'}
             </p>
             <ControlsGuide />
@@ -159,7 +167,16 @@ export function VisitOverlay({ state, onResume, onHome, onBrowse, onRetry }: Ove
   )
 }
 
-export function VisitHUD({ state, onPause }: { state: VisitState; onPause: () => void }) {
+export function VisitHUD({
+  catalog,
+  state,
+  onPause,
+}: {
+  catalog: GalleryCatalog
+  state: VisitState
+  onPause: () => void
+}) {
+  const { gallery, artworks } = catalog
   const location = state.location
   const currentRoom = location?.kind === 'room' ? findRoom(gallery, location.roomId) : null
   const passage =
@@ -167,7 +184,7 @@ export function VisitHUD({ state, onPause }: { state: VisitState; onPause: () =>
       ? gallery.passages.find((entry) => entry.id === location.passageId)
       : null
   const roomArtworks = currentRoom
-    ? mockArtworks.filter((artwork) => artwork.placement.roomId === currentRoom.id)
+    ? artworks.filter((artwork) => artwork.placement.roomId === currentRoom.id)
     : []
   const pending = roomArtworks.filter((artwork) => !(artwork.id in state.loadedArtworks)).length
   const failed = roomArtworks.filter(
@@ -192,7 +209,7 @@ export function VisitHUD({ state, onPause }: { state: VisitState; onPause: () =>
     <>
       <header className="visit-hud">
         <div>
-          <p className="eyebrow">NOORAGALARY</p>
+          <p className="eyebrow">{gallery.title.toUpperCase()}</p>
           <strong data-testid="gallery-location" role="status">
             {roomLabel}
           </strong>

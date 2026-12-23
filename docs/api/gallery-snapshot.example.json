@@ -1,0 +1,868 @@
+{
+  "schema_version": 1,
+  "gallery": {
+    "id": "noora-gallery",
+    "title": "NooraGalary",
+    "spawn_room_id": "main-gallery",
+    "spawn_local_xz": [
+      0,
+      -5.5
+    ],
+    "spawn_yaw": 3.141592653589793
+  },
+  "rooms": [
+    {
+      "id": "main-gallery",
+      "number": "01",
+      "title": "Light & landscape",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "width": 12,
+      "length": 16,
+      "height": 4.5,
+      "theme": {
+        "floor": "#62594c",
+        "wall": "#eee6d6",
+        "ceiling": "#f2eadb",
+        "light": "#ffe1b4"
+      }
+    },
+    {
+      "id": "print-portrait",
+      "number": "02",
+      "title": "Print & portrait",
+      "center": [
+        0,
+        0,
+        19
+      ],
+      "width": 10,
+      "length": 14,
+      "height": 4.5,
+      "theme": {
+        "floor": "#555a53",
+        "wall": "#dce4dd",
+        "ceiling": "#edf0e8",
+        "light": "#e0f6db"
+      }
+    },
+    {
+      "id": "color-form",
+      "number": "03",
+      "title": "Colour & form",
+      "center": [
+        0,
+        2.4,
+        44
+      ],
+      "width": 12,
+      "length": 16,
+      "height": 4.5,
+      "theme": {
+        "floor": "#544e4e",
+        "wall": "#e4d9d7",
+        "ceiling": "#f4e8e4",
+        "light": "#ffdfcd"
+      }
+    },
+    {
+      "id": "modern-salon",
+      "number": "04",
+      "title": "Van Gogh salon",
+      "center": [
+        21,
+        2.4,
+        44
+      ],
+      "width": 14,
+      "length": 10,
+      "height": 3.8,
+      "theme": {
+        "floor": "#715b43",
+        "wall": "#e9d8bd",
+        "ceiling": "#f5ebd9",
+        "light": "#ffe5b6"
+      }
+    },
+    {
+      "id": "heritage-vault",
+      "number": "05",
+      "title": "Heritage vault",
+      "center": [
+        -21,
+        -2.4,
+        19
+      ],
+      "width": 12,
+      "length": 14,
+      "height": 3.6,
+      "theme": {
+        "floor": "#464244",
+        "wall": "#9e9082",
+        "ceiling": "#b5a69a",
+        "light": "#ffcb91"
+      }
+    },
+    {
+      "id": "paper-cabinet",
+      "number": "06",
+      "title": "Works on paper",
+      "center": [
+        -21,
+        -2.4,
+        0
+      ],
+      "width": 10,
+      "length": 16,
+      "height": 3.4,
+      "theme": {
+        "floor": "#424d4d",
+        "wall": "#aebfba",
+        "ceiling": "#d3ddda",
+        "light": "#cde9e4"
+      }
+    }
+  ],
+  "passages": [
+    {
+      "id": "passage-01-02",
+      "from_room_id": "main-gallery",
+      "to_room_id": "print-portrait",
+      "width": 2.4,
+      "height": 2.8
+    },
+    {
+      "id": "passage-02-03",
+      "from_room_id": "print-portrait",
+      "to_room_id": "color-form",
+      "width": 2.4,
+      "height": 2.8,
+      "steps": 12
+    },
+    {
+      "id": "passage-03-04",
+      "from_room_id": "color-form",
+      "to_room_id": "modern-salon",
+      "width": 3.2,
+      "height": 2.8
+    },
+    {
+      "id": "passage-02-05",
+      "from_room_id": "print-portrait",
+      "to_room_id": "heritage-vault",
+      "width": 2.4,
+      "height": 2.8,
+      "steps": 12
+    },
+    {
+      "id": "passage-05-06",
+      "from_room_id": "heritage-vault",
+      "to_room_id": "paper-cabinet",
+      "width": 2.4,
+      "height": 2.8
+    }
+  ],
+  "artists": [
+    {
+      "id": "vincent-van-gogh",
+      "name": "Vincent van Gogh"
+    },
+    {
+      "id": "paul-cezanne",
+      "name": "Paul Cézanne"
+    },
+    {
+      "id": "eugene-boudin",
+      "name": "Eugène Boudin"
+    },
+    {
+      "id": "thomas-cole",
+      "name": "Thomas Cole"
+    },
+    {
+      "id": "katsushika-hokusai",
+      "name": "Katsushika Hokusai"
+    },
+    {
+      "id": "jean-honore-fragonard",
+      "name": "Jean Honoré Fragonard"
+    },
+    {
+      "id": "johannes-vermeer",
+      "name": "Johannes Vermeer"
+    },
+    {
+      "id": "utagawa-hiroshige",
+      "name": "Utagawa Hiroshige"
+    },
+    {
+      "id": "georges-seurat",
+      "name": "Georges Seurat"
+    },
+    {
+      "id": "artist-not-identified",
+      "name": "Artist not identified"
+    },
+    {
+      "id": "kitagawa-utamaro",
+      "name": "Kitagawa Utamaro"
+    },
+    {
+      "id": "yashima-gakutei",
+      "name": "Yashima Gakutei"
+    }
+  ],
+  "artworks": [
+    {
+      "id": "quiet-study",
+      "title": "Wheat Field with Cypresses",
+      "description": "A wheat field, towering cypresses, and restless clouds form a vivid landscape.",
+      "artist_id": "vincent-van-gogh",
+      "image_url": "/media/artworks/met-436535.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436535",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "1889",
+      "year": 1889,
+      "medium": "Oil on canvas",
+      "dimensions": "28 13/16 × 36 3/4 in. (73.2 × 93.4 cm)",
+      "placement": {
+        "room_id": "main-gallery",
+        "position": [
+          -5.82,
+          2.35,
+          -4.6
+        ],
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "golden-hour",
+      "title": "Still Life with Apples and a Pot of Primroses",
+      "description": "Apples and a potted primrose share a tabletop in a carefully balanced still life.",
+      "artist_id": "paul-cezanne",
+      "image_url": "/media/artworks/met-435882.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/435882",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "ca. 1890",
+      "year": null,
+      "medium": "Oil on canvas",
+      "dimensions": "28 3/4 x 36 3/8 in. (73 x 92.4 cm)",
+      "placement": {
+        "room_id": "main-gallery",
+        "position": [
+          5.82,
+          2.35,
+          0
+        ],
+        "rotation": [
+          0,
+          -1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "beach-sunset",
+      "title": "On the Beach, Sunset",
+      "description": "Soft evening light spreads across a coastal scene and its gathering figures.",
+      "artist_id": "eugene-boudin",
+      "image_url": "/media/artworks/met-438551.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/438551",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "1865",
+      "year": null,
+      "medium": "Oil on wood",
+      "dimensions": "15 x 23 in. (38.1 x 58.4 cm)",
+      "placement": {
+        "room_id": "main-gallery",
+        "position": [
+          -5.82,
+          2.35,
+          4.2
+        ],
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "the-oxbow",
+      "title": "The Oxbow (View from Mount Holyoke)",
+      "description": "A winding river opens onto an expansive landscape beneath clearing storm clouds.",
+      "artist_id": "thomas-cole",
+      "image_url": "/media/artworks/met-10497.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/10497",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "1836",
+      "year": null,
+      "medium": "Oil on canvas",
+      "dimensions": "51 1/2 x 76 in. (130.8 x 193 cm)",
+      "placement": {
+        "room_id": "main-gallery",
+        "position": [
+          5.82,
+          2.35,
+          4.2
+        ],
+        "rotation": [
+          0,
+          -1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "blue-distance",
+      "title": "Under the Wave off Kanagawa (The Great Wave)",
+      "description": "A towering ocean wave curls over small boats, with Mount Fuji visible in the distance.",
+      "artist_id": "katsushika-hokusai",
+      "image_url": "/media/artworks/met-45434.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/45434",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "ca. 1830–32",
+      "year": null,
+      "medium": "Woodblock print; ink and color on paper",
+      "dimensions": "10 1/8 x 14 15/16 in. (25.7 x 37.9 cm)",
+      "placement": {
+        "room_id": "print-portrait",
+        "position": [
+          -4.82,
+          2.35,
+          -4.6
+        ],
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "form-and-shadow",
+      "title": "Marie Emilie Coignet de Courson (1716–1806) with a Dog",
+      "description": "A portrait of Marie Emilie Coignet de Courson holding a small dog.",
+      "artist_id": "jean-honore-fragonard",
+      "image_url": "/media/artworks/met-436323.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436323",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "ca. 1769",
+      "year": null,
+      "medium": "Oil on canvas",
+      "dimensions": "32 x 25 3/4 in. (81.3 x 65.4 cm)",
+      "placement": {
+        "room_id": "print-portrait",
+        "position": [
+          4.82,
+          2.35,
+          0
+        ],
+        "rotation": [
+          0,
+          -1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "water-pitcher",
+      "title": "Young Woman with a Water Pitcher",
+      "description": "A figure stands near a window, with a pitcher and basin illuminated by daylight.",
+      "artist_id": "johannes-vermeer",
+      "image_url": "/media/artworks/met-437881.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/437881",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "ca. 1662",
+      "year": null,
+      "medium": "Oil on canvas",
+      "dimensions": "18 x 16 in. (45.7 x 40.6 cm)",
+      "placement": {
+        "room_id": "print-portrait",
+        "position": [
+          -4.82,
+          2.35,
+          4.2
+        ],
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "edo-shower",
+      "title": "Sudden Shower over Shin-Ōhashi Bridge and Atake",
+      "description": "Diagonal rain cuts across a bridge and river in this Japanese woodblock print.",
+      "artist_id": "utagawa-hiroshige",
+      "image_url": "/media/artworks/met-55433.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/55433",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "1857",
+      "year": null,
+      "medium": "Woodblock print; ink and color on paper",
+      "dimensions": "Oban 13 3/8 x 9 1/2 in. (34 x 24.1 cm)",
+      "placement": {
+        "room_id": "print-portrait",
+        "position": [
+          4.82,
+          2.35,
+          4.2
+        ],
+        "rotation": [
+          0,
+          -1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "after-the-rain",
+      "title": "Study for \"A Sunday on La Grande Jatte\"",
+      "description": "An outdoor study of figures, trees, and sunlight along the river.",
+      "artist_id": "georges-seurat",
+      "image_url": "/media/artworks/met-437658.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/437658",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "1884",
+      "year": 1884,
+      "medium": "Oil on canvas",
+      "dimensions": "27 3/4 x 41 in. (70.5 x 104.1 cm)",
+      "placement": {
+        "room_id": "color-form",
+        "position": [
+          -5.82,
+          2.35,
+          -4.6
+        ],
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "open-composition",
+      "title": "Irises",
+      "description": "A bouquet of blue irises stands in a vase against a pale wall and green tabletop.",
+      "artist_id": "vincent-van-gogh",
+      "image_url": "/media/artworks/met-436528.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436528",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "1890",
+      "year": 1890,
+      "medium": "Oil on canvas",
+      "dimensions": "29 x 36 1/4 in. (73.7 x 92.1 cm)",
+      "placement": {
+        "room_id": "color-form",
+        "position": [
+          5.82,
+          2.35,
+          -4.6
+        ],
+        "rotation": [
+          0,
+          -1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "star-tile",
+      "title": "Star-Shaped Tile",
+      "description": "An eight-pointed Iranian ceramic tile combines blue and lustre-painted ornament.",
+      "artist_id": "artist-not-identified",
+      "image_url": "/media/artworks/met-450436.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/450436",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "13th–14th century",
+      "year": null,
+      "medium": "Stonepaste; inglaze painted in blue and turquoise and luster-painted on opaque white glaze",
+      "dimensions": "20.3 × 20.3 cm",
+      "placement": {
+        "room_id": "color-form",
+        "position": [
+          -5.82,
+          2.35,
+          4.2
+        ],
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "tree-carpet",
+      "title": "Carpet with Repeating Tree Design",
+      "description": "A woven carpet repeats stylized trees in a rhythmic, richly patterned design.",
+      "artist_id": "artist-not-identified",
+      "image_url": "/media/artworks/met-446631.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/446631",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "probably late 17th–early 18th century",
+      "year": null,
+      "medium": "Cotton (warp and weft), wool (pile); asymmetrically knotted pile",
+      "dimensions": "530.9 × 289.6 cm",
+      "placement": {
+        "room_id": "color-form",
+        "position": [
+          5.82,
+          2.35,
+          4.2
+        ],
+        "rotation": [
+          0,
+          -1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "met-436529",
+      "title": "L'Arlésienne: Madame Joseph-Michel Ginoux (Marie Julien, 1848–1911)",
+      "description": "Painting from the collection of The Metropolitan Museum of Art.",
+      "artist_id": "vincent-van-gogh",
+      "image_url": "/media/artworks/met-436529.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436529",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "1888–89",
+      "year": null,
+      "medium": "Oil on canvas",
+      "dimensions": "36 × 29 in. (91.4 × 73.7 cm)",
+      "placement": {
+        "room_id": "modern-salon",
+        "position": [
+          -6.82,
+          2.35,
+          -3.4
+        ],
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "met-436530",
+      "title": "Oleanders",
+      "description": "Painting from the collection of The Metropolitan Museum of Art.",
+      "artist_id": "vincent-van-gogh",
+      "image_url": "/media/artworks/met-436530.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436530",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "1888",
+      "year": null,
+      "medium": "Oil on canvas",
+      "dimensions": "23 3/4 x 29 in. (60.3 x 73.7 cm)",
+      "placement": {
+        "room_id": "modern-salon",
+        "position": [
+          6.82,
+          2.35,
+          -3.4
+        ],
+        "rotation": [
+          0,
+          -1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "met-436532",
+      "title": "Self-Portrait with a Straw Hat (obverse: The Potato Peeler)",
+      "description": "Painting from the collection of The Metropolitan Museum of Art.",
+      "artist_id": "vincent-van-gogh",
+      "image_url": "/media/artworks/met-436532.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436532",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "1887",
+      "year": null,
+      "medium": "Oil on canvas",
+      "dimensions": "16 x 12 1/2 in. (40.6 x 31.8 cm)",
+      "placement": {
+        "room_id": "modern-salon",
+        "position": [
+          -6.82,
+          2.35,
+          3.4
+        ],
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "met-436534",
+      "title": "Roses",
+      "description": "Painting from the collection of The Metropolitan Museum of Art.",
+      "artist_id": "vincent-van-gogh",
+      "image_url": "/media/artworks/met-436534.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436534",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "1890",
+      "year": null,
+      "medium": "Oil on canvas",
+      "dimensions": "36 5/8 x 29 1/8 in. (93 x 74 cm)",
+      "placement": {
+        "room_id": "modern-salon",
+        "position": [
+          6.82,
+          2.35,
+          3.4
+        ],
+        "rotation": [
+          0,
+          -1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "met-450437",
+      "title": "Star-Shaped Tile",
+      "description": "Tile from the collection of The Metropolitan Museum of Art.",
+      "artist_id": "artist-not-identified",
+      "image_url": "/media/artworks/met-450437.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/450437",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "1264–65",
+      "year": null,
+      "medium": "Stonepaste; luster-painted with touches of cobalt on opaque white glaze under transparent glaze",
+      "dimensions": "H. 8 in. (20.3 cm)\r\nW. 8 in. (20.3 cm)\r\nWt. (whole group): 51 lb. (23.1 kg)",
+      "placement": {
+        "room_id": "heritage-vault",
+        "position": [
+          -5.82,
+          2.35,
+          -3.4
+        ],
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "met-450438",
+      "title": "Panel Composed with Tiles in Shape of Eight-pointed Stars and Crosses",
+      "description": "Tile from the collection of The Metropolitan Museum of Art.",
+      "artist_id": "artist-not-identified",
+      "image_url": "/media/artworks/met-450438.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/450438",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "1260–70",
+      "year": null,
+      "medium": "Stonepaste; luster-painted on opaque white glaze under transparent glaze",
+      "dimensions": "Individual tile:\r\n                          H. 8 in (20.3 cm)\r\n                          W. 8 in. (20.3 cm)\r\nMounted panel - 32 elements: \r\n                                                        H. 28 in. (71.1 cm)\r\n                                                        W. 40 in. (101.6 cm)\r\n                                                        D. 1 1/2 in. (3.8 cm)\r\n                                                        Wt. 51 lb (23.1 kg)",
+      "placement": {
+        "room_id": "heritage-vault",
+        "position": [
+          5.82,
+          2.35,
+          -3.4
+        ],
+        "rotation": [
+          0,
+          -1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "met-446632",
+      "title": "Carpet",
+      "description": "Carpet from the collection of The Metropolitan Museum of Art.",
+      "artist_id": "artist-not-identified",
+      "image_url": "/media/artworks/met-446632.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/446632",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "17th century",
+      "year": null,
+      "medium": "Wool (warp, weft and pile); asymmetrically knotted pile",
+      "dimensions": "Textile: L. 164 in. (416.6 cm)\r\n             W. 71 in. (180.3 cm)",
+      "placement": {
+        "room_id": "heritage-vault",
+        "position": [
+          -5.82,
+          2.35,
+          3.4
+        ],
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "met-446633",
+      "title": "Fragments of a Trellis Pattern Carpet",
+      "description": "Carpet fragments from the collection of The Metropolitan Museum of Art.",
+      "artist_id": "artist-not-identified",
+      "image_url": "/media/artworks/met-446633.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/446633",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "ca. 1650",
+      "year": null,
+      "medium": "Silk (warp and weft), pashmina wool (pile); asymmetrically knotted pile",
+      "dimensions": "Textile: H. 48 in. (121.9 cm)\r\n             W. 119 in. (302.3 cm)\r\nMount: H. 59 in. (149.9 cm)\r\n             W. 164 1/8 in. (416.9 cm)\r\n             D. 3 in. (7.6 cm)\r\nWeight: 288 lbs (130.6 kg)",
+      "placement": {
+        "room_id": "heritage-vault",
+        "position": [
+          5.82,
+          2.35,
+          3.4
+        ],
+        "rotation": [
+          0,
+          -1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "met-55434",
+      "title": "Woman Reading a Letter under a Mosquito Net",
+      "description": "Print from the collection of The Metropolitan Museum of Art.",
+      "artist_id": "kitagawa-utamaro",
+      "image_url": "/media/artworks/met-55434.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/55434",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "ca. 1798",
+      "year": null,
+      "medium": "Woodblock print; ink and color on paper",
+      "dimensions": "H. 15 in. (38.1 cm); W. 10 in. (25.4 cm)",
+      "placement": {
+        "room_id": "paper-cabinet",
+        "position": [
+          -4.82,
+          2.35,
+          -3.4
+        ],
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "met-55442",
+      "title": "Moonlight View of Suihiro Bridge, Tempozan",
+      "description": "Print from the collection of The Metropolitan Museum of Art.",
+      "artist_id": "yashima-gakutei",
+      "image_url": "/media/artworks/met-55442.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/55442",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "1838",
+      "year": null,
+      "medium": "Woodblock print; ink and color on paper",
+      "dimensions": "H. 10 1/8 in. (25.7 cm); W. 14 15/16 in. (37.9 cm)",
+      "placement": {
+        "room_id": "paper-cabinet",
+        "position": [
+          4.82,
+          2.35,
+          -3.4
+        ],
+        "rotation": [
+          0,
+          -1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "met-55446",
+      "title": "Karuizawa",
+      "description": "Print from the collection of The Metropolitan Museum of Art.",
+      "artist_id": "utagawa-hiroshige",
+      "image_url": "/media/artworks/met-55446.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/55446",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "ca. 1835",
+      "year": null,
+      "medium": "Woodblock print; ink and color on paper",
+      "dimensions": "H. 8 9/16 in. (21.7 cm); W. 13 1/2 in. (34.3 cm)",
+      "placement": {
+        "room_id": "paper-cabinet",
+        "position": [
+          -4.82,
+          2.35,
+          3.4
+        ],
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "met-55456",
+      "title": "The Inume Pass in Kai Province (Kōshū Inume tōge), from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei)",
+      "description": "Woodblock print from the collection of The Metropolitan Museum of Art.",
+      "artist_id": "katsushika-hokusai",
+      "image_url": "/media/artworks/met-55456.webp",
+      "source_url": "https://www.metmuseum.org/art/collection/search/55456",
+      "source_credit": "The Metropolitan Museum of Art · Open Access reproduction (CC0)",
+      "date_display": "ca. 1830–32",
+      "year": null,
+      "medium": "Woodblock print; ink and color on paper",
+      "dimensions": "H. 9 11/16 in. (24.6 cm); W. 14 1/4 in. (36.2 cm)",
+      "placement": {
+        "room_id": "paper-cabinet",
+        "position": [
+          4.82,
+          2.35,
+          3.4
+        ],
+        "rotation": [
+          0,
+          -1.5707963267948966,
+          0
+        ],
+        "scale": 1
+      }
+    }
+  ]
+}

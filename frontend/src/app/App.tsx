@@ -1,7 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useReducer, useRef } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
 import ArtworkInfoPanel from '../features/artworks/components/ArtworkInfoPanel'
-import { mockArtworks } from '../features/artworks/data/mockArtworks'
-import { gallery } from '../features/gallery/galleryData'
+import { useGalleryCatalog } from '../hooks/useGalleryCatalog'
+import type { GalleryCatalog } from '../services/catalog/types'
+import CatalogGate from './components/CatalogGate'
 import { getMountedRoomIds } from '../features/gallery/galleryLayout'
 import type { GalleryLocation } from '../features/gallery/gallery.types'
 import {
@@ -17,14 +18,28 @@ import GalleryErrorBoundary from '../scenes/GalleryErrorBoundary'
 import './App.css'
 
 const GalleryCanvas = lazy(() => import('../scenes/GalleryCanvas'))
-const artworks = mockArtworks
-const spawnLocation: GalleryLocation = { kind: 'room', roomId: gallery.spawnRoomId }
-const initialRooms = getMountedRoomIds(gallery, spawnLocation)
-const initialArtworkIds = artworks
-  .filter((artwork) => initialRooms.includes(artwork.placement.roomId))
-  .map((artwork) => artwork.id)
-
 function App() {
+  const { state, retry } = useGalleryCatalog()
+  if (state.status !== 'ready') {
+    return (
+      <CatalogGate error={state.status === 'error' ? state.error : undefined} onRetry={retry} />
+    )
+  }
+  return <GalleryApplication catalog={state.catalog} />
+}
+
+function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
+  const { gallery, artworks } = catalog
+  const spawnLocation = useMemo<GalleryLocation>(
+    () => ({ kind: 'room', roomId: gallery.spawnRoomId }),
+    [gallery],
+  )
+  const initialArtworkIds = useMemo(() => {
+    const initialRooms = getMountedRoomIds(gallery, spawnLocation)
+    return artworks
+      .filter((artwork) => initialRooms.includes(artwork.placement.roomId))
+      .map((artwork) => artwork.id)
+  }, [gallery, artworks, spawnLocation])
   const [state, dispatch] = useReducer(visitReducer, initialVisitState)
   const requestLockRef = useRef<(() => Promise<void>) | null>(null)
   const selectedArtwork = artworks.find((artwork) => artwork.id === state.selectedId)
@@ -39,11 +54,14 @@ function App() {
         initialArtworkIds,
         location: spawnLocation,
       }),
-    [],
+    [artworks, initialArtworkIds, spawnLocation],
   )
-  const handleSelect = useCallback((id: string) => {
-    if (artworks.some((artwork) => artwork.id === id)) dispatch({ type: 'inspect', id })
-  }, [])
+  const handleSelect = useCallback(
+    (id: string) => {
+      if (artworks.some((artwork) => artwork.id === id)) dispatch({ type: 'inspect', id })
+    },
+    [artworks],
+  )
   const handlePointerLockChange = useCallback(
     (locked: boolean) => dispatch({ type: 'pointer-change', locked }),
     [],
@@ -125,7 +143,13 @@ function App() {
 
   if (state.mode === 'landing')
     return (
-      <LandingPage artworks={artworks} onEnter={enter} onBrowse={browse} onSelect={handleSelect} />
+      <LandingPage
+        gallery={gallery}
+        artworks={artworks}
+        onEnter={enter}
+        onBrowse={browse}
+        onSelect={handleSelect}
+      />
     )
 
   if (showingCollection)
@@ -133,6 +157,7 @@ function App() {
       <>
         <div inert={showingDetails}>
           <CollectionPage
+            gallery={gallery}
             artworks={artworks}
             onHome={home}
             onEnter={enter}
@@ -143,6 +168,7 @@ function App() {
           <ArtworkInfoPanel
             key={selectedArtwork.id}
             artwork={selectedArtwork}
+            gallery={gallery}
             onClose={closeDetails}
             onDismiss={dismissDetails}
             closeLabel="Back to collection"
@@ -157,6 +183,7 @@ function App() {
         <GalleryErrorBoundary key={state.attempt} onError={handleSceneError}>
           <Suspense fallback={null}>
             <GalleryCanvas
+              catalog={catalog}
               controllerEnabled={canControl(state.mode)}
               onArtworkSelect={handleSelect}
               onPointerLockChange={handlePointerLockChange}
@@ -171,10 +198,11 @@ function App() {
         </GalleryErrorBoundary>
       )}
 
-      {state.mode === 'exploring' && <VisitHUD state={state} onPause={pause} />}
+      {state.mode === 'exploring' && <VisitHUD catalog={catalog} state={state} onPause={pause} />}
 
       {['loading', 'ready', 'paused', 'error'].includes(state.mode) && (
         <VisitOverlay
+          gallery={gallery}
           key={state.mode}
           state={state}
           onResume={requestResume}
@@ -188,6 +216,7 @@ function App() {
         <ArtworkInfoPanel
           key={selectedArtwork.id}
           artwork={selectedArtwork}
+          gallery={gallery}
           onClose={closeDetails}
           onDismiss={dismissDetails}
           closeLabel="Continue visit"

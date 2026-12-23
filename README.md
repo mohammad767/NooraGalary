@@ -6,11 +6,17 @@ An immersive 3D virtual art gallery where visitors can explore artworks through 
 
 NooraGalary is a web-based virtual art gallery. Visitors can navigate connected gallery rooms using first-person controls, target and select artworks, and inspect artwork information.
 
-Development is organized into phases. The implementation includes a first-person controller, the artwork system, the Phase 5 landing/visit/collection experience, the Phase 6 data-driven multi-room gallery, and Phase 7 Django/PostgreSQL integration.
+Development is organized into phases. The implementation includes a first-person controller, the artwork system, the Phase 5 landing/visit/collection experience, the Phase 6 data-driven multi-room gallery, Phase 7 Django/PostgreSQL integration, and Phase 8 optimization, content administration and public deployment.
 
 ## Project Status
 
-**Current development stage:** Phase 7 — Backend Integration implemented and accepted by the project owner. Django REST Framework/PostgreSQL and the React frontend were merged to main in [PR #5](https://github.com/mohammad767/NooraGalary/pull/5) (`8af7a6f`). Next: Phase 8 — Optimization & Release. Production storage/deployment remain in Phase 8.
+**Current development stage:** Phase 8 — the public gallery and Noora Studio are online. The accepted release baseline is main at [PR #14](https://github.com/mohammad767/NooraGalary/pull/14) (`12f3d61`, 2026-12-23). The owner verified 3D entry on their connection. The post-release audit fixes (F-01–F-03) are being reviewed in [PR #15](https://github.com/mohammad767/NooraGalary/pull/15); they are not yet deployed.
+
+- [Live gallery (Render Static)](https://noora-gallery-web.onrender.com/)
+- [Noora Studio (Django Admin)](https://noora-gallery.onrender.com/admin/)
+- [Public snapshot API](https://noora-gallery.onrender.com/api/v1/galleries/noora-gallery/snapshot/)
+
+The hosted profile uses a persistent PostgreSQL database and S3-compatible artwork storage on Supabase, with a split static frontend and independent public mirror for verified engine fragments. Cold starts on the free backend and the owner's network remain constraints. See [hosted deployment](docs/development/free-hosted-deployment.md).
 
 ### Implemented
 
@@ -31,7 +37,7 @@ Development is organized into phases. The implementation includes a first-person
 
 ### Stabilization acceptance
 
-CC-04: camera position/rotation synchronize after Rapier interpolation and before artwork raycasting, with a fresh camera world matrix. The stabilization branch was merged in [PR #1](https://github.com/mohammad767/NooraGalary/pull/1) (`1ea0132`) after passing 12 unit tests, 18 Chromium integration checks and the production asset checks. The project owner subsequently confirmed the local browser checks, including simultaneous WASD and mouse movement, six images, artwork inspection and the entrance blocker. Phase 5 built on that accepted baseline; Phase 6 replaces the temporary single-room blocker with genuinely traversable internal passages and sealed exterior walls.
+CC-04: camera position/rotation synchronize after Rapier interpolation and before artwork raycasting, with a fresh camera world matrix. The stabilization branch was merged in [PR #1](https://github.com/mohammad767/NooraGalary/pull/1) (`1ea0132`) after passing 12 unit tests and production asset checks. Separate, one-off Chromium/WebGL checks were reported during stabilization; their historical script was not checked into that branch. The current repository includes a versioned Playwright browser test in CI. The project owner subsequently confirmed the local browser checks, including simultaneous WASD and mouse movement, six images, artwork inspection and the entrance blocker. Phase 5 built on that accepted baseline; Phase 6 replaces the temporary single-room blocker with genuinely traversable internal passages and sealed exterior walls.
 
 ### Current stabilization notes
 
@@ -63,6 +69,8 @@ CC-04: camera position/rotation synchronize after Rapier interpolation and befor
 - Django REST Framework
 - PostgreSQL 17 (Docker Compose for development)
 - Pillow and local development media storage
+- Gunicorn, Caddy (portable stack), S3-compatible media in hosted deployment
+- django-axes (approved post-release audit branch; not in the live baseline)
 
 ### 3D Assets
 
@@ -243,7 +251,7 @@ VITE_GALLERY_ID=noora-gallery
 
 Restart Vite after changing the environment file; production values are set at build time. The frontend makes one public GET to `/api/v1/galleries/noora-gallery/snapshot/`. See the [API contract](docs/api/phase-7-gallery-api.md) and [full 24-artwork seed JSON](docs/api/gallery-snapshot.example.json).
 
-To exercise genuine HTTP/CORS and media loading without Django, run `npm run api:fixture` in a separate terminal inside `frontend/`, then use `http://127.0.0.1:8001/api/v1/` as the API base URL. This loopback-only read fixture is for development, not a production backend. The repository now includes the real Django API and local media hosting. The development fixture remains useful when PostgreSQL/Django are unavailable. Production media hosting is deferred to Phase 8.
+To exercise genuine HTTP/CORS and media loading without Django, run `npm run api:fixture` in a separate terminal inside `frontend/`, then use `http://127.0.0.1:8001/api/v1/` as the API base URL. This loopback-only read fixture is for development, not a production backend. The repository now includes the real Django API and local media hosting. The development fixture remains useful when PostgreSQL/Django are unavailable. Production media hosting was subsequently implemented in Phase 8 using S3-compatible object storage.
 
 ## Phase 8 — 3D benchmark (opt-in)
 
@@ -282,10 +290,11 @@ Run these commands from the `frontend/` directory.
 | `npm run preview` | Preview the production build |
 | `npm run lint` | Run ESLint |
 | `npm test` | Run Node.js native unit tests |
+| `npm run test:browser` | Run tracked Playwright engine smoke/integration test after build with a compatible Chromium |
 | `npm run format` | Format project files with Prettier |
 | `npm run format:check` | Check code formatting |
 
-Run `npm test` after installing the locked dependencies. The automated frontend tests cover API contract/transport, camera, movement, artwork filtering, bundled assets, visit state, room topology, Rapier physics and resource selection using Node.js native TypeScript stripping. Browser/WebGL/Pointer Lock and physics integration are verified separately.
+Run `npm test` after installing the locked dependencies. The automated frontend tests cover API contract/transport, camera, movement, artwork filtering, bundled assets, visit state, room topology, Rapier physics and resource selection using Node.js native TypeScript stripping. Browser/WebGL/Pointer Lock and physics integration have separate tracked coverage; full real-GPU interaction remains a manual acceptance check.
 
 ### Backend commands
 
@@ -303,7 +312,7 @@ Run these from `backend/` with the virtual environment and PostgreSQL service ac
 
 [Backend CI](https://github.com/mohammad767/NooraGalary/actions/workflows/backend-ci.yml) runs Django checks, migration validation and automated regression tests using a PostgreSQL 17 service.
 
-[Frontend CI](https://github.com/mohammad767/NooraGalary/actions/workflows/frontend-ci.yml) runs on pushes and pull requests, using Node.js 26 and `frontend/package-lock.json`: `npm ci`, `npm test`, `npm run format:check`, `npm run lint`, and `npm run build`. It can also be started manually from Actions once available on the default branch. It does not replace browser interaction tests.
+[Frontend CI](https://github.com/mohammad767/NooraGalary/actions/workflows/frontend-ci.yml) runs on pushes and pull requests, using Node.js 26 and `frontend/package-lock.json`: `npm ci`, `npm test`, `npm run format:check`, `npm run lint`, and `npm run build`. It can also be started manually from Actions once available on the default branch. It now also checks chunk budgets and runs the tracked `frontend/scripts/test-engine-browser.mjs` in pinned software-rendered Chromium. This tests interrupted engine downloads, 3D entry, Pointer Lock/pause, integrity and cached recovery; it does not replace manual hardware testing or comprehensive browser-level collision/artwork selection coverage. Hosted deployment CI and Production stack CI verify their Docker-based release profiles.
 
 ## Documentation
 

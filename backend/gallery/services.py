@@ -172,7 +172,7 @@ def build_gallery_snapshot(gallery):
         .order_by("slug")
     )
     placements = list(
-        ArtworkPlacement.objects.filter(room__gallery=gallery)
+        ArtworkPlacement.objects.filter(room__gallery=gallery, artwork__is_on_display=True)
         .select_related("artwork", "room")
         .order_by("room__number", "pk")
     )

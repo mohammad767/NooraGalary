@@ -267,6 +267,10 @@ python3 deploy/smoke_test.py
 
 Open http://localhost:8080/. The stack uses independent persistent volumes and loopback ports; your existing development environment is unchanged. Before deploying publicly, configure real DNS, HTTPS, secrets, access restrictions, backups and monitoring. See [production readiness and deployment instructions](docs/development/phase-8-production.md).
 
+## Noora Gallery Studio
+
+Manage real artwork and images, hide/show works while preserving room placements, or stage structural edits in the authenticated Django Admin at http://localhost:8080/admin/. New uploaded images are normalized to bounded WebP. See [content administration and curator access](docs/development/content-admin.md).
+
 ## Available Commands
 
 Run these commands from the `frontend/` directory.

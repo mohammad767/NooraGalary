@@ -1,0 +1,24 @@
+{% extends "admin/index.html" %}
+{% block content %}
+  {% if perms.gallery.view_artwork or perms.gallery.change_artwork %}
+  <div class="module" style="margin-bottom: 20px;">
+    <h2>Manage the collection</h2>
+    <div style="padding: 16px;">
+      <p>Replace a demo artwork with an original image and metadata while keeping its current frame and room.</p>
+      <p>Hide an artwork to remove it from the public gallery without losing its placement. New artworks are hidden until you enable display and add a placement.</p>
+      <p><a class="button" href="{% url 'admin:gallery_artwork_changelist' %}">Manage artworks</a>
+      {% if perms.gallery.add_artwork %}<a class="button" href="{% url 'admin:gallery_artwork_add' %}">Add artwork</a>{% endif %}</p>
+    </div>
+  </div>
+  {% endif %}
+  {% if perms.gallery.change_gallery %}
+  <div class="module" style="margin-bottom: 20px;">
+    <h2>Gallery layout</h2>
+    <div style="padding: 16px;">
+      <p>Unpublish a gallery before changing structural room or passage geometry. Publishing validates the entire active layout.</p>
+      <a class="button" href="{% url 'admin:gallery_gallery_changelist' %}">Manage galleries</a>
+    </div>
+  </div>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

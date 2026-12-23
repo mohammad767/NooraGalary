@@ -1,5 +1,5 @@
 import type { CatalogError } from '../../services/catalog/types'
-import { Brand } from './LandingPage'
+import LandingPage, { Brand } from './LandingPage'
 
 export default function CatalogGate({
   error,
@@ -8,6 +8,17 @@ export default function CatalogGate({
   error?: CatalogError
   onRetry: () => void
 }) {
+  if (!error) {
+    return (
+      <LandingPage
+        artworks={[]}
+        onEnter={() => undefined}
+        onBrowse={() => undefined}
+        onSelect={() => undefined}
+      />
+    )
+  }
+
   const message =
     error?.code === 'invalid-data'
       ? 'The server returned gallery information that could not be used. Please try again later.'
@@ -24,18 +35,14 @@ export default function CatalogGate({
       </div>
       <section className="visit-dialog catalog-gate__panel">
         <p className="eyebrow">NOORAGALARY / THE COLLECTION</p>
-        <h1 id="catalog-gate-title">{error ? 'Gallery unavailable.' : 'Preparing the gallery.'}</h1>
-        {error ? (
-          <>
-            <p role="alert">{message}</p>
-            <p className="visit-dialog__subtle">{error.message}</p>
-            <button type="button" className="button button--primary" onClick={onRetry}>
-              Try again
-            </button>
-          </>
-        ) : (
-          <p role="status">Loading rooms and artworks…</p>
-        )}
+        <h1 id="catalog-gate-title">Gallery unavailable.</h1>
+        <>
+          <p role="alert">{message}</p>
+          <p className="visit-dialog__subtle">{error.message}</p>
+          <button type="button" className="button button--primary" onClick={onRetry}>
+            Try again
+          </button>
+        </>
       </section>
     </main>
   )

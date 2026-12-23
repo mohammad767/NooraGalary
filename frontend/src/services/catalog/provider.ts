@@ -3,12 +3,13 @@ import { decodeGallerySnapshot } from './galleryService.ts'
 import { CatalogError, type CatalogProvider } from './types.ts'
 
 export type CatalogConfig =
-  { source: 'mock' } | { source: 'api'; baseUrl: string; galleryId: string }
+  { source: 'mock' } | { source: 'api'; baseUrl: string; galleryId: string; timeoutMs?: number }
 
 export interface GalleryEnv {
   VITE_GALLERY_DATA_SOURCE?: string
   VITE_GALLERY_API_BASE_URL?: string
   VITE_GALLERY_ID?: string
+  VITE_GALLERY_API_TIMEOUT_MS?: string
 }
 
 export function readCatalogConfig(
@@ -48,7 +49,18 @@ export function readCatalogConfig(
     throw new CatalogError('configuration', 'VITE_GALLERY_ID must be a lowercase slug or UUID.')
   }
   if (!url.pathname.endsWith('/')) url.pathname += '/'
-  return { source, baseUrl: url.href, galleryId }
+  const timeout = env.VITE_GALLERY_API_TIMEOUT_MS?.trim()
+  const timeoutMs = timeout ? Number(timeout) : undefined
+  if (
+    timeoutMs !== undefined &&
+    (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 120000)
+  ) {
+    throw new CatalogError(
+      'configuration',
+      'VITE_GALLERY_API_TIMEOUT_MS must be between 1000 and 120000.',
+    )
+  }
+  return { source, baseUrl: url.href, galleryId, ...(timeoutMs === undefined ? {} : { timeoutMs }) }
 }
 
 export function createCatalogProvider(
@@ -76,7 +88,7 @@ export function createCatalogProvider(
   const url = new URL(`galleries/${config.galleryId}/snapshot/`, config.baseUrl)
   return {
     async load(signal) {
-      const payload = await getJson(url.href, { signal, fetcher })
+      const payload = await getJson(url.href, { signal, fetcher, timeoutMs: config.timeoutMs })
       return decodeGallerySnapshot(payload, url.origin, config.galleryId)
     },
   }

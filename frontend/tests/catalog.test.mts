@@ -264,3 +264,23 @@ test('timeout and caller abort cancel the request and do not masquerade as succe
     name: 'AbortError',
   })
 })
+
+test('hosted API timeout accepts the longer cold-start budget but rejects invalid values', () => {
+  const env = {
+    VITE_GALLERY_DATA_SOURCE: 'api',
+    VITE_GALLERY_API_BASE_URL: origin + '/api/v1/',
+    VITE_GALLERY_API_TIMEOUT_MS: '90000',
+  }
+  assert.deepEqual(readCatalogConfig(env), {
+    source: 'api',
+    baseUrl: origin + '/api/v1/',
+    galleryId,
+    timeoutMs: 90000,
+  })
+  for (const timeout of ['0', 'NaN', '120001', '5.5']) {
+    assert.throws(
+      () => readCatalogConfig({ ...env, VITE_GALLERY_API_TIMEOUT_MS: timeout }),
+      isCatalogError('configuration'),
+    )
+  }
+})

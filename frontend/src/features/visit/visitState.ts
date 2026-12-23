@@ -21,6 +21,7 @@ export interface VisitState {
   selectedId: string | null
   viewedIds: string[]
   message: string | null
+  requiresReload: boolean
   attempt: number
 }
 
@@ -34,6 +35,7 @@ export type VisitAction =
       location?: GalleryLocation
     }
   | { type: 'controller-ready'; ready: boolean }
+  | { type: 'continue-with-pending-artworks' }
   | { type: 'asset-settled'; id: string; result: 'loaded' | 'failed' }
   | { type: 'asset-released'; id: string }
   | { type: 'location-change'; location: GalleryLocation }
@@ -41,7 +43,7 @@ export type VisitAction =
   | { type: 'pointer-error'; message: string }
   | { type: 'inspect'; id: string }
   | { type: 'close-details' }
-  | { type: 'failure'; message: string }
+  | { type: 'failure'; message: string; requiresReload?: boolean }
 
 export const initialVisitState: VisitState = {
   mode: 'landing',
@@ -53,6 +55,7 @@ export const initialVisitState: VisitState = {
   selectedId: null,
   viewedIds: [],
   message: null,
+  requiresReload: false,
   attempt: 0,
 }
 
@@ -100,6 +103,8 @@ export function visitReducer(state: VisitState, action: VisitAction): VisitState
       return isSceneMounted(state.mode)
         ? readyIfSettled({ ...state, controllerReady: action.ready })
         : state
+    case 'continue-with-pending-artworks':
+      return state.mode === 'loading' && state.controllerReady ? { ...state, mode: 'ready' } : state
     case 'asset-settled':
       return isSceneMounted(state.mode)
         ? readyIfSettled({
@@ -152,7 +157,13 @@ export function visitReducer(state: VisitState, action: VisitAction): VisitState
       return state
     case 'failure':
       return isSceneMounted(state.mode)
-        ? { ...state, mode: 'error', message: action.message, selectedId: null }
+        ? {
+            ...state,
+            mode: 'error',
+            message: action.message,
+            selectedId: null,
+            requiresReload: action.requiresReload ?? false,
+          }
         : state
   }
 }

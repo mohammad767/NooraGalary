@@ -37,7 +37,7 @@ function ArtworkImage({
       setImage({ status: 'failed' })
       onFailed()
     }
-    const timeout = window.setTimeout(() => fail('Image load timed out'), 12000)
+    const timeout = window.setTimeout(() => fail('Image load timed out'), 45000)
     const texture = new TextureLoader().load(
       imageUrl,
       (loaded) => {

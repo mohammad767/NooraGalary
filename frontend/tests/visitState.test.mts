@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { GalleryEngineLoadError, loadGalleryEngine } from '../src/scenes/galleryEngineLoad.ts'
 import {
   canControl,
   initialVisitState,
@@ -128,4 +129,35 @@ test('moving between rooms releases only unloaded image status and keeps visited
   assert.equal(state.loadedArtworks['art-1'], undefined)
   state = visitReducer(state, { type: 'asset-settled', id: 'art-1', result: 'loaded' })
   assert.equal(state.loadedArtworks['art-1'], 'loaded')
+})
+
+test('slow or pending artwork assets never block a ready 3D controller indefinitely', () => {
+  let state = visitReducer(initialVisitState, { type: 'start', totalArtworks: 8 })
+  state = visitReducer(state, { type: 'continue-with-pending-artworks' })
+  assert.equal(state.mode, 'loading')
+  state = visitReducer(state, { type: 'controller-ready', ready: true })
+  state = visitReducer(state, { type: 'continue-with-pending-artworks' })
+  assert.equal(state.mode, 'ready')
+  state = visitReducer(state, { type: 'pointer-change', locked: true })
+  assert.equal(state.mode, 'exploring')
+  state = visitReducer(state, { type: 'asset-settled', id: 'late', result: 'loaded' })
+  assert.equal(state.loadedArtworks.late, 'loaded')
+  assert.equal(state.mode, 'exploring')
+})
+
+test('failed 3D imports are distinguished from WebGL failures and require a fresh page', async () => {
+  const cause = new TypeError('Network interruption')
+  await assert.rejects(
+    loadGalleryEngine(async () => {
+      throw cause
+    }),
+    (error) => error instanceof GalleryEngineLoadError && error.cause === cause,
+  )
+  assert.equal(await loadGalleryEngine(async () => 'module'), 'module')
+  let state = visitReducer(initialVisitState, { type: 'start', totalArtworks: 8 })
+  state = visitReducer(state, { type: 'failure', message: 'Download failed', requiresReload: true })
+  assert.equal(state.requiresReload, true)
+  assert.equal(state.mode, 'error')
+  state = visitReducer(state, { type: 'collection' })
+  assert.equal(state.requiresReload, false)
 })

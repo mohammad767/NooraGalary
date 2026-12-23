@@ -61,6 +61,7 @@ jobs:
           docker run -d --name noora-hosted-app --network noora-hosted-ci -p 127.0.0.1:8765:10000 \
             -e DJANGO_SECRET_KEY=ci-only-test-key-not-for-production-abcdefghijklmnopqrstuvwxyz0123456789 \
             -e DJANGO_HTTPS=true -e DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1 \
+            -e DJANGO_CORS_ALLOWED_ORIGINS=https://noora-gallery-web.onrender.com \
             -e NOORA_DATABASE_URL='postgresql://noora:ci-only-password@noora-hosted-db:5432/noora?sslmode=require' \
             -e NOORA_S3_BUCKET=artworks -e NOORA_S3_REGION=eu-central-1 \
             -e NOORA_S3_ENDPOINT_URL=https://fake.storage.supabase.co/storage/v1/s3 \
@@ -73,6 +74,10 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8765/healthz/
           curl -fsS -H 'X-Forwarded-Proto: https' http://127.0.0.1:8765/ | grep '<script' >/dev/null
+          asset=$(curl -fsS -H 'X-Forwarded-Proto: https' http://127.0.0.1:8765/ | grep -oE '/assets/index-[A-Za-z0-9_-]+[.]js' | head -1)
+          curl -fsSI -H 'X-Forwarded-Proto: https' "http://127.0.0.1:8765$asset" | grep -i 'cache-control:.*immutable'
+          curl -sSI -H 'X-Forwarded-Proto: https' -H 'Origin: https://noora-gallery-web.onrender.com' http://127.0.0.1:8765/api/v1/galleries/noora-gallery/snapshot/ | grep -i 'access-control-allow-origin: https://noora-gallery-web.onrender.com'
+          if curl -sSI -H 'X-Forwarded-Proto: https' -H 'Origin: https://noora-gallery-web.onrender.com' http://127.0.0.1:8765/admin/login/ | grep -qi 'access-control-allow-origin:'; then exit 1; fi
           curl -fsS -H 'X-Forwarded-Proto: https' http://127.0.0.1:8765/admin/login/ | grep 'password' >/dev/null
           curl -fsS -H 'X-Forwarded-Proto: https' http://127.0.0.1:8765/static/admin/css/base.css >/dev/null
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8765/api/v1/galleries/noora-gallery/snapshot/)" = 404

@@ -15,9 +15,19 @@ import LandingPage from './components/LandingPage'
 import CollectionPage from './components/CollectionPage'
 import { VisitHUD, VisitOverlay } from './components/VisitOverlays'
 import GalleryErrorBoundary from '../scenes/GalleryErrorBoundary'
+import { loadGalleryEngine } from '../scenes/galleryEngineLoad'
 import './App.css'
 
-const GalleryCanvas = lazy(() => import('../scenes/GalleryCanvas'))
+// The large 3D chunk remains deferred, but desktop visitors can warm its HTTP cache
+// on explicit hover/focus before choosing to enter. Failed prefetches are retryable.
+function loadGalleryCanvas() {
+  return loadGalleryEngine(() => import('../scenes/GalleryCanvas'))
+}
+
+const GalleryCanvas = lazy(loadGalleryCanvas)
+function prepareGalleryCanvas() {
+  void loadGalleryCanvas().catch(() => undefined)
+}
 function App() {
   const { state, retry } = useGalleryCatalog()
   if (state.status !== 'ready') {
@@ -86,7 +96,8 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
     [],
   )
   const handleSceneError = useCallback(
-    (message: string) => dispatch({ type: 'failure', message }),
+    (message: string, requiresReload = false) =>
+      dispatch({ type: 'failure', message, requiresReload }),
     [],
   )
 
@@ -132,11 +143,22 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
     if (state.mode !== 'loading') return
     const timeout = window.setTimeout(() => {
       handleSceneError(
-        'Loading is taking longer than expected. Retry the visit or browse the collection.',
+        'The 3D engine could not initialize within two minutes. Retry the visit or browse the collection.',
       )
-    }, 30000)
+    }, 120000)
     return () => window.clearTimeout(timeout)
   }, [state.mode, handleSceneError])
+
+  // Keep the fast path (all initial paintings loaded), but a slow media host
+  // must not prevent a visitor from entering a fully initialized physics scene.
+  useEffect(() => {
+    if (state.mode !== 'loading' || !state.controllerReady) return
+    const timeout = window.setTimeout(
+      () => dispatch({ type: 'continue-with-pending-artworks' }),
+      4000,
+    )
+    return () => window.clearTimeout(timeout)
+  }, [state.mode, state.controllerReady])
 
   const showingCollection = state.mode === 'collection' || state.mode === 'collection-details'
   const showingDetails = state.mode === 'inspecting' || state.mode === 'collection-details'
@@ -147,6 +169,7 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
         gallery={gallery}
         artworks={artworks}
         onEnter={enter}
+        onPrepareVisit={prepareGalleryCanvas}
         onBrowse={browse}
         onSelect={handleSelect}
       />

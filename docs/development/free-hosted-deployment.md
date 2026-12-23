@@ -80,3 +80,30 @@ Open the actual Render service HTTPS URL, then `/healthz/`, public snapshot and 
 - First startup applied all migrations, seeded 6 rooms, 5 passages and 24 demo artworks in the private database schema, and created the first admin. Removed all three one-time bootstrap settings from Render. Public health and API returned HTTP 200; all 24 media objects returned valid WebP, `image/webp`, and CORS `*` (1,702,514 bytes total). The homepage and authenticated admin artwork list loaded.
 - [PR #10](https://github.com/mohammad767/NooraGalary/pull/10) merged at `d9ce5e4`. Render was switched to main and manually redeployed successfully without bootstrap settings. After redeployment, health and snapshot returned 200 with the same counts, and the authenticated admin page remained available.
 - Remaining acceptance: owner sets a personal admin password, manually visits the 3D rooms on their GPU and replaces demo content with approved originals. Keep independent database and media backups; monitor free-tier limits. No paid resources were provisioned.
+
+## Split frontend for faster first paint
+
+The optional independent Render Static Site has no compute cold start. Its build
+uses repository branch `main`, root directory `frontend`, `npm ci && npm run build`,
+publish directory `dist`, Node 26, and the public API origin
+`https://noora-gallery.onrender.com/api/v1/`. The frontend receives only public
+Vite settings, including a 90-second API timeout. The original service continues
+to host Django Admin, the API and a same-origin frontend fallback.
+
+Allow only the actual static-site HTTPS origin in Render's backend
+`DJANGO_CORS_ALLOWED_ORIGINS` setting. CORS is scoped to `/api/v1/`; the browser
+does not send credentials, and admin and private data remain at the original host.
+No DB, session or storage credentials are shared with the static site.
+
+The landing shell appears before catalog data arrives, the 3D bundle is
+preloaded on entry-button hover or focus, and the 3D engine has a 120-second
+startup budget. Once the controller is initialized, visitors wait at most four
+additional seconds for initial artwork images and can explore while pending
+images load. Images independently fail after 45 seconds. Hashed generated JS/CSS
+bundles get immutable cache headers; HTML and unhashed media do not.
+
+Warm baseline 2026-12-23: Render HTTPS HTML 1.9–3.8 s, public snapshot 1.6 s
+(~4.2 KB gzip), index JS ~80 KB gzip, deferred 3D chunk ~1.09 MB gzip. The
+previous 30-second global loading deadline could reject visits over slower
+connections. A cold API can still take about one minute; the new static
+homepage does not need to wait before displaying its shell.

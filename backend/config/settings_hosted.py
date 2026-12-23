@@ -3,7 +3,7 @@ from botocore.config import Config
 from boto3.s3.transfer import TransferConfig
 
 from .settings_production import *
-from .hosted_config import require_https_url
+from .hosted_config import require_https_url, is_hashed_frontend_asset
 
 if not os.getenv("NOORA_DATABASE_URL"):
     raise ImproperlyConfigured("Hosted deployment requires NOORA_DATABASE_URL.")
@@ -27,6 +27,11 @@ MIDDLEWARE = [
 WHITENOISE_ROOT = BASE_DIR.parent / "frontend" / "dist"
 WHITENOISE_INDEX_FILE = True
 WHITENOISE_ADD_HEADERS_FUNCTION = None
+# Only content-addressed Vite bundles may be cached for a year. The HTML
+# and unhashed public artwork paths must keep their short cache policies.
+WHITENOISE_IMMUTABLE_FILE_TEST = is_hashed_frontend_asset
+CORS_URLS_REGEX = r"^/api/v1/"
+
 
 bucket = os.getenv("NOORA_S3_BUCKET", "").strip()
 access_key = os.getenv("NOORA_S3_ACCESS_KEY_ID", "")

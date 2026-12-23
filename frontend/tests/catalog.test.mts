@@ -83,18 +83,11 @@ test('schema and requested gallery identity are validated', () => {
   assert.throws(() => decode(value), isCatalogError('invalid-data'))
 })
 
-test('duplicates, bad vectors, invalid theme, missing artwork/artist relationships are rejected', () => {
+test('invalid layout and artist collection are still rejected', () => {
   const mutations: ((value: ReturnType<typeof fixture>) => void)[] = [
     (value) => value.rooms.push(value.rooms[0]),
     (value) => (value.rooms[1].number = value.rooms[0].number),
     (value) => value.artists.push(value.artists[0]),
-    (value) => value.artworks.push(value.artworks[0]),
-    (value) => (value.artworks[0].artist_id = 'missing'),
-    (value) => (value.artworks[0].placement.room_id = 'missing'),
-    (value) => (value.artworks[0].placement.position = [1000, 0, 0]),
-    (value) => (value.artworks[0].placement.rotation = [0, '0', 0]),
-    (value) => (value.artworks[0].placement.scale = 0),
-    (value) => (value.artworks[0].id = 'constructor'),
     (value) => (value.rooms[0].theme.wall = 'red'),
     (value) => (value.rooms[0].center = [0, null, 0]),
     (value) => (value.rooms[0].width = '12'),
@@ -102,6 +95,52 @@ test('duplicates, bad vectors, invalid theme, missing artwork/artist relationshi
   for (const mutate of mutations) {
     const value = fixture()
     mutate(value)
+    assert.throws(() => decode(value), isCatalogError('invalid-data'))
+  }
+})
+
+test('a malformed artwork is skipped, a duplicate keeps the first valid record, and warnings identify the field', (t) => {
+  const warn = t.mock.method(console, 'warn', () => {})
+  const mutations: ((value: ReturnType<typeof fixture>) => void)[] = [
+    (value) => (value.artworks[0] = null),
+    (value) => (value.artworks[0].artist_id = 'missing'),
+    (value) => (value.artworks[0].placement.room_id = 'missing'),
+    (value) => (value.artworks[0].placement.position = [1000, 0, 0]),
+    (value) => (value.artworks[0].placement.rotation = [0, '0', 0]),
+    (value) => (value.artworks[0].placement.scale = 0),
+    (value) => (value.artworks[0].id = 'constructor'),
+    (value) => (value.artworks[0].source_url = 'ftp://example.com/art'),
+    (value) => (value.artworks[0].description = 'a'.repeat(20001)),
+    (value) => (value.artworks[0].dimensions = '🖼'.repeat(10001)),
+  ]
+  for (const mutate of mutations) {
+    const value = fixture()
+    mutate(value)
+    const result = decode(value)
+    assert.deepEqual(
+      result.artworks.map(({ id }) => id),
+      fixture()
+        .artworks.slice(1)
+        .map(({ id }: { id: string }) => id),
+    )
+    assert.deepEqual(result.gallery, decode(fixture()).gallery)
+  }
+  const value = fixture()
+  value.artworks.push({ ...value.artworks[0], title: 'duplicate' })
+  const result = decode(value)
+  assert.equal(result.artworks.length, 24)
+  assert.equal(result.artworks[0].title, value.artworks[0].title)
+  assert.equal(warn.mock.callCount(), mutations.length + 1)
+  assert.match(String(warn.mock.calls[0].arguments[1]), /artworks\[0\]/)
+})
+
+test('all invalid artworks result in an empty collection, but malformed envelopes remain rejected', (t) => {
+  t.mock.method(console, 'warn', () => {})
+  const value = fixture()
+  value.artworks = [null, {}]
+  assert.deepEqual(decode(value).artworks, [])
+  for (const artworks of [null, {}, Array(2001).fill(null)]) {
+    value.artworks = artworks
     assert.throws(() => decode(value), isCatalogError('invalid-data'))
   }
 })
@@ -136,7 +175,8 @@ test('a passage cannot run through an unrelated room interior', () => {
   assert.throws(() => decode(value), /overlaps unrelated room/)
 })
 
-test('media paths resolve against API origin, CDN URLs stay intact and unsafe links are rejected', () => {
+test('media paths resolve against API origin, CDN URLs stay intact and unsafe artworks are skipped', (t) => {
+  t.mock.method(console, 'warn', () => {})
   let value = fixture()
   value.artworks[0].image_url = 'https://cdn.example.com/art.webp'
   assert.equal(decode(value).artworks[0].imageUrl, 'https://cdn.example.com/art.webp')
@@ -150,13 +190,13 @@ test('media paths resolve against API origin, CDN URLs stay intact and unsafe li
   ]) {
     value = fixture()
     value.artworks[0].image_url = url
-    assert.throws(() => decode(value), isCatalogError('invalid-data'))
+    assert.equal(decode(value).artworks.length, 23)
   }
   value = fixture()
   value.artworks[0].source_url = ''
   assert.equal(decode(value).artworks[0].sourceUrl, undefined)
   value.artworks[0].source_url = 'javascript:alert(1)'
-  assert.throws(() => decode(value), isCatalogError('invalid-data'))
+  assert.equal(decode(value).artworks.length, 23)
 })
 
 test('environment settings default to mock and normalize the API trailing slash', () => {

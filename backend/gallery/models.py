@@ -1,7 +1,8 @@
 import math
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
-from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
+from django.core.validators import MaxLengthValidator, MaxValueValidator, MinValueValidator, RegexValidator, URLValidator
 from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Greatest, Least
@@ -17,6 +18,25 @@ def validate_finite_number(value):
     """JSON/WebGL cannot use NaN or Infinity."""
     if not math.isfinite(value):
         raise ValidationError("Value must be a finite number.")
+
+
+CATALOG_TEXT_LIMIT = 20_000
+
+
+def validate_catalog_text_length(value):
+    """Match the frontend's JavaScript UTF-16 string length limit."""
+    if len(value.encode("utf-16-le")) // 2 > CATALOG_TEXT_LIMIT:
+        raise ValidationError(f"Ensure this value has at most {CATALOG_TEXT_LIMIT} UTF-16 code units.")
+
+
+def validate_public_source_url(value):
+    """Only public HTTP(S) addresses; no embedded credentials or ambiguous paths."""
+    URLValidator(schemes=["http", "https"])(value)
+    url = urlsplit(value)
+    if url.username is not None or url.password is not None or any(
+        char.isspace() or char == "\\" for char in value
+    ):
+        raise ValidationError("Enter a public HTTP(S) URL without credentials or whitespace.")
 
 
 def bounded_float(minimum, maximum, **kwargs):
@@ -255,7 +275,9 @@ class Artwork(TimeStampedModel):
     )
     title = models.CharField(max_length=255)
     artist_name = models.CharField(max_length=255, default="noora")
-    description = models.TextField(blank=True)
+    description = models.TextField(
+        blank=True, validators=[MaxLengthValidator(CATALOG_TEXT_LIMIT), validate_catalog_text_length]
+    )
 
     # Django stores the storage path in the database, not the image bytes.
     image = models.ImageField(upload_to="artworks/", max_length=255)
@@ -270,8 +292,10 @@ class Artwork(TimeStampedModel):
         validators=[MinValueValidator(-10000), MaxValueValidator(10000)],
     )
     medium = models.CharField(max_length=255, blank=True)
-    dimensions = models.TextField(blank=True)
-    source_url = models.URLField(max_length=1000, blank=True)
+    dimensions = models.TextField(
+        blank=True, validators=[MaxLengthValidator(CATALOG_TEXT_LIMIT), validate_catalog_text_length]
+    )
+    source_url = models.URLField(max_length=1000, blank=True, validators=[validate_public_source_url])
     source_credit = models.CharField(max_length=255, blank=True)
 
     def __str__(self):

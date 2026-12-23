@@ -1,9 +1,9 @@
 # معماری فنی پروژه NooraGalary
 
-> وضعیت سند: بازبینی‌شده پس از پیاده‌سازی Phase 6 (در انتظار پذیرش کاربر)
+> وضعیت سند: بازبینی پس از انتشار Phase 8 و اصلاحات بازبینی مستقل (در شاخه بررسی)
 > آخرین بازبینی: 2026-12-23
-> Commit مبنای Phase 6: `d3947d8` روی main
-> شاخه مبنای بررسی: `feature/phase-6-multi-room`
+> Commit انتشار تأییدشده: `12f3d61` روی main (PR #14)
+> شاخه بررسی اصلاحات: `fix/post-release-review` (PR #15؛ هنوز منتشر نشده)
 > مرجع محصول و معماری: `Virtual Art Gallery Project Context`
 
 ## 1. هدف و محدوده
@@ -16,7 +16,7 @@ NooraGalary یک گالری هنری سه‌بعدی تحت وب است. تجر�
 
 آخرین وضعیت بررسی‌شده در GitHub:
 
-- شاخه بررسی‌شده: `feature/phase-6-multi-room`، مبتنی بر main در `d3947d8`؛ Phase 5 پذیرفته و ادغام شده است.
+- `main` در `12f3d61` شامل Phase 5 تا 8، Noora Studio، انتشار Render/Supabase و دانلود مقاوم موتور با مسیر پشتیبان است؛ هر فاز توسط کاربر پذیرفته شده است. شاخه بازبینی پس از انتشار مستقل است.
 - Phase 4 در Commitهای پیشین در `main` ادغام شده و شامل Artwork Model، Mock Data، رندر تابلو، Raycasting، پنل اطلاعات و چرخه توقف/ازسرگیری کنترلر است.
 - همه اصلاحات پایدارسازی CC-01 تا CC-08 در main ادغام شده‌اند؛ شش تصویر محلی، تست‌های واحد، و همگام‌سازی دوربین/فیزیک و Raycast در نسخه فعلی موجودند.
 
@@ -89,7 +89,7 @@ NooraGalary/
                     └── GalleryArtworks.tsx
 ```
 
-این فهرست، ساختار اجرایی اصلی را نشان می‌دهد و همه فایل‌های Repository را شامل نمی‌شود. پوشه‌های پایه‌ای مانند `hooks`، `services`، `styles`، `types` و `utils` ممکن است فعلاً فقط Placeholder داشته باشند؛ وجود پوشه به‌تنهایی به معنی وجود قابلیت اجرایی نیست.
+این فهرست، ساختار اجرایی اصلی را نشان می‌دهد و همه فایل‌های Repository را شامل نمی‌شود. فهرست تاریخی بالا تمام فایل‌های بعدی را نشان نمی‌دهد؛ `frontend/src/services/catalog/`، `frontend/build/`، `backend/gallery/`، `deploy/` و `.github/workflows/` در معماری فعلی فعال هستند.
 
 ## 3. محیط و فناوری‌های نصب‌شده
 
@@ -264,23 +264,15 @@ Phase 3 باید کنترلر را از Canvas و هندسه اتاق جدا ن�
 | Blender | مدل‌سازی محیط و Assetها | ابزار تولید Asset در آینده |
 | glTF / GLB | فرمت تبادل و بارگذاری مدل‌های سه‌بعدی | هنوز در برنامه بارگذاری نشده |
 
-### 7.1 Backend آینده
+### 7.1 Backend و استقرار فعلی
 
-Backend پس از تثبیت هسته Frontend و مطابق نقشه راه توسعه خواهد یافت:
-
-- Python
-- Django
-- Django REST Framework
-- PostgreSQL
-- Object Storage برای تصاویر و فایل‌های حجیم
-
-پیاده‌سازی Backend در Phase 2 یا Phase 3 انجام نشده است.
+Django/DRF و PostgreSQL از Phase 7 فعال‌اند. Noora Studio مدیریت محتوای احراز هویت‌شده، ImageField و تبدیل WebP را ارائه می‌دهد. در Phase 8، Compose/Caddy/Gunicorn برای اجرای مستقل و Render Static + Render Web Service + Supabase برای نسخه عمومی راه‌اندازی شدند. رسانه در Object Storage پایدار است؛ Frontend فقط اطلاعات عمومی API و URLهای رسانه را می‌گیرد و کلیدهای Storage در Backend می‌مانند.
 
 ## 8. ارتباط UI با محیط سه‌بعدی
 
 در معماری هدف، محیط سه‌بعدی در محدوده‌ای مشخص مانند `GalleryCanvas` میزبانی می‌شود. UI وضعیت‌های سطح محصول را مدیریت می‌کند و Scene مسئول رندر محیط و تعاملات سه‌بعدی است.
 
-انتخاب Artwork با Raycasting، نمایش پنل اطلاعات، غیرفعال‌کردن کنترلر هنگام بازبودن پنل و درخواست مجدد Pointer Lock پس از بستن پنل در Phase 4 پیاده‌سازی شده‌اند. رابط عمومی سایت و UX گسترده‌تر در Phase 5 باقی می‌مانند.
+انتخاب Artwork با Raycasting، نمایش پنل اطلاعات، غیرفعال‌کردن کنترلر هنگام بازبودن پنل و درخواست مجدد Pointer Lock پس از بستن پنل در Phase 4 پیاده‌سازی شده‌اند. رابط عمومی سایت و UX گسترده‌تر در Phase 5 تکمیل شده‌اند.
 
 ## 9. هشدارهای شناخته‌شده
 
@@ -295,7 +287,7 @@ Backend پس از تثبیت هسته Frontend و مطابق نقشه راه ت�
 
 Build تولیدی Phase 2 موفق گزارش شده است. Vite هشدار داده که یکی از Chunkهای JavaScript پس از Minification بیش از `500 kB` است. اندازه Chunk اصلی گزارش‌شده حدود `1,139.97 kB` و اندازه Gzip آن حدود `311.05 kB` بوده است.
 
-این هشدار مانع Build نبوده است. بررسی Code Splitting، Dynamic Import و راهبرد بارگذاری وابستگی‌های سه‌بعدی در Phase 8 پیگیری می‌شود، مگر اینکه در مراحل توسعه مشکل عملی ایجاد کند.
+این هشدار مانع Build نبوده است. Code Splitting، Dynamic Import و تحویل قطعه‌ای موتور در Phase 8 پیاده‌سازی شده‌اند؛ هشدار حجم Chunkهای یکپارچه موتور همچنان برای بررسی‌های Build باقی می‌ماند.
 
 ## 11. اصول فنی و محدودیت‌ها
 
@@ -477,11 +469,11 @@ The collider was a solid, two-sided physical barrier in the historical single-ro
 
 ### CC-05 — Local artwork assets
 
-Six verified public-domain/CC0 reproductions from The Met Open Access collection are bundled as WebP in `frontend/public/assets/artworks/`. Source attribution is recorded in `docs/artwork-assets.md`; the running gallery does not request images from an external CDN.
+Six verified public-domain/CC0 reproductions from The Met Open Access collection are bundled as WebP in `frontend/public/assets/artworks/`. Source attribution is recorded in `docs/artwork-assets.md`; these are the historical mock/demo assets; the hosted API supplies S3-compatible public media URLs.
 
 ### CC-06 — Continuous integration
 
-`.github/workflows/frontend-ci.yml` installs locked frontend dependencies using Node.js 26 and runs tests, format, lint and build on push and pull request. Browser interaction checks remain a separate verification layer. Final stabilization evidence and limitations are in `docs/progress.md`.
+`.github/workflows/frontend-ci.yml` installs locked frontend dependencies using Node.js 26 and runs tests, format, lint and build on push and pull request. The current workflow also runs `frontend/scripts/test-engine-browser.mjs` in pinned Chromium with software WebGL. Historical browser checks were separate one-off runs; the tracked test is not a complete replacement for manual GPU and full interaction coverage. Final stabilization evidence and limitations are in `docs/progress.md`.
 
 ## 15. Phase 5 — User Interface and Visit Lifecycle
 
@@ -496,7 +488,7 @@ Six verified public-domain/CC0 reproductions from The Met Open Access collection
 
 `features/visit/visitState.ts` is a pure reducer controlling landing, collection, collection details, loading, ready, exploring, paused, inspecting and error. Only the exploring mode enables input and raycasting; the 3D scene remains mounted while paused and inspecting, and is unmounted on exit, collection navigation, fatal error or retry. This prevents the old state of the gallery from leaking across visits. Requesting Pointer Lock is confined to a user gesture; successful lock, not merely clicking resume, activates exploration.
 
-The Canvas is lazy-loaded (including its Three.js/Rapier dependencies) on entry. The loader counts distinct artworks that either finish loading or reach their isolated fallback, plus the controller readiness signal. It supports cancellation and a 30-second recovery timeout. Failed texture loading is nonfatal; fatal renderer errors and context loss lead to a recoverable menu with retry/reload, collection and home options.
+The Canvas is lazy-loaded (including its Three.js/Rapier dependencies) on entry. The loader counts distinct artworks that either finish loading or reach their isolated fallback, plus the controller readiness signal. The original Phase 5 loader supported cancellation and a 30-second recovery timeout; the current Phase 8 delivery pipeline below supersedes that timeout. Failed texture loading is nonfatal; fatal renderer errors and context loss lead to a recoverable menu with retry/reload, collection and home options.
 
 The previous physics/camera/Raycast ordering remains intact. The controller's input math, physics boundaries and artwork placement are unchanged; the application now controls enable/disable explicitly via its reducer.
 
@@ -537,16 +529,16 @@ The previous asynchronous TextureLoader path assigned a map to the placeholder m
 
 The frontend no longer imports the mock gallery/works into App, UI components, scene, camera spawn or HUD. `frontend/src/services/catalog/` defines `CatalogProvider` and one normalized `GalleryCatalog` snapshot. The mock provider lazily imports the existing local data; API mode uses the native-fetch client and maps the v1 JSON envelope via Gallery, Room, Artist and Artwork services. IDs, numeric vectors, safe HTTP(S) media URLs, references, room/passages connectivity, intersections, spawn and layout dimensions are checked before the scene mounts. Geometry and colliders still derive from exactly the same loaded layout. A catalog's gallery metadata, artwork list and spawn are passed as props and remain stable during a visit.
 
-`useGalleryCatalog` owns the async request, AbortController, retry and stale-result protection. `CatalogGate` shows app-level loading/error before the visit state machine starts. The 10-second network timeout, HTTP status, malformed JSON and invalid snapshot errors do not silently fall back to mocks. Empty artwork arrays are valid; rooms cannot be empty. Local thumbnail and WebGL artwork error boundaries still isolate individual failed images. API asset paths resolve against the API server origin and CDN URLs are allowed; all images must permit cross-origin WebGL access.
+`useGalleryCatalog` owns the async request, AbortController, retry and stale-result protection. `CatalogGate` shows app-level loading/error before the visit state machine starts. The default 10-second network timeout (90 seconds in the hosted frontend), HTTP status, malformed JSON and invalid snapshot errors do not silently fall back to mocks. Empty artwork arrays are valid; rooms cannot be empty. Local thumbnail and WebGL artwork error boundaries still isolate individual failed images. API asset paths resolve against the API server origin and CDN URLs are allowed; all images must permit cross-origin WebGL access.
 
-`VITE_GALLERY_DATA_SOURCE`, `VITE_GALLERY_API_BASE_URL` and `VITE_GALLERY_ID` are public Vite configuration, not secrets. Contract and seed: `docs/api/phase-7-gallery-api.md` and `docs/api/gallery-snapshot.example.json`. The real Django API and PostgreSQL-based backend are implemented and accepted in Phase 7; production media storage is deferred to Phase 8. The frontend's loopback fixture server is a development aid only.
+`VITE_GALLERY_DATA_SOURCE`, `VITE_GALLERY_API_BASE_URL` and `VITE_GALLERY_ID` are public Vite configuration, not secrets. Contract and seed: `docs/api/phase-7-gallery-api.md` and `docs/api/gallery-snapshot.example.json`. The real Django API and PostgreSQL-based backend are implemented and accepted in Phase 7; production media storage was implemented later in Phase 8. The frontend's loopback fixture server is a development aid only.
 
 
 ### Django backend implemented in Phase 7
 
 `backend/gallery/models.py` defines Gallery, Room, Passage, Artwork and ArtworkPlacement with database-level uniqueness, positive dimension/scale constraints and cross-record model validation. Artwork metadata remains independent of its single current placement. There is intentionally no Artist database model: `artist_name` is stored on Artwork and the public transport's Artist IDs/names are derived deterministically. Django migrations establish the PostgreSQL schema. Django Admin manages the catalog; the validated seed command copies the approved demo media without overwriting an existing gallery and rolls back new files on failed import.
 
-The public, versioned JSON GET endpoint selects a published gallery + spawn, then loads rooms, passages and placements with related artwork in three list queries (four SQL queries total). Layout validation before serialization checks connectivity, geometry, passage intersections, door occupancy, spawn/placement bounds, and referential consistency; invalid layouts return 409 rather than mounting a broken scene. Local `ImageField` media URLs are absolute API-origin URLs, with development CORS for the Vite origins. Production storage/CDN and deployment security will be completed in Phase 8.
+The public, versioned JSON GET endpoint selects a published gallery + spawn, then loads rooms, passages and placements with related artwork in three list queries (four SQL queries total). Layout validation before serialization checks connectivity, geometry, passage intersections, door occupancy, spawn/placement bounds, and referential consistency; invalid layouts return 409 rather than mounting a broken scene. Local `ImageField` media URLs are absolute API-origin URLs, with development CORS for the Vite origins. Phase 8 adds persistent S3-compatible storage, an isolated PostgreSQL schema, TLS and split static/API hosting.
 
 
 ## Phase 8 — 3D render batches and opt-in benchmark
@@ -554,3 +546,10 @@ The public, versioned JSON GET endpoint selects a published gallery + spawn, the
 The layout model still produces exactly the same structural boxes and fixed Rapier colliders. The optimized renderer groups boxes within each room/passage by material color and shadow flag and transforms unit-cube InstancedMeshes using original centers and dimensions. Each frame uses one instanced mesh for its four decorative bars; backing and image remain independent so the Phase 6 texture shader correction, per-image error handling and selection remain unchanged. Mesh bounds update when instance transforms change. The batch is frustum-culled as a whole; this trades a small increase in submitted simple triangles for fewer draw calls and allocated geometries.
 
 `?benchmark=1` enables a debug-only R3F probe and external-store HUD. `renderer=baseline` is honored only in that opt-in mode; otherwise rendering is optimized. Samples use actual frame intervals and the previous completed render's Three.js renderer.info counters. Reports are downloaded locally on request, contain approximate object counts (not actual VRAM), and never leave the browser. Samples stop at pause/visibility change or the bounded recording limit. No backend requests, APIs, physics constants, texture residency or deployment configuration changed.
+
+
+## Phase 8 — hosted delivery and post-release audit
+
+The accepted online frontend is `https://noora-gallery-web.onrender.com/`; API and Admin use `https://noora-gallery.onrender.com/`. The public catalog opens separately from the heavy 3D initializer. `frontend/build/resilientEngine.ts` emits content-addressed fragments, and `frontend/build/engine-worker.mjs` verifies lengths and SHA-256, reuses verified cache entries across releases, downloads the remaining pieces even after a failure, and falls back to the independent Supabase `engine-assets` mirror. `frontend/src/scenes/engineDelivery.ts` separates preparation from dynamic import; stalled downloads can continue in the same document. API, admin and artwork requests are outside this worker’s interception. No secret is embedded in the public mirror. PR #14 reached the live site and the owner confirmed entry; the independent software WebGL integration test runs in CI.
+
+The separate post-release review branch tightens metadata validation (HTTP(S), 20,000 UTF-16 code units), skips an invalid artwork row with a warning while retaining strict layout and envelope validation, adds database-backed username login throttling with django-axes, and adds a 30-second HTTP freshness period and content-derived weak ETag to successful public snapshots. Revalidation still assembles the current four-query snapshot. These changes are not yet merged or deployed. See `docs/api/phase-7-gallery-api.md`, `docs/development/phase-8-production.md`, and `docs/progress.md` for limits and evidence.

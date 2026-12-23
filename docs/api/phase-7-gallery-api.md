@@ -12,7 +12,7 @@ Accept: application/json
 - Public read-only; no token, session cookie or CSRF header is needed for this GET. Editing/admin authentication is a separate backend concern.
 - Default gallery ID is `noora-gallery` (the current project). Return HTTP 200 with the envelope below, 404 when not found, and appropriate 4xx/5xx errors otherwise. No DRF pagination envelope (`count/results`) for this snapshot.
 - Set CORS to allow the frontend origin (e.g. `http://localhost:5173`) if using separate origins. Image responses from a separate origin also require CORS for WebGL texture loading. Serve `image_url` via HTTP(S); a root-relative path refers to the **API server origin**, never the frontend origin. The local frontend fixture assets may be copied into backend media during development. Production can return full CDN/object-storage URLs.
-- Return a consistent snapshot; order room/artwork lists as intended for presentation. Unknown extra fields are ignored. Missing/invalid required fields or an incompatible schema version are rejected with a recoverable frontend error.
+- Return a consistent snapshot; order room/artwork lists as intended for presentation. Unknown extra fields are ignored. Invalid snapshot envelopes, layout, artist collection or schema versions are rejected with a recoverable frontend error. Invalid individual artworks are skipped with a warning; the first valid record wins for duplicate artwork IDs.
 
 ## Response shape
 
@@ -111,3 +111,8 @@ Default `VITE_GALLERY_DATA_SOURCE=mock` keeps the standalone frontend functional
 3. Validate references and layout server-side. Configure CORS and media hosting.
 4. Start the Django API and run the frontend in API mode. Use the actual API URL and confirm all six rooms, 24 works, filters and both stairs. Verify network failure/recovery and empty artwork collection.
 5. The Django backend, migrations and Admin are implemented. The frontend is responsible only for read/display/visit behavior. Production object storage/CDN deployment remains Phase 8.
+
+
+## Snapshot HTTP caching (F-03)
+
+Successful responses have `Cache-Control: public, max-age=30, must-revalidate` and a weak ETag calculated from the complete public JSON representation. The same logical content shares an ETag across identity/gzip; after the freshness period a client with `If-None-Match` receives 304 for unchanged content. On a content edit, hiding/removal, or deletion, the hash changes even for bulk updates that do not touch `updated_at`. When actually requested, unpublished or invalid layouts return 404/409 and `Cache-Control: no-store`, never a stale 304. Browser caches may display previously fetched content for up to 30 seconds; active gallery visits do not poll automatically. A conditional request still builds the snapshot and validates layout, so this is HTTP transfer/freshness optimization, not a server-side database cache. Cache variants include encoding and CORS origin.

@@ -107,6 +107,46 @@ class AdminContentTests(IsolatedMediaTestCase):
         self.assertEqual(row["title"], "Original painting")
         self.assertEqual(row["placement"]["room_id"], placement.room.slug)
 
+    def test_invalid_artwork_metadata_is_rejected_by_model_and_admin(self):
+        artwork = Artwork.objects.first()
+        url = reverse("admin:gallery_artwork_change", args=[artwork.pk])
+        page = self.client.get(url)
+        prefix = page.context["inline_admin_formsets"][0].formset.prefix
+        placement = artwork.placement
+        data = model_to_dict(artwork, exclude=["image", "slug"])
+        data.update({
+            f"{prefix}-TOTAL_FORMS": 1, f"{prefix}-INITIAL_FORMS": 1,
+            f"{prefix}-MIN_NUM_FORMS": 0, f"{prefix}-MAX_NUM_FORMS": 1,
+            f"{prefix}-0-id": placement.pk, f"{prefix}-0-room": placement.room_id,
+            **{f"{prefix}-0-{field}": getattr(placement, field) for field in (
+                "position_x", "position_y", "position_z", "rotation_x", "rotation_y", "rotation_z", "scale"
+            )},
+            "year": artwork.year if artwork.year is not None else "", "_save": "Save",
+        })
+        for field, value in (
+            ("source_url", "ftp://example.com/art"),
+            ("source_url", "https://user:pass@example.com/art"),
+            ("description", "x" * 20001),
+            ("dimensions", "x" * 20001),
+            ("description", "🖼" * 10001),
+        ):
+            with self.subTest(field=field, length=len(value)):
+                current = Artwork.objects.get(pk=artwork.pk)
+                original = getattr(current, field)
+                setattr(current, field, value)
+                with self.assertRaises(ValidationError) as error:
+                    current.full_clean()
+                self.assertIn(field, error.exception.message_dict)
+                response = self.client.post(url, {**data, field: value})
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(field, response.context["adminform"].form.errors)
+                current.refresh_from_db()
+                self.assertEqual(getattr(current, field), original)
+        artwork.source_url = "https://example.com/art"
+        artwork.description = "🖼" * 10000
+        artwork.dimensions = "x" * 20000
+        artwork.full_clean()  # boundaries match JS string.length, including astral characters
+
     def test_add_new_artwork_with_generated_slug_and_draft_default(self):
         self.client.force_login(self.curator)
         url = reverse("admin:gallery_artwork_add")

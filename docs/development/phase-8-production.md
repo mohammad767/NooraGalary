@@ -88,3 +88,21 @@ References: [Django deployment checklist](https://docs.djangoproject.com/en/5.2/
 - [Production stack CI](https://github.com/mohammad767/NooraGalary/actions/runs/51299353132) at `ce77222`: Compose validated, Docker images built, PostgreSQL 17 and backend health checks passed, init exited successfully, demo seed and HTTPS configuration check succeeded. HTTP smoke tested the built frontend assets, exact gzip/identity JSON, all 24 WebP media files, admin login/CSS and missing-path handling through Caddy. Both HSTS warnings correspond to the explicit conservative HSTS subdomain/preload policy above.
 - Frontend, Backend and Production stack checks succeeded on both push and PR at the implementation commit. The environment initializer was independently verified to create mode-600 ignored secrets and refuse an overwrite.
 - The owner confirmed the local release stack works on 2026-12-23 and selected content administration before deployment. PR #8 was merged at `68ccf15` after all three push and PR workflows succeeded at `cf99aab`. Public deployment, real HTTPS and tested backup restoration remain pending.
+
+
+## Public administrator login protection (F-02)
+
+The owner chose to keep Admin reachable on HTTPS rather than requiring a fixed IP/VPN. Both the Render and Docker/Caddy settings inherit the pinned `django-axes` configuration. Five failed authentication attempts for the same username trigger a temporary HTTP 429 response (15-minute cool-off, Retry-After 900); correct credentials cannot bypass the lockout. Further denied requests do not extend it. Successful authentication clears previous failures. Attempts are stored in PostgreSQL (not a per-worker cache); migrations are applied by the existing release init service. No Redis or paid service is required. Public API endpoints remain accessible. Passwords and CSRF tokens are masked in stored request data; successful login and separate failure audit logs are disabled.
+
+Username-based tracking intentionally ignores forwarded IPs for lockout decisions: changing IP or user agent does not reset a username's counter, and visitors sharing a proxy are not globally locked out. This also means someone targeting a known username can temporarily prevent that account from logging in; use unique accounts, strong passwords, and consider VPN/IP restriction if public access is no longer needed. There is no global IP rate limit or MFA in this change. `manage.py check` reports Axes warning W006 for the intentional absence of an IP lockout key. We leave the warning visible: the regression test proves that changing IP/user agent does not reset a single username’s counter; password spraying across different accounts remains a separate risk.
+
+Operators with authorized shell access can reset **only** the affected account (replace `USERNAME`):
+
+```bash
+# Development or hosted Django shell, from backend/:
+python manage.py axes_reset_username USERNAME
+# Portable production stack, from repository root:
+docker compose --env-file .env.production -f compose.production.yaml exec backend python manage.py axes_reset_username USERNAME
+```
+
+Do not routinely clear all attempts or disable Axes to recover a single account. The dedicated tests POST to the actual Admin login and verify lockout, expiry, reset, and account isolation. See [django-axes configuration](https://django-axes.readthedocs.io/en/stable/4_configuration.html).

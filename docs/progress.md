@@ -1,10 +1,10 @@
 # وضعیت پیشرفت پروژه NooraGalary
 
 > آخرین به‌روزرسانی: 2026-12-23
-> آخرین Snapshot پذیرفته‌شده: بهینه‌سازی Backend در Phase 8؛ ادغام در main با Merge `ae73b63` در 2026-12-23
-> شاخه مبنای این گزارش: `main`
-> وضعیت: Stabilization و Phase 5 تکمیل، تست و توسط کاربر پذیرفته شده‌اند.
-> فاز جاری: Phase 8 — Optimization & Release (Benchmark، 3D و Backend تکمیل؛ Release باقی مانده است)
+> آخرین Snapshot پذیرفته‌شده و آنلاین: `12f3d61` در main (PR #14، 2026-12-23)
+> مبنای انتشار: `main`؛ اصلاحات بازبینی: `fix/post-release-review` (PR #15)
+> وضعیت: Phase 0 تا 8، Noora Studio و انتشار عمومی پذیرفته شده‌اند؛ برخی کارهای نگهداشت همچنان باز هستند.
+> گام جاری: بازبینی مستقل پس از انتشار (F-01 تا F-04)، بدون تغییر نسخه آنلاین.
 
 
 ## 1. خلاصه وضعیت
@@ -301,9 +301,9 @@ d2f2348 feat: complete artwork system
 ### 10.8 — پذیرش نهایی و CI
 
 - Snapshot تست‌شده: `8382966`؛ Merge: `1ea0132` ([PR #1](https://github.com/mohammad767/NooraGalary/pull/1)).
-- اجرای مستقل در Node.js 24.24.0: `npm ci`، 12/12 تست، Format Check، Lint و Build موفق؛ 18 بررسی مرورگر Chromium/WebGL نیز موفق. در Production Preview با قطع عمدی یک تصویر، پنج تصویر دیگر و تعامل گالری برقرار ماندند.
+- اجرای مستقل در Node.js 24.24.0: `npm ci`، 12/12 تست، Format Check، Lint و Build موفق؛ در گزارش تاریخی، 18 بررسی یک‌باره Chromium/WebGL نیز موفق گزارش شده‌اند (آزمون خارج از CI آن زمان و بدون اسکریپت ثبت‌شده در آن شاخه). در Production Preview با قطع عمدی یک تصویر، پنج تصویر دیگر و تعامل گالری برقرار ماندند.
 - تأیید دستی کاربر روی main محلی: 2026-12-23، همه موارد بررسی‌شده درست بودند.
-- Workflow: `.github/workflows/frontend-ci.yml`؛ هر Push و Pull Request با Node.js 26، نصب قفل‌شده وابستگی‌ها، تست، Format Check، Lint و Build را اجرا می‌کند. [اجرای اولیه CI](https://github.com/mohammad767/NooraGalary/actions/runs/51258488666) موفق بوده است؛ اجرای مرورگری جداگانه باقی می‌ماند.
+- Workflow: `.github/workflows/frontend-ci.yml`؛ هر Push و Pull Request با Node.js 26، نصب قفل‌شده وابستگی‌ها، تست، Format Check، Lint و Build را اجرا می‌کند. [اجرای اولیه CI](https://github.com/mohammad767/NooraGalary/actions/runs/51258488666) موفق بوده است؛ در آن زمان اجراهای مرورگری جداگانه بودند؛ CI فعلی آزمون Playwright موتور را نیز دارد.
 - هشدار غیرمسدودکننده حجم Bundle و Deprecationهای کتابخانه‌ها برای بهینه‌سازی بعدی ثبت شده‌اند.
 - وضعیت نهایی: Stabilization پذیرفته و بسته شد؛ Phase 5 پس از این مرحله به دستور کاربر در شاخه جداگانه شروع شد؛ بخش 11 وضعیت آن را ثبت می‌کند.
 
@@ -364,32 +364,53 @@ d2f2348 feat: complete artwork system
 - شاخه `feature/phase-8-optimization-release` از main پایدار `4ae3c20`؛ کاربر فقط Benchmark و 3D را درخواست کرد. Backend/Deployment تغییر نکرده‌اند.
 - Instancing بخش‌های هم‌رنگ در هر سالن/راهرو و چهار میله هر Frame؛ هندسه قابل مشاهده، Colliderها، نور و Texture residency بدون تغییر در Layout. در شش زاویه ثابت Chromium نرم‌افزاری: میانگین Draw Call از 65.5 به 33 و Geometry از 136.8 به 59.7 کاهش یافت؛ Triangle ارسالی حدود 21٪ بیشتر است. مقایسه پیکسل مرکز صحنه تقریباً یکسان بود. FPS سخت‌افزار واقعی هنوز ثبت نشده است.
 - ابزار محلی Benchmark با `?benchmark=1`، حالت baseline/optimized، B برای شروع/پایان و دانلود گزارش JSON؛ بدون ارسال اطلاعات به سرور.
-- 49 تست Frontend، Format/Lint/Build و تست واقعی WebGL/Inspect/Pointer Lock و دانلود گزارش موفق. جزئیات و چک‌لیست تست سخت‌افزار مرجع: `docs/development/phase-8-benchmark.md`. گزارش کامل هر شش سالن و پنج گذرگاه: Draw Call متوسط 57.79 → 30.88، P95 Frame Time 13 → 9 ms و حداکثر Geometry 194 → 84؛ FPS تقریباً ثابت در حدود 144. کاربر در 2026-12-23 ادغام را تأیید کرد؛ CI Frontend و Backend موفق بودند و [PR #6](https://github.com/mohammad767/NooraGalary/pull/6) با Merge `a8b1ac8` ادغام شد. اندازه‌گیری VRAM واقعی و Release هنوز انجام نشده‌اند.
+- 49 تست Frontend، Format/Lint/Build و تست واقعی WebGL/Inspect/Pointer Lock و دانلود گزارش موفق. جزئیات و چک‌لیست تست سخت‌افزار مرجع: `docs/development/phase-8-benchmark.md`. گزارش کامل هر شش سالن و پنج گذرگاه: Draw Call متوسط 57.79 → 30.88، P95 Frame Time 13 → 9 ms و حداکثر Geometry 194 → 84؛ FPS تقریباً ثابت در حدود 144. کاربر در 2026-12-23 ادغام را تأیید کرد؛ CI Frontend و Backend موفق بودند و [PR #6](https://github.com/mohammad767/NooraGalary/pull/6) با Merge `a8b1ac8` ادغام شد. اندازه‌گیری VRAM واقعی هنوز انجام نشده؛ Release بعداً در بخش‌های زیر ثبت شد.
 
 ## 15. Phase 8 — Benchmark و بهینه‌سازی Backend
 
 - API snapshot با چهار Query و فشرده‌سازی Gzip محدود به مسیر عمومی، بدون تغییر قرارداد، مدل یا Migration. حجم پاسخ حدود ۷۹٪ کمتر شد؛ ۱۰ تست Backend و ۶۰۰ درخواست PostgreSQL 17 CI موفق بودند.
 - کاربر ۲۰۰ درخواست موفق و عملکرد گالری را تأیید کرد؛ [PR #7](https://github.com/mohammad767/NooraGalary/pull/7) با CI سبز و Merge `ae73b63` در 2026-12-23 ادغام شد. جزئیات: `docs/development/phase-8-backend-benchmark.md`.
-- Release و آماده‌سازی سرویس‌های Production مرحله بعد است؛ هیچ استقرار عمومی انجام نشده است.
+- در زمان این مرحله، Release و استقرار عمومی هنوز انجام نشده بود؛ وضعیت بعدی در بخش‌های ۱۶ تا ۲۰ ثبت شده است.
 
 ## 16. Phase 8 — Production readiness
 
 - نسخه Production-like با Docker Compose، PostgreSQL، Gunicorn، Caddy، تنظیمات جداگانه، volumeهای مستقل و smoke test پیاده‌سازی شد؛ CI هر سه workflow موفق و اجرای محلی کاربر تأیید شد. [PR #8](https://github.com/mohammad767/NooraGalary/pull/8) با Merge `68ccf15` ادغام شد.
-- انتشار عمومی هنوز انجام نشده است. کاربر اول تکمیل پنل مدیریت و سپس بررسی راه انتشار رایگان را انتخاب کرد. جزئیات: `docs/development/phase-8-production.md`.
+- در زمان این مرحله انتشار عمومی هنوز انجام نشده بود. کاربر اول تکمیل پنل مدیریت و سپس بررسی راه انتشار رایگان را انتخاب کرد. جزئیات: `docs/development/phase-8-production.md`.
 
 ## 17. Noora Studio — Content administration
 
 - پنل مدیریت Django با پیش‌نمایش، جستجو/فیلتر، جایگذاری در همان فرم، مخفی/نمایش آثار، اعتبارسنجی Upload و تبدیل WebP، گروه Curators و حفاظت از ساختار سالن‌ها پیاده‌سازی شد. Migration افزایشی `0002_artwork_is_on_display` آثار قبلی را حفظ می‌کند. ۲۰ تست PostgreSQL و CI کامل Docker موفق بودند.
-- اجرای محلی کاربر تأیید شد؛ [PR #9](https://github.com/mohammad767/NooraGalary/pull/9) با Merge `3b7ed73` ادغام شد. کاربر انتشار رایگان با Backend و Admin آنلاین را انتخاب کرد. محتوای واقعی و استقرار عمومی هنوز انجام نشده است. جزئیات `docs/development/content-admin.md`.
+- اجرای محلی کاربر تأیید شد؛ [PR #9](https://github.com/mohammad767/NooraGalary/pull/9) با Merge `3b7ed73` ادغام شد. کاربر انتشار رایگان با Backend و Admin آنلاین را انتخاب کرد. در زمان پذیرش پنل، محتوای واقعی و استقرار عمومی هنوز انجام نشده بودند؛ استقرار عمومی بعداً انجام شد. جزئیات `docs/development/content-admin.md`.
 
 ## 18. Phase 8 — Free hosted deployment
 
 - [NooraGalary](https://noora-gallery.onrender.com/) و [Noora Studio](https://noora-gallery.onrender.com/admin/) در 2026-12-23 روی Render Free و Supabase Free منتشر شدند؛ هیچ سرویس پولی فعال نشد. PostgreSQL و تصاویر خارج از فایل‌سیستم موقت Render پایدار هستند.
 - [PR #10](https://github.com/mohammad767/NooraGalary/pull/10) پس از چهار CI موفق با Merge `d9ce5e4` ادغام شد؛ Render روی main قرار گرفت و انتشار مجدد موفق شد. Health و Snapshot بعد از انتشار مجدد HTTP 200 با ۶ سالن، ۵ Passage و ۲۴ اثر؛ هر ۲۴ فایل WebP با MIME و CORS مناسب بررسی شد. ورود به Admin و فهرست ۲۴ اثر تأیید شد؛ متغیرهای bootstrap حذف شدند.
-- پذیرش نهایی کاربر: تعیین رمز شخصی مدیر، تست 3D آنلاین و جایگزینی آثار نمونه با آثار مجاز واقعی. تهیه Backup مستقل و توجه به محدودیت‌های Free ضروری است. جزئیات: `docs/development/free-hosted-deployment.md`.
+- کاربر تغییر رمز شخصی مدیر را تأیید کرد. ورود 3D در نسخه بعدی PR #14 تأیید شد؛ ورود آثار واقعی همچنان باقی است. تهیه Backup مستقل و توجه به محدودیت‌های Free ضروری است. جزئیات: `docs/development/free-hosted-deployment.md`.
 
 ## 19. Phase 8 — CDN frontend and slow-network startup
 
 - کاربر خطای Timeout ورود آنلاین به 3D را گزارش کرد و Frontend مستقل رایگان را انتخاب کرد. مهلت بارگذاری engine از ۳۰ به ۱۲۰ ثانیه تغییر کرد؛ پس از آماده شدن controller، تصاویر کند مانع ورود نمی‌شوند. خطای دانلود bundle از خطای WebGL جدا و Reload قابل‌اقدام شد. Landing قبل از دریافت داده نمایش داده می‌شود و API در نسخه Hosted مهلت ۹۰ ثانیه دارد.
 - ۵۳ تست Frontend، شش تست Hosted و چهار CI موفق؛ [PR #11](https://github.com/mohammad767/NooraGalary/pull/11) با Merge `7575a79` ادغام شد. [Frontend مستقل CDN](https://noora-gallery-web.onrender.com/) و Backend اصلی از main منتشر شدند. CORS دقیقاً برای دامنه جدید و مسیر API تأیید شد؛ Admin قبلی و داده‌ها حفظ شدند و Snapshot شامل ۶ سالن، ۵ Passage و ۲۴ اثر است. کش طولانی bundleهای هش‌شده فعال شد.
-- تست مرورگر صفحه اول و ۲۴ اثر موفق؛ دانلود bundle 3D تأیید شد، اما مرورگر ابری WebGL ندارد. پذیرش ورود 3D روی GPU کاربر در انتظار تأیید است. هر دو سرویس رایگان‌اند؛ API همچنان محدودیت Cold Start دارد. جزئیات: `docs/development/free-hosted-deployment.md`.
+- تست مرورگر صفحه اول و ۲۴ اثر موفق؛ دانلود bundle 3D تأیید شد، اما مرورگر ابری WebGL ندارد. در آن مرحله پذیرش ورود 3D روی GPU کاربر باقی بود؛ PR #14 مشکل دانلود را برطرف کرد و کاربر نسخه را تأیید کرد. هر دو سرویس رایگان‌اند؛ API همچنان محدودیت Cold Start دارد. جزئیات: `docs/development/free-hosted-deployment.md`.
+
+
+## 20. تحویل مقاوم سه‌بعدی و پذیرش آنلاین
+
+- تاریخچه Git: PR #12 (`7e643e4`) جداسازی Chunk، PR #13 (`a76421b`) تحویل قطعه‌ای و cache، PR #14 (`12f3d61`) ادامه در همان صفحه و mirror مستقل. تست ثبت‌شده `frontend/scripts/test-engine-browser.mjs` با Playwright و Chromium نرم‌افزاری در Frontend CI اجرا می‌شود؛ بررسی‌های تاریخی خارج از مخزن با این آزمون قابل تکرار اشتباه نشوند.
+- در 2026-12-23، نسخه `12f3d61` به Render منتشر شد. 34 قطعه از هر مسیر Render و Supabase (68 دانلود) با طول و SHA-256 صحیح بررسی شدند؛ هر سه ماژول assembled نیز تأیید شدند. API HTTP 200 با 6 سالن، 5 گذرگاه، 24 اثر و CORS درست دریافت شد. کاربر در همان روز کارکرد ورود گالری آنلاین را تأیید کرد. 62 تست Frontend و چهار CI آن PR موفق بودند.
+- محدودیت‌ها: Cold Start سرویس رایگان، محدودیت‌های اتصال و GPU، نگهداشت Mirror هنگام تغییر هش موتور، جایگزینی آثار نمونه با آثار مجاز واقعی و آزمایش Backup/Restore. تغییرات بازبینی بعدی هنوز در سایت اصلی اعمال نشده‌اند.
+
+## 21. بازبینی مستقل پس از انتشار (PR #15)
+
+| مورد | تغییر | شواهد محلی |
+|---|---|---|
+| F-01 | اعتبارسنجی HTTP(S) و محدودیت متن مشترک، ادامه نمایش با حذف اثر نامعتبر بر اساس تأیید کاربر؛ Migration 0003 فقط اعتبارسنجی است | 64 تست Frontend، 21 تست Django روی SQLite، check و migrations، چهار CI شامل PostgreSQL 17 موفق در `6c722e8` |
+| F-02 | django-axes تأییدشده، محافظت نام کاربری 5 تلاش/15 دقیقه، 429 و reset حساب | 64 تست Frontend، 23 تست Django روی SQLite، چهار CI شامل PostgreSQL و Docker موفق در `fc61b05`؛ هشدار W006 درباره نبود IP key عمداً ثبت شده است |
+| F-03 | ETag حاصل از JSON کامل، 30 ثانیه cache، 304، تغییر Validator با ویرایش/حذف/پنهان‌سازی و no-store خطا | 64 تست Frontend، 26 تست Django روی SQLite، format/lint/build و migration check موفق در `f5fced2`؛ چهار CI از جمله PostgreSQL 17 و مرورگر موفق |
+| F-04 | README، Architecture، Roadmap، Progress و Decisions همگام با تاریخ Git و کد | وضعیت انتشار و PR جدا ثبت؛ همان 64 تست Frontend و 26 تست SQLite همراه format/lint/build و migration check دوباره موفق |
+| F-05 | Playwright موجود است؛ پیشنهاد توسعه آزمون مرورگری برخورد، پله و انتخاب/Inspect اثر | هیچ Dependency جدیدی برای F-05 نصب نشده است |
+
+اجرای PostgreSQL محلی در محیط بازبینی به دلیل منع socket امکان‌پذیر نبود؛ تست‌های PostgreSQL واقعی از Backend CI گزارش می‌شوند. [PR #15](https://github.com/mohammad767/NooraGalary/pull/15) و [اجرای Actions](https://github.com/mohammad767/NooraGalary/actions) مرجع نتیجه اجرای نهایی هستند. F-06 و F-07 نیاز به تأیید کاربر دارند. هیچ تغییر هندسه، کنترلر یا Deployment در این PR ایجاد نشده است.
+
+**گیت انتشار بعدی:** Build با متغیرهای عمومی Render در شاخه بازبینی موفق شد. مقایسه Manifest با `engine-worker-9eebbe47de9dac20.js` زنده نشان داد 32 قطعه مشترک و 2 قطعه جدید (`engine-segment-895f5c66506fb38fae5a3626.js` و `engine-segment-84a7c07bf478698a352c96fa.js`) دارد؛ موتور فیزیک بدون تغییر است. قبل از Deploy باید قطعه‌های لازم بر اساس Manifest همان Build منتشرشده در Supabase mirror آپلود و SHA-256/CORS هر مسیر بررسی شوند. شاخه بازبینی اکنون هیچ Deploy یا تغییر Storage انجام نداده است.

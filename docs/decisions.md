@@ -397,3 +397,44 @@ Date:
 **Decision:** پنج مدل Django: Gallery، Room، Passage، Artwork و ArtworkPlacement. هنرمند به صورت artist_name روی Artwork ذخیره می‌شود؛ Artist record نسخه ۱ در API از نام هنرمند و شناسه قطعی ساخته می‌شود. Media با ImageField در Storage محلی توسعه نگهداری می‌شود و دیتابیس تنها مسیر فایل را دارد. PostgreSQL 17 در Compose اجرا می‌شود؛ فایل واقعی .env و media به Git وارد نمی‌شوند.
 
 **Verification:** کاربر پاسخ Django واقعی و تجربه WebGL متصل به دیتابیس را پذیرفت. Backend CI با PostgreSQL و تست‌های Django، و Frontend CI با Node، مسیر یکپارچه را حفاظت می‌کنند. Storage تولیدی و استقرار در Phase 8 ادامه دارند.
+
+
+## Decision — F-01: fault isolation in the artwork catalog
+
+**Decision:** Match the artwork text and URL validation at the Django model and frontend boundary; skip invalid artwork rows independently.
+**Context:** FTP and overlong text accepted by Django could reject the complete frontend snapshot.
+**Options:** Strict snapshot rejection; isolated artwork rejection; silent coercion.
+**Chosen Option:** Isolated record rejection with console warning plus validators and additive migration.
+**Reason:** Owner approved continued visitor access without exposing invalid links or metadata; invalid layout/envelope remains fatal.
+**Consequences:** Invalid artwork is omitted until corrected, first valid duplicate wins, DB bulk writes bypass model validation, legacy values are not rewritten. Existing model rows remain intact.
+**Date:** 2026-12-23.
+
+## Decision — F-02: publicly reachable admin login throttling
+
+**Decision:** Pin django-axes 9.1.0; use PostgreSQL-based username counters, 5 failures, 15-minute cool-off, successful login reset and no renewal on locked attempts.
+**Context:** Owner explicitly approved keeping Admin public and adding django-axes; Render and Compose have different proxy addresses.
+**Options:** IP/VPN restriction in Caddy; Axes; combination.
+**Chosen Option:** Axes username lockout, no IP key or extra service.
+**Reason:** Shared users must not be locked out by a common proxy, and the same username must not bypass the counter through a new IP/user agent.
+**Consequences:** Account-specific temporary denial of service and password spraying risk remain. W006 remains visible; operators can reset one username. Migrations required in deployment.
+**Date:** 2026-12-23.
+
+## Decision — F-03: short cache and representation ETag
+
+**Decision:** Successful public snapshots are cacheable for 30 seconds; weak SHA-256 ETag reflects complete JSON, conditional validation returns 304.
+**Context:** Repeated downloads need not retransmit unchanged content; visibility/delete and bulk edits can bypass timestamps.
+**Options:** Timestamp-derived ETag; complete-content ETag; Caddy/server-side snapshot cache.
+**Chosen Option:** Hash serialized content, short HTTP cache, no-store errors; evaluate publication and layout before conditional GET.
+**Reason:** Correctness under deletions and edits without a separate cache invalidation system.
+**Consequences:** Cached clients may see older content for up to 30 seconds; existing visits do not poll. Revalidation still needs four queries and serialization. No Redis or promise of lower server-side query count on cache miss.
+**Date:** 2026-12-23.
+
+## Decision — F-04: distinguish release, historical checks and audit branch
+
+**Decision:** Use main `12f3d61` as accepted release baseline; mark PR #15 as pending review and distinguish historic one-off checks from tracked CI.
+**Context:** Previous documents described Phase 7/8 as incomplete despite the public release.
+**Options:** Rewrite all history; preserve evidence with current-status summaries.
+**Chosen Option:** Preserve historical results with context, update current summaries and link tracked CI.
+**Reason:** Avoid implying unrun checks or pending code were already deployed.
+**Consequences:** F-05 extension of existing Playwright remains a proposal; F-06/F-07 remain optional pending owner approval.
+**Date:** 2026-12-23.

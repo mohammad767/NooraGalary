@@ -99,6 +99,52 @@ class SnapshotTests(IsolatedMediaTestCase):
         self.assertEqual(gzip.decompress(compressed.content), plain.content)
         self.assertLess(len(compressed.content), len(plain.content))
 
+    def test_snapshot_cache_headers_and_conditional_get_for_identity_and_gzip(self):
+        first = self.client.get(SNAPSHOT_URL, HTTP_ACCEPT_ENCODING="identity")
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.headers["Cache-Control"], "public, max-age=30, must-revalidate")
+        etag = first.headers["ETag"]
+        self.assertRegex(etag, r'^W/"[0-9a-f]{64}"$')
+        for encoding in ("identity", "gzip"):
+            with self.subTest(encoding=encoding):
+                matched = self.client.get(SNAPSHOT_URL, HTTP_ACCEPT_ENCODING=encoding, HTTP_IF_NONE_MATCH=etag)
+                self.assertEqual(matched.status_code, 304)
+                self.assertEqual(matched.content, b"")
+                self.assertEqual(matched.headers["ETag"], etag)
+                self.assertEqual(matched.headers["Cache-Control"], first.headers["Cache-Control"])
+                self.assertIn("accept-encoding", matched.headers["Vary"].lower())
+        compressed = self.client.get(SNAPSHOT_URL, HTTP_ACCEPT_ENCODING="gzip")
+        self.assertEqual(compressed.headers["ETag"], etag)
+        self.assertEqual(gzip.decompress(compressed.content), first.content)
+
+    def test_etag_changes_after_bulk_edit_hiding_and_deletion_and_not_when_unpublished(self):
+        first = self.client.get(SNAPSHOT_URL)
+        artwork = Artwork.objects.first()
+        changes = (
+            lambda: Artwork.objects.filter(pk=artwork.pk).update(title="New title"),
+            lambda: Artwork.objects.filter(pk=artwork.pk).update(is_on_display=False),
+            lambda: ArtworkPlacement.objects.filter(artwork__is_on_display=True).first().delete(),
+        )
+        previous = first
+        for change in changes:
+            change()
+            response = self.client.get(SNAPSHOT_URL, HTTP_IF_NONE_MATCH=previous.headers["ETag"])
+            self.assertEqual(response.status_code, 200)
+            self.assertNotEqual(response.headers["ETag"], previous.headers["ETag"])
+            previous = response
+        Gallery.objects.filter(slug="noora-gallery").update(is_published=False)
+        unpublished = self.client.get(SNAPSHOT_URL, HTTP_IF_NONE_MATCH=previous.headers["ETag"])
+        self.assertEqual(unpublished.status_code, 404)
+        self.assertEqual(unpublished.headers["Cache-Control"], "no-store")
+
+    def test_invalid_layout_does_not_return_stale_not_modified(self):
+        first = self.client.get(SNAPSHOT_URL)
+        start = Room.objects.get(slug="main-gallery")
+        Room.objects.filter(slug="print-portrait").update(x=start.x, y=start.y, z=start.z)
+        response = self.client.get(SNAPSHOT_URL, HTTP_IF_NONE_MATCH=first.headers["ETag"])
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+
     def test_all_media_files_exist_and_api_returns_absolute_urls(self):
         data = self.client.get(SNAPSHOT_URL).json()
         for row in data["artworks"]:

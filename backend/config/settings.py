@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'gallery',
     'rest_framework',
     'corsheaders',
+    'axes',
 ]
 
 MIDDLEWARE = [
@@ -53,6 +54,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'axes.middleware.AxesMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -94,6 +96,26 @@ else:
             'PORT': os.environ['POSTGRES_PORT'],
         }
     }
+
+
+# Public Admin: per-account protection survives process restarts and multiple
+# Gunicorn workers. Do not trust client-supplied forwarding headers or use the
+# common reverse proxy address as a shared lockout key.
+AUTHENTICATION_BACKENDS = [
+    'axes.backends.AxesStandaloneBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+AXES_HANDLER = 'axes.handlers.database.AxesDatabaseHandler'
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = 0.25  # hours (15 minutes)
+AXES_LOCKOUT_PARAMETERS = ['username']
+AXES_RESET_ON_SUCCESS = True
+AXES_RESET_COOL_OFF_ON_FAILURE_DURING_LOCKOUT = False
+AXES_LOCKOUT_CALLABLE = 'config.admin_security.lockout_response'
+AXES_ENABLE_ADMIN = False
+AXES_DISABLE_ACCESS_LOG = True
+AXES_ENABLE_ACCESS_FAILURE_LOG = False
+AXES_SENSITIVE_PARAMETERS = ['username', 'ip_address', 'csrfmiddlewaretoken', 'next']
 
 
 # Password validation

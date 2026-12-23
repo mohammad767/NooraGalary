@@ -13,6 +13,8 @@ export interface Artwork {
   description: string
   artistName: string
   imageUrl: string
+  sourceUrl?: string
+  sourceCredit?: string
   dateDisplay?: string
   year?: number
   medium?: string

@@ -8,6 +8,7 @@ interface ArtworkImageProps {
   width: number
   height: number
   onAspectRatioChange: (aspectRatio: number) => void
+  onLoaded: () => void
 }
 
 function ArtworkImage({
@@ -16,6 +17,7 @@ function ArtworkImage({
   width,
   height,
   onAspectRatioChange,
+  onLoaded,
 }: ArtworkImageProps) {
   const loadedTexture = useLoader(TextureLoader, imageUrl)
 
@@ -33,7 +35,8 @@ function ArtworkImage({
     if (image.naturalWidth > 0 && image.naturalHeight > 0) {
       onAspectRatioChange(image.naturalWidth / image.naturalHeight)
     }
-  }, [loadedTexture, onAspectRatioChange])
+    onLoaded()
+  }, [loadedTexture, onAspectRatioChange, onLoaded])
 
   useEffect(() => {
     return () => {

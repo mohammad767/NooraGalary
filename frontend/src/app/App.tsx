@@ -1,76 +1,172 @@
-import { useCallback, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useReducer, useRef } from 'react'
 import ArtworkInfoPanel from '../features/artworks/components/ArtworkInfoPanel'
 import { mockArtworks } from '../features/artworks/data/mockArtworks'
-import useArtworkSelection from '../features/artworks/hooks/useArtworkSelection'
-import GalleryCanvas from '../scenes/GalleryCanvas'
+import { getArtworksForRoom } from '../features/artworks/utils/artworkPlacement'
+import {
+  canControl,
+  initialVisitState,
+  isSceneMounted,
+  visitReducer,
+} from '../features/visit/visitState'
+import LandingPage from './components/LandingPage'
+import CollectionPage from './components/CollectionPage'
+import { VisitHUD, VisitOverlay } from './components/VisitOverlays'
+import GalleryErrorBoundary from '../scenes/GalleryErrorBoundary'
 import './App.css'
 
+const GalleryCanvas = lazy(() => import('../scenes/GalleryCanvas'))
+const artworks = getArtworksForRoom(mockArtworks, 'main-gallery')
+
 function App() {
-  const { selectedArtworkId, selectArtwork, clearSelection } = useArtworkSelection()
-  const [controllerEnabled, setControllerEnabled] = useState(true)
-  const [isPointerLocked, setIsPointerLocked] = useState(false)
-  const [resumeRequest, setResumeRequest] = useState<(() => Promise<void>) | null>(null)
-
-  const selectedArtwork = useMemo(
-    () => mockArtworks.find((artwork) => artwork.id === selectedArtworkId) ?? null,
-    [selectedArtworkId],
+  const [state, dispatch] = useReducer(visitReducer, initialVisitState)
+  const requestLockRef = useRef<(() => Promise<void>) | null>(null)
+  const selectedArtwork = artworks.find((artwork) => artwork.id === state.selectedId)
+  const sceneMounted = isSceneMounted(state.mode)
+  const home = useCallback(() => dispatch({ type: 'home' }), [])
+  const browse = useCallback(() => dispatch({ type: 'collection' }), [])
+  const enter = useCallback(() => dispatch({ type: 'start', totalArtworks: artworks.length }), [])
+  const handleSelect = useCallback((id: string) => {
+    if (artworks.some((artwork) => artwork.id === id)) dispatch({ type: 'inspect', id })
+  }, [])
+  const handlePointerLockChange = useCallback(
+    (locked: boolean) => dispatch({ type: 'pointer-change', locked }),
+    [],
   )
-
-  const handleArtworkSelect = useCallback(
-    (artworkId: string) => {
-      selectArtwork(artworkId)
-      setControllerEnabled(false)
-    },
-    [selectArtwork],
+  const handlePointerError = useCallback(
+    (message: string) => dispatch({ type: 'pointer-error', message }),
+    [],
   )
-
-  const handleArtworkClose = useCallback(() => {
-    // Request Pointer Lock synchronously within the close-button click gesture.
-    if (resumeRequest) {
-      void resumeRequest()
-    }
-
-    clearSelection()
-    setControllerEnabled(true)
-  }, [clearSelection, resumeRequest])
-
   const handleResumeRequestReady = useCallback((request: (() => Promise<void>) | null) => {
-    setResumeRequest(() => request)
+    requestLockRef.current = request
+    dispatch({ type: 'controller-ready', ready: request !== null })
+  }, [])
+  const handleArtworkSettled = useCallback((id: string, result: 'loaded' | 'failed') => {
+    dispatch({ type: 'asset-settled', id, result })
+  }, [])
+  const handleSceneError = useCallback(
+    (message: string) => dispatch({ type: 'failure', message }),
+    [],
+  )
+
+  const requestResume = useCallback(() => {
+    const request = requestLockRef.current
+    if (request) void request()
+    else handlePointerError('The room is not ready yet.')
+  }, [handlePointerError])
+
+  const closeDetails = useCallback(() => {
+    dispatch({ type: 'close-details' })
+    // Request lock in the click gesture, not after an effect; errors return to Pause.
+    if (state.mode === 'inspecting') requestResume()
+  }, [state.mode, requestResume])
+  const dismissDetails = useCallback(() => dispatch({ type: 'close-details' }), [])
+  const pause = useCallback(() => {
+    if (document.pointerLockElement) document.exitPointerLock()
+    dispatch({ type: 'pointer-change', locked: false })
   }, [])
 
+  useEffect(() => {
+    if (state.mode !== 'exploring') return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code === 'KeyP' && !event.repeat) {
+        event.preventDefault()
+        pause()
+      }
+    }
+    const onVisibilityChange = () => {
+      if (document.hidden) pause()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('blur', pause)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('blur', pause)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [state.mode, pause])
+
+  useEffect(() => {
+    if (state.mode !== 'loading') return
+    const timeout = window.setTimeout(() => {
+      handleSceneError(
+        'Loading is taking longer than expected. Retry the visit or browse the collection.',
+      )
+    }, 30000)
+    return () => window.clearTimeout(timeout)
+  }, [state.mode, handleSceneError])
+
+  const showingCollection = state.mode === 'collection' || state.mode === 'collection-details'
+  const showingDetails = state.mode === 'inspecting' || state.mode === 'collection-details'
+
+  if (state.mode === 'landing')
+    return (
+      <LandingPage artworks={artworks} onEnter={enter} onBrowse={browse} onSelect={handleSelect} />
+    )
+
+  if (showingCollection)
+    return (
+      <>
+        <div inert={showingDetails}>
+          <CollectionPage
+            artworks={artworks}
+            onHome={home}
+            onEnter={enter}
+            onSelect={handleSelect}
+          />
+        </div>
+        {showingDetails && selectedArtwork && (
+          <ArtworkInfoPanel
+            key={selectedArtwork.id}
+            artwork={selectedArtwork}
+            onClose={closeDetails}
+            onDismiss={dismissDetails}
+            closeLabel="Back to collection"
+          />
+        )}
+      </>
+    )
+
   return (
-    <main className="app">
-      <GalleryCanvas
-        controllerEnabled={controllerEnabled}
-        onArtworkSelect={handleArtworkSelect}
-        onPointerLockChange={setIsPointerLocked}
-        onResumeRequestReady={handleResumeRequestReady}
-      />
-
-      <header className="app__header">
-        <p className="app__eyebrow">VIRTUAL ART GALLERY</p>
-        <h1>NooraGalary</h1>
-        <p className="app__description">
-          An immersive digital space for exploring and experiencing art.
-        </p>
-      </header>
-
-      {isPointerLocked && !selectedArtwork && (
-        <>
-          <div aria-hidden="true" className="gallery-crosshair" />
-          <div className="gallery__interaction-hint">Aim at an artwork and press E to inspect</div>
-        </>
+    <main className="visit" id="main-content" aria-label="Virtual gallery">
+      {sceneMounted && (
+        <GalleryErrorBoundary key={state.attempt} onError={handleSceneError}>
+          <Suspense fallback={null}>
+            <GalleryCanvas
+              controllerEnabled={canControl(state.mode)}
+              onArtworkSelect={handleSelect}
+              onPointerLockChange={handlePointerLockChange}
+              onPointerLockError={handlePointerError}
+              onResumeRequestReady={handleResumeRequestReady}
+              onArtworkSettled={handleArtworkSettled}
+              onError={handleSceneError}
+            />
+          </Suspense>
+        </GalleryErrorBoundary>
       )}
 
-      {selectedArtwork && (
-        <ArtworkInfoPanel
-          key={selectedArtwork.id}
-          artwork={selectedArtwork}
-          onClose={handleArtworkClose}
+      {state.mode === 'exploring' && <VisitHUD state={state} onPause={pause} />}
+
+      {['loading', 'ready', 'paused', 'error'].includes(state.mode) && (
+        <VisitOverlay
+          key={state.mode}
+          state={state}
+          onResume={requestResume}
+          onHome={home}
+          onBrowse={browse}
+          onRetry={enter}
         />
       )}
 
-      <div className="app__status">WASD Move · E Inspect · Esc Release Mouse</div>
+      {state.mode === 'inspecting' && selectedArtwork && (
+        <ArtworkInfoPanel
+          key={selectedArtwork.id}
+          artwork={selectedArtwork}
+          onClose={closeDetails}
+          onDismiss={dismissDetails}
+          closeLabel="Continue visit"
+        />
+      )}
     </main>
   )
 }

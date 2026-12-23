@@ -1,9 +1,9 @@
 # معماری فنی پروژه NooraGalary
 
-> وضعیت سند: بازبینی‌شده پس از Phase 4 و اصلاحات پایدارسازی  
-> آخرین بازبینی: 2026-12-23  
-> Commit مبنای بررسی کد: `8382966` (Merge `1ea0132`)  
-> شاخه مبنای بررسی: `main`  
+> وضعیت سند: بازبینی‌شده پس از پیاده‌سازی و پذیرش Phase 5
+> آخرین بازبینی: 2026-12-23
+> Commit مبنای Phase 5: `54a03dd` روی main
+> شاخه مبنای بررسی: `feature/phase-5-ui-ux`
 > مرجع محصول و معماری: `Virtual Art Gallery Project Context`
 
 ## 1. هدف و محدوده
@@ -16,7 +16,7 @@ NooraGalary یک گالری هنری سه‌بعدی تحت وب است. تجر�
 
 آخرین وضعیت بررسی‌شده در GitHub:
 
-- شاخه بررسی‌شده: `main`، Merge Commit `1ea0132`؛ نسخه کد تست‌شده `8382966`.
+- شاخه بررسی‌شده: `feature/phase-5-ui-ux`، مبتنی بر main در `54a03dd`؛ پایدارسازی قبلی در `1ea0132` پذیرفته شده است.
 - Phase 4 در Commitهای پیشین در `main` ادغام شده و شامل Artwork Model، Mock Data، رندر تابلو، Raycasting، پنل اطلاعات و چرخه توقف/ازسرگیری کنترلر است.
 - همه اصلاحات پایدارسازی CC-01 تا CC-08 در main ادغام شده‌اند؛ شش تصویر محلی، تست‌های واحد، و همگام‌سازی دوربین/فیزیک و Raycast در نسخه فعلی موجودند.
 
@@ -42,8 +42,11 @@ NooraGalary/
     └── src/
         ├── app/
         │   ├── App.tsx
+        │   ├── App.css
         │   └── components/
-        │       └── ResumeVisitOverlay.tsx
+        │       ├── LandingPage.tsx
+        │       ├── CollectionPage.tsx
+        │       └── VisitOverlays.tsx
         ├── controllers/
         │   ├── first-person/
         │   │   ├── FirstPersonController.tsx
@@ -54,17 +57,20 @@ NooraGalary/
         │   │       ├── useFirstPersonInput.ts
         │   │       └── usePointerLock.ts
         │   └── utils/
+        │       ├── cameraLook.ts
         │       └── movement.ts
         ├── features/
-        │   └── artworks/
-        │       ├── components/ArtworkInfoPanel.tsx
-        │       ├── data/mockArtworks.ts
-        │       ├── hooks/useArtworkSelection.ts
-        │       ├── types/artwork.types.ts
-        │       └── utils/artworkPlacement.ts
+        │   ├── artworks/
+        │   │   ├── components/ArtworkInfoPanel.tsx
+        │   │   ├── data/mockArtworks.ts
+        │   │   ├── types/artwork.types.ts
+        │   │   └── utils/artworkPlacement.ts
+        │   └── visit/visitState.ts
+        ├── hooks/useDialogFocus.ts
         └── scenes/
             ├── GalleryCanvas.tsx
             ├── GalleryScene.tsx
+            ├── GalleryErrorBoundary.tsx
             ├── physics/GalleryPhysics.tsx
             └── objects/
                 ├── FoundationObjects.tsx
@@ -380,7 +386,7 @@ controllers/first-person/hooks/
   useArtworkRaycast.ts
 ```
 
-This is a proposed structure, not a claim that these files already exist. The final structure may be simplified during implementation.
+This is the historical Phase 4 proposal. Phase 5 replaces the selection-only hook with the visit reducer; see Section 15.
 
 ### Artwork Data Contract
 
@@ -433,16 +439,16 @@ Phase 4 includes the artwork information panel and the interaction lifecycle req
 
 - `controllers/first-person/hooks/useArtworkRaycast.ts` casts from the camera center while Pointer Lock is active, ignores non-artwork geometry, and limits selection distance to six scene units.
 - The visitor presses `E` to select the currently targeted artwork.
-- `features/artworks/hooks/useArtworkSelection.ts` owns selected artwork ID state.
+- In Phase 4, `features/artworks/hooks/useArtworkSelection.ts` owned selected artwork ID state; Phase 5 moves it into `features/visit/visitState.ts`.
 - `ArtworkInfoPanel.tsx` displays the selected artwork metadata and has an image error fallback.
 - The scene communicates an artwork ID to the application layer; UI components do not consume Three.js objects.
 
 ### Controller Pause and Resume
 
 - Selecting an artwork disables the controller and exits Pointer Lock through the existing controller lifecycle.
-- Closing the panel shows a dedicated Resume overlay.
+- During Phase 5, closing details by click requests Pointer Lock in that user gesture; until lock succeeds, the controller remains paused. Escape closes details to the Pause overlay.
 - Resume requests Pointer Lock directly from the button click handler.
-- Pointer Lock request errors are forwarded to the application and shown in the start hint.
+- Pointer Lock errors appear in the recoverable Ready/Pause overlay.
 
 ### Verification Status
 
@@ -470,3 +476,26 @@ Six verified public-domain/CC0 reproductions from The Met Open Access collection
 ### CC-06 — Continuous integration
 
 `.github/workflows/frontend-ci.yml` installs locked frontend dependencies using Node.js 26 and runs tests, format, lint and build on push and pull request. Browser interaction checks remain a separate verification layer. Final stabilization evidence and limitations are in `docs/progress.md`.
+
+## 15. Phase 5 — User Interface and Visit Lifecycle
+
+### Presentation layer
+
+- `app/components/LandingPage.tsx`: virtual museum landing page and curated preview; local artwork images only.
+- `app/components/CollectionPage.tsx`: responsive artwork cards, title/artist/medium/date search, result count and empty state. It remains usable without a WebGL context. Artwork details show catalogue metadata, optional source URL and licence credit.
+- `app/components/VisitOverlays.tsx`: truthful loading progress, ready guide, HUD, pause/resume and recoverable error views. P/Esc pause; leaving the visit disposes the canvas.
+- `hooks/useDialogFocus.ts`: initial focus, Tab trapping, Escape dismissal for artwork details, underlying scroll lock and focus restoration. Collection content is inert while its modal is open. CSS respects reduced motion.
+
+### State and scene boundaries
+
+`features/visit/visitState.ts` is a pure reducer controlling landing, collection, collection details, loading, ready, exploring, paused, inspecting and error. Only the exploring mode enables input and raycasting; the 3D scene remains mounted while paused and inspecting, and is unmounted on exit, collection navigation, fatal error or retry. This prevents the old state of the gallery from leaking across visits. Requesting Pointer Lock is confined to a user gesture; successful lock, not merely clicking resume, activates exploration.
+
+The Canvas is lazy-loaded (including its Three.js/Rapier dependencies) on entry. The loader counts distinct artworks that either finish loading or reach their isolated fallback, plus the controller readiness signal. It supports cancellation and a 30-second recovery timeout. Failed texture loading is nonfatal; fatal renderer errors and context loss lead to a recoverable menu with retry/reload, collection and home options.
+
+The previous physics/camera/Raycast ordering remains intact. The controller's input math, physics boundaries and artwork placement are unchanged; the application now controls enable/disable explicitly via its reducer.
+
+### Scope and validation
+
+The 3D experience is intended for mouse and keyboard. Smaller and touch devices can browse every artwork with responsive HTML UI; mobile touch locomotion, multi-room transitions, backend APIs, and full performance optimization are outside this phase. See `docs/development/phase-5-validation.md` for verification and owner acceptance.
+
+**Owner acceptance:** On 2026-12-23 the owner reported successful local testing of the Phase 5 flow and approved merging [PR #3](https://github.com/mohammad767/NooraGalary/pull/3). The browser automation and its synthetic-mouse limitation are recorded separately in the validation checklist.

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import type { Group } from 'three'
 import {
@@ -36,6 +36,8 @@ import type { FirstPersonControllerProps } from './types'
 
 function FirstPersonController({
   enabled = true,
+  touchInput,
+  onTouchResume,
   spawnPosition,
   onPointerLockChange,
   onPointerLockError,
@@ -57,25 +59,31 @@ function FirstPersonController({
   const yaw = useRef(camera.rotation.y)
   const pitch = useRef(camera.rotation.x)
 
-  const { isLocked, error, requestLock, exitLock } = usePointerLock(gl.domElement)
+  const { isLocked, error, requestLock, exitLock } = usePointerLock(
+    touchInput ? null : gl.domElement,
+  )
 
-  const inputRef = useFirstPersonInput(isLocked)
+  const inputRef = useFirstPersonInput(!touchInput && isLocked)
+  const resume = useCallback(async () => {
+    if (touchInput) onTouchResume?.()
+    else await requestLock()
+  }, [touchInput, onTouchResume, requestLock])
 
   useEffect(() => {
-    onResumeRequestReady?.(requestLock)
+    onResumeRequestReady?.(resume)
 
     return () => {
       onResumeRequestReady?.(null)
     }
-  }, [onResumeRequestReady, requestLock])
+  }, [onResumeRequestReady, resume])
 
   useEffect(() => {
-    onPointerLockChange?.(isLocked)
-  }, [isLocked, onPointerLockChange])
+    if (!touchInput) onPointerLockChange?.(isLocked)
+  }, [touchInput, isLocked, onPointerLockChange])
 
   useEffect(() => {
-    if (error) onPointerLockError?.(error)
-  }, [error, onPointerLockError])
+    if (!touchInput && error) onPointerLockError?.(error)
+  }, [touchInput, error, onPointerLockError])
 
   useEffect(() => {
     const characterController = world.createCharacterController(CHARACTER_CONTROLLER_OFFSET)
@@ -93,10 +101,14 @@ function FirstPersonController({
   }, [world])
 
   useEffect(() => {
-    if (!enabled) exitLock()
-  }, [enabled, exitLock])
+    if (!enabled) {
+      if (touchInput) touchInput.reset()
+      else exitLock()
+    }
+  }, [enabled, touchInput, exitLock])
 
   useEffect(() => {
+    if (touchInput) return
     const handleMouseMove = (event: MouseEvent) => {
       const isPointerLocked = document.pointerLockElement === gl.domElement
 
@@ -114,7 +126,7 @@ function FirstPersonController({
     return () => {
       document.removeEventListener('mousemove', handleMouseMove)
     }
-  }, [enabled, gl.domElement])
+  }, [enabled, gl.domElement, touchInput])
 
   useBeforePhysicsStep(() => {
     const body = bodyRef.current
@@ -132,8 +144,8 @@ function FirstPersonController({
     }
 
     const direction = calculateMovementDirection(
-      enabled && isLocked
-        ? inputRef.current
+      enabled && (touchInput || isLocked)
+        ? (touchInput?.movement() ?? inputRef.current)
         : {
             forward: false,
             backward: false,
@@ -171,6 +183,13 @@ function FirstPersonController({
     const eyeAnchor = eyeAnchorRef.current
     if (!eyeAnchor) return
 
+    if (enabled && touchInput) {
+      const { x, y } = touchInput.consumeLook()
+      // Touch drags need more rotation per CSS pixel than relative mouse input.
+      const next = calculateLookAngles(yaw.current, pitch.current, x * 3, y * 3)
+      yaw.current = next.yaw
+      pitch.current = next.pitch
+    }
     syncFirstPersonCamera(camera, eyeAnchor, yaw.current, pitch.current)
   }, -1)
 

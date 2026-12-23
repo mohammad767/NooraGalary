@@ -23,6 +23,8 @@ import {
 import LandingPage from './components/LandingPage'
 import CollectionPage from './components/CollectionPage'
 import { VisitHUD, VisitOverlay } from './components/VisitOverlays'
+import TouchControls from './components/TouchControls'
+import { createTouchInput, prefersTouchControls } from '../controllers/touch/touchInput'
 import GalleryErrorBoundary from '../scenes/GalleryErrorBoundary'
 import { loadGalleryEngine } from '../scenes/galleryEngineLoad'
 import { prepareEngineDelivery, downloadEngineAssets } from '../scenes/engineDelivery'
@@ -64,6 +66,15 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
       .map((artwork) => artwork.id)
   }, [gallery, artworks, spawnLocation])
   const [state, dispatch] = useReducer(visitReducer, initialVisitState)
+  const [touchMode] = useState(() =>
+    prefersTouchControls(
+      window.matchMedia('(pointer: coarse)').matches,
+      window.matchMedia('(any-pointer: fine)').matches,
+      navigator.maxTouchPoints,
+    ),
+  )
+  const [touchInput] = useState(createTouchInput)
+  const handleTouchResume = useCallback(() => dispatch({ type: 'touch-resume' }), [])
   const [engineStatus, setEngineStatus] = useState('')
   const [engineProgress, setEngineProgress] = useState(0)
   const [engineReady, setEngineReady] = useState(false)
@@ -196,9 +207,14 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
   }, [state.mode, requestResume])
   const dismissDetails = useCallback(() => dispatch({ type: 'close-details' }), [])
   const pause = useCallback(() => {
+    if (touchMode) {
+      touchInput.reset()
+      dispatch({ type: 'touch-pause' })
+      return
+    }
     if (document.pointerLockElement) document.exitPointerLock()
     dispatch({ type: 'pointer-change', locked: false })
-  }, [])
+  }, [touchMode, touchInput])
 
   useEffect(() => {
     if (state.mode !== 'exploring') return
@@ -284,13 +300,19 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
     )
 
   return (
-    <main className="visit" id="main-content" aria-label="Virtual gallery">
+    <main
+      className={touchMode ? 'visit visit--touch' : 'visit'}
+      id="main-content"
+      aria-label="Virtual gallery"
+    >
       {sceneMounted && engineReady && (
         <GalleryErrorBoundary key={state.attempt} onError={handleSceneError}>
           <Suspense fallback={null}>
             <GalleryCanvas
               catalog={catalog}
               controllerEnabled={canControl(state.mode)}
+              touchInput={touchMode ? touchInput : undefined}
+              onTouchResume={handleTouchResume}
               onArtworkSelect={handleSelect}
               onPointerLockChange={handlePointerLockChange}
               onPointerLockError={handlePointerError}
@@ -304,13 +326,19 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
         </GalleryErrorBoundary>
       )}
 
-      {state.mode === 'exploring' && <VisitHUD catalog={catalog} state={state} onPause={pause} />}
+      {state.mode === 'exploring' && (
+        <>
+          <VisitHUD catalog={catalog} state={state} onPause={pause} touchMode={touchMode} />
+          {touchMode && <TouchControls input={touchInput} />}
+        </>
+      )}
 
       {['loading', 'ready', 'paused', 'error'].includes(state.mode) && (
         <VisitOverlay
           gallery={gallery}
           key={state.mode}
           state={state}
+          touchMode={touchMode}
           onResume={requestResume}
           onHome={home}
           onBrowse={browse}

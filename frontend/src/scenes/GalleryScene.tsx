@@ -19,11 +19,14 @@ import GalleryRoom from './objects/GalleryRoom'
 import GalleryRoomColliders from './objects/GalleryRoomColliders'
 import GalleryPassage from './objects/GalleryPassage'
 import { createGallerySpawn } from './gallerySpawn'
+import type { TouchInput } from '../controllers/touch/touchInput'
 
 interface GallerySceneProps {
   catalog: GalleryCatalog
   strategy: RenderStrategy
   controllerEnabled: boolean
+  touchInput?: TouchInput
+  onTouchResume?: () => void
   onArtworkSelect: (artworkId: string) => void
   onPointerLockChange: (isLocked: boolean) => void
   onPointerLockError: (message: string) => void
@@ -59,6 +62,8 @@ function GalleryScene({
   catalog,
   strategy,
   controllerEnabled,
+  touchInput,
+  onTouchResume,
   onArtworkSelect,
   onPointerLockChange,
   onPointerLockError,
@@ -139,6 +144,7 @@ function GalleryScene({
             origin={room.center}
             artworks={artworks}
             enabled={controllerEnabled && location.kind === 'room' && location.roomId === room.id}
+            touchInput={touchInput}
             onSelect={onArtworkSelect}
             onArtworkSettled={onArtworkSettled}
             onArtworkReleased={onArtworkReleased}
@@ -149,6 +155,8 @@ function GalleryScene({
         <GalleryRoomColliders parts={colliderParts} />
         <FirstPersonController
           enabled={controllerEnabled}
+          touchInput={touchInput}
+          onTouchResume={onTouchResume}
           spawnPosition={playerSpawnPosition}
           onPointerLockChange={onPointerLockChange}
           onPointerLockError={onPointerLockError}

@@ -132,8 +132,8 @@ function LandingPage({
               </p>
             )}
             <p className="landing__note">
-              3D visits are designed for a mouse and keyboard. The collection is available on every
-              device.
+              3D visits support mouse and keyboard or touch controls. The collection is available on
+              every device.
             </p>
             <div className="landing__facts" aria-label="Gallery information">
               <div>

@@ -5,12 +5,14 @@ import type { Artwork } from '../../../features/artworks/types/artwork.types'
 import useArtworkRaycast from '../../../controllers/first-person/hooks/useArtworkRaycast'
 import ArtworkFrame, { MemoizedArtworkFrame } from './ArtworkFrame'
 import type { RenderStrategy } from '../../../features/benchmark/renderStrategy'
+import type { TouchInput } from '../../../controllers/touch/touchInput'
 
 interface GalleryArtworksProps {
   artworks: Artwork[]
   origin: Position3
   roomId: string
   enabled: boolean
+  touchInput?: TouchInput
   strategy: RenderStrategy
   onSelect: (artworkId: string) => void
   onArtworkSettled: (id: string, result: 'loaded' | 'failed') => void
@@ -22,6 +24,7 @@ function GalleryArtworks({
   origin,
   roomId,
   enabled,
+  touchInput,
   strategy,
   onSelect,
   onArtworkSettled,
@@ -31,6 +34,7 @@ function GalleryArtworks({
   const hoveredArtworkId = useArtworkRaycast({
     targetGroup: artworksGroupRef,
     enabled,
+    touchInput,
     onSelect,
   })
 

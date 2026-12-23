@@ -181,7 +181,10 @@ try {
   console.log(
     'PASS: incomplete TCP response, corrupt same-length response and HTTP 503 recovered; real WebGL2 scene ready',
   )
-  await page.getByRole('button', { name: 'Start exploring' }).click()
+  // Keyboard activation prevents a synthetic pointer recenter from rotating
+  // the headless camera as the real Pointer Lock is obtained.
+  await page.getByRole('button', { name: 'Start exploring' }).focus()
+  await page.keyboard.press('Enter')
   await page.getByTestId('gallery-location').waitFor({ timeout: 10000 })
   assert.equal(
     await page
@@ -189,9 +192,18 @@ try {
       .evaluate((canvas) => canvas.ownerDocument.pointerLockElement?.tagName),
     'CANVAS',
   )
+  assert.equal(await page.getByRole('button', { name: 'Move forward' }).count(), 0)
+  await page.keyboard.down('w')
+  await page
+    .getByTestId('gallery-location')
+    .filter({ hasText: /Room 02/ })
+    .waitFor({ timeout: 30000 })
+  await page.keyboard.up('w')
   await page.keyboard.press('p')
   await page.getByRole('heading', { name: 'Visit paused.' }).waitFor({ timeout: 10000 })
-  console.log('PASS: initialized 3D visit supports pointer lock, keyboard pause and HUD')
+  console.log(
+    'PASS: desktop pointer lock, WASD room transition, keyboard pause and HUD; no touch layer',
+  )
 
   const before = [...attempts.values()].reduce((sum, n) => sum + n, 0)
   denyAllPieces = true
@@ -289,6 +301,97 @@ try {
     'PASS: permanently unavailable piece on origin recovered via independent cross-origin verified mirror',
   )
   await fourth.close()
+
+  // Real touch input against the same production WebGL build. Neither keyboard
+  // events nor programmatic camera changes are used for the mobile visit.
+  mirrorMode = false
+  const mobile = await browser.newContext({
+    serviceWorkers: 'allow',
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    hasTouch: true,
+    isMobile: true,
+  })
+  const phone = await mobile.newPage()
+  const mobileErrors = []
+  phone.on('pageerror', (error) => mobileErrors.push(error.message))
+  const cdp = await mobile.newCDPSession(phone)
+  const touch = (type, points) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points })
+  const drag = async (x, y, dx, dy) => {
+    await touch('touchStart', [{ x, y, id: 1 }])
+    for (let step = 1; step <= 8; step++) {
+      await touch('touchMove', [{ x: x + (dx * step) / 8, y: y + (dy * step) / 8, id: 1 }])
+    }
+    await touch('touchEnd', [])
+    await phone.evaluate(
+      () =>
+        new Promise((resolve) =>
+          globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(resolve)),
+        ),
+    )
+  }
+  await phone.goto(origin)
+  await enter(phone)
+  await ready(phone)
+  await phone.getByRole('button', { name: 'Start exploring' }).tap()
+  const movement = phone.getByRole('button', { name: 'Move forward' })
+  await movement.waitFor({ timeout: 10000 })
+  assert.equal(
+    await phone
+      .locator('canvas')
+      .evaluate((canvas) => canvas.ownerDocument.pointerLockElement?.tagName ?? null),
+    null,
+  )
+  assert.match(await phone.getByTestId('gallery-location').innerText(), /Room 01/)
+  // Turn toward Wheat Field with Cypresses, including the vertical look angle.
+  await drag(45, 425, 236, -21)
+  await phone.getByRole('button', { name: 'Inspect artwork' }).tap()
+  await phone
+    .getByRole('heading', { name: 'Wheat Field with Cypresses' })
+    .waitFor({ timeout: 10000 })
+  await phone.getByRole('button', { name: 'Close artwork information' }).tap()
+  await movement.waitFor({ timeout: 10000 })
+  // Look back toward the connecting passage, then hold the physical touch control.
+  await drag(281, 404, -236, 21)
+  const forward = await movement.boundingBox()
+  assert.ok(forward)
+  await touch('touchStart', [
+    { x: forward.x + forward.width / 2, y: forward.y + forward.height / 2, id: 2 },
+  ])
+  await phone
+    .getByTestId('gallery-location')
+    .filter({ hasText: /Room 02/ })
+    .waitFor({ timeout: 30000 })
+  await touch('touchEnd', [])
+  await phone.getByRole('button', { name: 'Pause visit' }).tap()
+  await phone.getByRole('heading', { name: 'Visit paused.' }).waitFor({ timeout: 10000 })
+  assert.equal(await movement.count(), 0)
+  await phone.getByRole('button', { name: 'Resume visit' }).tap()
+  await movement.waitFor({ timeout: 10000 })
+  assert.match(await phone.getByTestId('gallery-location').innerText(), /Room 02/)
+  // Continue over the stairs using the original Rapier character controller.
+  const nextForward = await movement.boundingBox()
+  assert.ok(nextForward)
+  await touch('touchStart', [
+    { x: nextForward.x + nextForward.width / 2, y: nextForward.y + nextForward.height / 2, id: 3 },
+  ])
+  await phone
+    .getByTestId('gallery-location')
+    .filter({ hasText: /Room 03/ })
+    .waitFor({ timeout: 45000 })
+  await touch('touchCancel', [])
+  assert.equal(
+    await phone
+      .locator('canvas')
+      .evaluate((canvas) => canvas.ownerDocument.pointerLockElement?.tagName ?? null),
+    null,
+  )
+  assert.equal(mobileErrors.length, 0, mobileErrors.join('\n'))
+  console.log(
+    'PASS: emulated mobile WebGL touch drag, artwork inspect/resume, held movement through room and stairs, pause/resume without Pointer Lock',
+  )
+  await mobile.close()
 } finally {
   await browser?.close()
   await new Promise((resolve) => server.close(resolve))

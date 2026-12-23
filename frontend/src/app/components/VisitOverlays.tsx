@@ -4,7 +4,28 @@ import type { GalleryDefinition } from '../../features/gallery/gallery.types'
 import type { GalleryCatalog } from '../../services/catalog/types'
 import { findRoom } from '../../features/gallery/galleryLayout'
 
-export function ControlsGuide() {
+export function ControlsGuide({ touchMode = false }: { touchMode?: boolean } = {}) {
+  if (touchMode)
+    return (
+      <dl className="controls-guide">
+        <div>
+          <dt>Arrows</dt>
+          <dd>Hold to walk</dd>
+        </div>
+        <div>
+          <dt>Drag</dt>
+          <dd>Look around</dd>
+        </div>
+        <div>
+          <dt>Inspect</dt>
+          <dd>Aim at a work</dd>
+        </div>
+        <div>
+          <dt>Pause</dt>
+          <dd>Take a break</dd>
+        </div>
+      </dl>
+    )
   return (
     <dl className="controls-guide">
       <div>
@@ -39,6 +60,7 @@ export function ControlsGuide() {
 interface OverlayProps {
   gallery: GalleryDefinition
   state: VisitState
+  touchMode?: boolean
   onResume: () => void
   onHome: () => void
   onBrowse: () => void
@@ -53,6 +75,7 @@ interface OverlayProps {
 export function VisitOverlay({
   gallery,
   state,
+  touchMode = false,
   onResume,
   onHome,
   onBrowse,
@@ -144,10 +167,12 @@ export function VisitOverlay({
           <>
             <p>
               {ready
-                ? 'Select Start exploring to capture the mouse. Explore the connected rooms, and use the HUD to see adjacent rooms and changes in level. Press Esc or P to take a break.'
+                ? touchMode
+                  ? 'Use the arrows to walk, drag the gallery to look around, and aim at a work before tapping Inspect artwork.'
+                  : 'Select Start exploring to capture the mouse. Explore the connected rooms, and use the HUD to see adjacent rooms and changes in level. Press Esc or P to take a break.'
                 : 'Your place is saved while this visit remains open. Resume when you’re ready.'}
             </p>
-            <ControlsGuide />
+            <ControlsGuide touchMode={touchMode} />
             {ready && loaded < total && (
               <p className="visit-dialog__subtle" role="status">
                 Remaining artwork images will appear while you explore.
@@ -210,10 +235,12 @@ export function VisitHUD({
   catalog,
   state,
   onPause,
+  touchMode = false,
 }: {
   catalog: GalleryCatalog
   state: VisitState
   onPause: () => void
+  touchMode?: boolean
 }) {
   const { gallery, artworks } = catalog
   const location = state.location
@@ -292,36 +319,40 @@ export function VisitHUD({
           type="button"
           aria-label="Pause visit"
         >
-          <span aria-hidden="true">Ⅱ</span> Pause <kbd>P</kbd>
+          <span aria-hidden="true">Ⅱ</span> Pause {!touchMode && <kbd>P</kbd>}
         </button>
       </header>
       {state.mode === 'exploring' && (
         <>
           <div className="gallery-crosshair" aria-hidden="true" />
-          <div className="visit-hint">
-            {passage ? (
-              passage.steps ? (
-                'Walk up or down the stairs to change levels'
-              ) : (
-                'Walk through the passage to the next room'
-              )
-            ) : roomArtworks.length > 0 ? (
-              <>
-                Aim at a work · press <kbd>E</kbd> to inspect
-              </>
-            ) : (
-              'There are no works on display.'
-            )}
-          </div>
-          <div className="visit-controls-strip">
-            <span>
-              <kbd>WASD</kbd> Move
-            </span>
-            <span>Mouse look</span>
-            <span>
-              <kbd>Esc</kbd> Pause
-            </span>
-          </div>
+          {!touchMode && (
+            <>
+              <div className="visit-hint">
+                {passage ? (
+                  passage.steps ? (
+                    'Walk up or down the stairs to change levels'
+                  ) : (
+                    'Walk through the passage to the next room'
+                  )
+                ) : roomArtworks.length > 0 ? (
+                  <>
+                    Aim at a work · press <kbd>E</kbd> to inspect
+                  </>
+                ) : (
+                  'There are no works on display.'
+                )}
+              </div>
+              <div className="visit-controls-strip">
+                <span>
+                  <kbd>WASD</kbd> Move
+                </span>
+                <span>Mouse look</span>
+                <span>
+                  <kbd>Esc</kbd> Pause
+                </span>
+              </div>
+            </>
+          )}
         </>
       )}
     </>

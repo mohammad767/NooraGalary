@@ -177,6 +177,43 @@ class SnapshotTests(IsolatedMediaTestCase):
         self.assertEqual(response.json()["artists"], [])
         self.assertEqual(len(response.json()["rooms"]), 6)
 
+    def test_invalid_displayed_artwork_does_not_break_public_gallery(self):
+        first = self.client.get(SNAPSHOT_URL)
+        bad = ArtworkPlacement.objects.select_related("artwork").first()
+        original = {row["id"] for row in first.json()["artworks"]}
+        for field, value in (("position_y", -1), ("rotation_x", 10001)):
+            with self.subTest(field=field), transaction.atomic():
+                ArtworkPlacement.objects.filter(pk=bad.pk).update(**{field: value})
+                with self.assertNumQueries(4):
+                    response = self.client.get(SNAPSHOT_URL, HTTP_IF_NONE_MATCH=first.headers["ETag"])
+                self.assertEqual(response.status_code, 200)
+                self.assertNotEqual(response.headers["ETag"], first.headers["ETag"])
+                self.assertEqual({row["id"] for row in response.json()["artworks"]}, original - {bad.artwork.slug})
+                self.assertEqual(len(response.json()["rooms"]), 6)
+                transaction.set_rollback(True)
+        for field, value in (("image", ""), ("artist_name", "  "), ("source_url", "javascript:alert(1)")):
+            with self.subTest(field=field), transaction.atomic():
+                Artwork.objects.filter(pk=bad.artwork_id).update(**{field: value})
+                response = self.client.get(SNAPSHOT_URL)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual({row["id"] for row in response.json()["artworks"]}, original - {bad.artwork.slug})
+                transaction.set_rollback(True)
+
+    def test_all_invalid_artworks_leave_a_walkable_empty_gallery(self):
+        Artwork.objects.update(image="")
+        response = self.client.get(SNAPSHOT_URL)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["artworks"], [])
+        self.assertEqual(response.json()["artists"], [])
+        self.assertEqual(len(response.json()["rooms"]), 6)
+        self.assertEqual(len(response.json()["passages"]), 5)
+
+    def test_admin_publication_still_rejects_invalid_artwork(self):
+        from .services import build_gallery_snapshot
+        ArtworkPlacement.objects.filter(pk=ArtworkPlacement.objects.first().pk).update(position_y=-1)
+        with self.assertRaises(ValidationError):
+            build_gallery_snapshot(Gallery.objects.get(slug="noora-gallery"))
+
     def test_invalid_layout_is_rejected(self):
         start = Room.objects.get(slug="main-gallery")
         Room.objects.filter(slug="print-portrait").update(x=start.x, y=start.y, z=start.z)

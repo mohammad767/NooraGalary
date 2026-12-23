@@ -11,7 +11,10 @@ export interface GalleryEnv {
   VITE_GALLERY_ID?: string
 }
 
-export function readCatalogConfig(env: GalleryEnv): CatalogConfig {
+export function readCatalogConfig(
+  env: GalleryEnv,
+  browserOrigin = typeof window !== 'undefined' ? window.location.origin : undefined,
+): CatalogConfig {
   const source = env.VITE_GALLERY_DATA_SOURCE?.trim() || 'mock'
   if (source === 'mock') return { source }
   if (source !== 'api')
@@ -19,7 +22,13 @@ export function readCatalogConfig(env: GalleryEnv): CatalogConfig {
   const base = env.VITE_GALLERY_API_BASE_URL?.trim()
   let url: URL
   try {
-    url = new URL(base ?? '')
+    if (base?.startsWith('/') && !base.startsWith('//') && !base.includes('\\')) {
+      if (!browserOrigin) throw new Error()
+      url = new URL(base, browserOrigin)
+      if (url.origin !== new URL(browserOrigin).origin) throw new Error()
+    } else {
+      url = new URL(base ?? '')
+    }
     if (
       !['http:', 'https:'].includes(url.protocol) ||
       url.search ||
@@ -31,7 +40,7 @@ export function readCatalogConfig(env: GalleryEnv): CatalogConfig {
   } catch {
     throw new CatalogError(
       'configuration',
-      'Set VITE_GALLERY_API_BASE_URL to an HTTP(S) API base URL.',
+      'Set VITE_GALLERY_API_BASE_URL to an HTTP(S) URL or a same-origin path.',
     )
   }
   const galleryId = env.VITE_GALLERY_ID?.trim() || 'noora-gallery'

@@ -182,6 +182,21 @@ test('environment settings default to mock and normalize the API trailing slash'
     assert.throws(() => readCatalogConfig(env), isCatalogError('configuration'))
 })
 
+test('production API path resolves against the browser origin, without accepting cross-origin paths', () => {
+  const env = { VITE_GALLERY_DATA_SOURCE: 'api', VITE_GALLERY_API_BASE_URL: '/api/v1/' }
+  assert.deepEqual(readCatalogConfig(env, origin), {
+    source: 'api',
+    baseUrl: origin + '/api/v1/',
+    galleryId,
+  })
+  for (const base of ['//evil.example/api', '/\\evil.example/api', '/api/?secret=1']) {
+    assert.throws(
+      () => readCatalogConfig({ ...env, VITE_GALLERY_API_BASE_URL: base }, origin),
+      isCatalogError('configuration'),
+    )
+  }
+})
+
 test('mock mode uses no network and returns independent snapshots', async () => {
   const provider = createCatalogProvider({ source: 'mock' }, async () => {
     throw new Error('mock must not fetch')

@@ -1,0 +1,47 @@
+{$APP_SITE} {
+    log
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        X-Frame-Options DENY
+    }
+
+    @tls protocol https
+    header @tls Strict-Transport-Security "max-age={$DJANGO_HSTS_SECONDS}"
+
+    @backend path /api/* /admin/* /admin /healthz/
+    handle @backend {
+        reverse_proxy backend:8000
+    }
+
+    handle_path /static/* {
+        root * /srv/static
+        file_server
+    }
+
+    # Media is served as files, never executed. Exclude active content types.
+    @artwork path_regexp artwork ^/media/artworks/[^/]+\.(?i:webp|jpg|jpeg|png|gif)$
+    handle @artwork {
+        uri strip_prefix /media
+        root * /srv/media
+        header Cache-Control "public, max-age=3600"
+        file_server
+    }
+    handle /media/* {
+        respond 404
+    }
+
+    handle /assets/* {
+        root * /srv/frontend
+        encode zstd gzip
+        file_server
+    }
+
+    handle {
+        root * /srv/frontend
+        encode zstd gzip
+        header Cache-Control "no-cache"
+        try_files {path} /index.html
+        file_server
+    }
+}

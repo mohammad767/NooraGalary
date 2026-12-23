@@ -1,0 +1,47 @@
+name: Production stack CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DJANGO_SECRET_KEY: ci-only-unique-release-test-key-with-more-than-fifty-characters-0123456789
+      POSTGRES_PASSWORD: ci-only-release-password
+      DJANGO_HTTPS: "false"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      APP_SITE: http://localhost
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate Compose
+        run: docker compose -f compose.production.yaml config --quiet
+      - name: Build and start isolated services
+        run: docker compose -f compose.production.yaml up -d --build --wait --wait-timeout 180
+      - name: Seed staging gallery
+        run: docker compose -f compose.production.yaml exec -T backend python manage.py seed_gallery --publish
+      - name: Production security check (HTTPS settings)
+        run: |
+          docker compose -f compose.production.yaml exec -T -e DJANGO_HTTPS=true -e DJANGO_ALLOWED_HOSTS=gallery.example.com,localhost backend python manage.py check --deploy --fail-level ERROR
+          docker compose -f compose.production.yaml exec -T -e DJANGO_HTTPS=true -e DJANGO_ALLOWED_HOSTS=gallery.example.com,localhost backend python manage.py shell -c "from django.conf import settings as s; assert not s.DEBUG and s.SECURE_SSL_REDIRECT and s.SESSION_COOKIE_SECURE and s.CSRF_COOKIE_SECURE and not s.CORS_ALLOWED_ORIGINS"
+      - name: Test full stack through Caddy
+        run: python3 deploy/smoke_test.py
+      - name: Service logs on failure
+        if: failure()
+        run: docker compose -f compose.production.yaml logs --tail=100
+      - name: Stop disposable CI stack
+        if: always()
+        run: docker compose -f compose.production.yaml down -v

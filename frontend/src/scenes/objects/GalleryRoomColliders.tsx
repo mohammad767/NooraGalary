@@ -4,7 +4,7 @@ function GalleryRoomColliders() {
   return (
     <RigidBody type="fixed" colliders={false}>
       {/* Entrance blocker */}
-      <CuboidCollider position={[0, 1.4, 8]} args={[1.2, 1.4, 0.1]}/>
+      <CuboidCollider position={[0, 1.4, 8]} args={[1.2, 1.4, 0.1]} />
       {/* Floor */}
       <CuboidCollider position={[0, -0.1, 0]} args={[6, 0.1, 8]} />
 

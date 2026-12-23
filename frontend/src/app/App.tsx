@@ -34,12 +34,9 @@ function App() {
     setControllerEnabled(true)
   }, [clearSelection, resumeRequest])
 
-  const handleResumeRequestReady = useCallback(
-    (request: (() => Promise<void>) | null) => {
-      setResumeRequest(() => request)
-    },
-    [],
-  )
+  const handleResumeRequestReady = useCallback((request: (() => Promise<void>) | null) => {
+    setResumeRequest(() => request)
+  }, [])
 
   return (
     <main className="app">

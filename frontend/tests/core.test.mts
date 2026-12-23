@@ -16,6 +16,10 @@ test('idle and opposing inputs produce no movement', () => {
     calculateMovementDirection({ ...idle, forward: true, backward: true }, 0).length(),
     0,
   )
+  assert.equal(
+    calculateMovementDirection({ ...idle, left: true, right: true }, Math.PI / 3).length(),
+    0,
+  )
 })
 
 test('diagonal movement is normalized', () => {
@@ -45,4 +49,40 @@ test('room filtering includes matching artworks only', () => {
   const other = { ...sample, id: 'other', placement: { ...sample.placement, roomId: 'other' } }
   assert.deepEqual(getArtworksForRoom([sample, other], sample.placement.roomId), [sample])
   assert.deepEqual(getArtworksForRoom([sample, other], 'missing'), [])
+})
+
+test('all four movement keys remain camera-relative as yaw changes', () => {
+  for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    const forward = calculateMovementDirection({ ...idle, forward: true }, yaw)
+    const backward = calculateMovementDirection({ ...idle, backward: true }, yaw)
+    const left = calculateMovementDirection({ ...idle, left: true }, yaw)
+    const right = calculateMovementDirection({ ...idle, right: true }, yaw)
+    assert.ok(Math.abs(forward.x + Math.sin(yaw)) < 1e-10)
+    assert.ok(Math.abs(forward.z + Math.cos(yaw)) < 1e-10)
+    assert.ok(Math.abs(right.x - Math.cos(yaw)) < 1e-10)
+    assert.ok(Math.abs(right.z + Math.sin(yaw)) < 1e-10)
+    assert.ok(forward.clone().add(backward).length() < 1e-10)
+    assert.ok(left.clone().add(right).length() < 1e-10)
+    assert.ok(Math.abs(forward.dot(right)) < 1e-10)
+    assert.equal(forward.y, 0)
+    assert.equal(right.y, 0)
+  }
+})
+
+test('frame displacement is independent of frame subdivision', () => {
+  const direction = calculateMovementDirection({ ...idle, forward: true, right: true }, 0.4)
+  const velocity = calculateMovementVelocity(direction, { speed: 3.5 })
+  const whole = calculateFrameMovement(velocity, 0.5)
+  const split = calculateFrameMovement(velocity, 0.25).add(calculateFrameMovement(velocity, 0.25))
+  assert.ok(whole.distanceTo(split) < 1e-10)
+  assert.equal(calculateFrameMovement(velocity, 0).length(), 0)
+  assert.ok(Math.abs(velocity.length() - 3.5) < 1e-10)
+})
+
+test('room filtering preserves input order and does not mutate the source', () => {
+  const records = [...mockArtworks]
+  assert.equal(getArtworksForRoom(records, 'main-gallery').length, 6)
+  assert.deepEqual(getArtworksForRoom(records, 'main-gallery'), mockArtworks)
+  assert.deepEqual(records, mockArtworks)
+  assert.deepEqual(getArtworksForRoom([], 'main-gallery'), [])
 })

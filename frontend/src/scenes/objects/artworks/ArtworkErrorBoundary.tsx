@@ -11,10 +11,7 @@ interface ArtworkErrorBoundaryState {
   hasError: boolean
 }
 
-class ArtworkErrorBoundary extends Component<
-  ArtworkErrorBoundaryProps,
-  ArtworkErrorBoundaryState
-> {
+class ArtworkErrorBoundary extends Component<ArtworkErrorBoundaryProps, ArtworkErrorBoundaryState> {
   state: ArtworkErrorBoundaryState = {
     hasError: false,
   }

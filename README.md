@@ -131,7 +131,7 @@ NooraGalary/
 
 ### Requirements
 
-- Node.js
+- Node.js 24 LTS or newer (native TypeScript test runner, subject to dependency compatibility)
 - npm
 - Git
 
@@ -146,7 +146,7 @@ cd NooraGalary
 
 ```bash
 cd frontend
-npm install
+npm ci
 ```
 
 ### Start Development Server
@@ -171,10 +171,11 @@ Run these commands from the `frontend/` directory.
 | `npm run build` | Type-check and create production build |
 | `npm run preview` | Preview the production build |
 | `npm run lint` | Run ESLint |
+| `npm test` | Run Node.js native unit tests |
 | `npm run format` | Format project files with Prettier |
 | `npm run format:check` | Check code formatting |
 
-There is currently no dedicated automated test script in `frontend/package.json`.
+Run `npm test` after installing the locked dependencies. Tests exercise real movement and artwork-filtering functions using Node.js native TypeScript stripping. Browser, WebGL, Pointer Lock and physics integration still require manual verification.
 
 ## Documentation
 

@@ -61,11 +61,7 @@ function useArtworkRaycast({ targetGroup, enabled, onSelect }: UseArtworkRaycast
     if (!enabled) return
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.code !== 'KeyE' ||
-        event.repeat ||
-        document.pointerLockElement !== gl.domElement
-      ) {
+      if (event.code !== 'KeyE' || event.repeat || document.pointerLockElement !== gl.domElement) {
         return
       }
 

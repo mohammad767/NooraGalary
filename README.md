@@ -25,7 +25,7 @@ Development is organized into phases. The current implementation includes the fi
 
 ### Known Issue
 
-Mouse Look does not behave correctly while WASD movement is active. Investigation and resolution were explicitly deferred by the user to the final maintenance pass. This issue is not considered fixed.
+CC-04: camera position/rotation now synchronize after Rapier interpolation and before artwork raycasting, with a fresh camera world matrix. Unit tests pass; the originally reported Mouse Look issue still requires real WebGL/Pointer Lock acceptance on the user’s browser. Phase 5 remains blocked on final stabilization approval.
 
 ### Current stabilization notes
 

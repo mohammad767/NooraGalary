@@ -1,10 +1,10 @@
 # وضعیت پیشرفت پروژه NooraGalary
 
-> آخرین به‌روزرسانی: 2026-12-22
-> آخرین Commit کد بررسی‌شده: `416bcab` — اصلاحات پایدارسازی پس از Phase 4
+> آخرین به‌روزرسانی: 2026-12-23
+> آخرین Snapshot بررسی‌شده: شاخه Stabilization شامل اصلاحات CC-06، CC-05 و CC-04 (جزئیات بخش 10)
 > شاخه مبنای این گزارش: `fix/stabilization-before-phase-5`
 > وضعیت: Phase 4 تکمیل، تست و توسط کاربر پذیرفته شده و در `main` ادغام شده است؛ اصلاحات پایدارسازی بعدی در شاخه فعلی ثبت شده‌اند.
-> فاز جاری: Phase 5 — UI & User Experience
+> فاز جاری: Stabilization پیش از Phase 5 — در انتظار پذیرش دستی
 
 
 ## 1. خلاصه وضعیت
@@ -225,7 +225,7 @@ d2f2348 feat: complete artwork system
 
 ### 8.8 گام بعدی
 
-شروع Phase 5 — UI & User Experience؛ ابتدا بررسی وضعیت فعلی UI و تقسیم کارهای فاز به تسک‌های کوچک با معیار پذیرش مشخص.
+پس از پذیرش دستی Stabilization و تأیید کاربر، شروع Phase 5 — UI & User Experience.
 
 ## 9. قاعده ادامه کار
 
@@ -287,3 +287,12 @@ d2f2348 feat: complete artwork system
 - شش اثر با داده واقعی کاتالوگ The Met و `isPublicDomain: true` جایگزین شدند. تصاویر کوچک Open Access با مجوز CC0 به WebP محلی تبدیل شده‌اند (بدون Crop یا Upscale). شناسه‌ها و جانمایی موجود حفظ شدند.
 - مسیر فایل‌ها و شواهد مجوز هر اثر: `docs/artwork-assets.md`. نمایش تاریخ تقریبی از طریق `dateDisplay` حفظ می‌شود.
 - بررسی خودکار مسیر و وجود فایل‌ها و Build انجام می‌شود؛ نمایش بصری، نسبت تصویر، Raycast و پنل در بررسی مرورگر نهایی بررسی خواهند شد.
+
+
+### 10.7 CC-04 — همگام‌سازی دوربین با حرکت و Raycast
+
+- نقص قطعی در کد: Position دوربین تنها پس از Tick فیزیک به‌روزرسانی می‌شد، در حالی که Rotation در هر Frame و بدون اولویت مشخص اعمال می‌شد. Raycaster نیز از matrixWorld استفاده می‌کند؛ در آزمایش مستقل Three.js بدون updateMatrixWorld، پس از تغییر Position و Yaw، Ray همچنان Origin و Direction قبلی را برگرداند.
+- اصلاح: Physics با اولویت -2؛ اعمال Position از Eye Anchor متصل به Transform بصری Interpolated فیزیک و Rotation در اولویت -1؛ به‌روزرسانی صریح Matrix؛ Raycast در اولویت 0. محاسبه Yaw/Pitch به تابع کوچک قابل تست منتقل شد. منطق حرکت، سرعت، Gravity و Colliderها تغییر نکردند.
+- تست واقعی: 12/12 تست Native Node موفق؛ Format Check، ESLint و Build موفق. نصب اولیه npm ci موفق بود. تست‌های جدید Clamp زاویه، به‌روزرسانی Ray بدون Renderer و همگامی حرکت/نگاه را بررسی می‌کنند.
+- محدودیت: مرورگر ابری در اجرای WebGLRenderer خطای Error creating WebGL context داد؛ بنابراین بازتولید دقیق ایراد گزارش‌شده و تأیید دستی Mouse Look، نمایش شش اثر، Collision، Pointer Lock و پنل ممکن نبود. علت قطعی کل رفتار گزارش‌شده هنوز تأیید نشده و CC-04 در انتظار پذیرش مرورگر واقعی است.
+- قبل از Merge یا شروع Phase 5، کاربر باید Mouse Look در حالت ایستاده و همراه W/A/S/D و حرکت مورب، Pitch، برخورد دیوار، Escape، شش اثر، انتخاب E و بستن پنل را تأیید کند.

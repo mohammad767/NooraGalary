@@ -347,8 +347,7 @@ camera rotation, input handling, and collision-aware navigation.
 
 ### Known Issue
 
-Mouse Look does not work correctly while WASD movement is active.
-The user explicitly deferred investigation and resolution to the final maintenance pass. This remains an open known issue; it is not considered fixed or fully accepted.
+The reported Mouse Look problem during WASD is pending real-browser acceptance. CC-04 corrects a demonstrated stale camera-world-matrix issue and synchronizes render updates: Physics (-2), interpolated eye-anchor position and current yaw/pitch plus matrix update (-1), then artwork raycasting (0). The original browser symptom could not be reproduced in the cloud environment because WebGL context creation failed.
 
 <!-- END_PHASE_3_ARCHITECTURE -->
 
@@ -447,7 +446,7 @@ Phase 4 includes the artwork information panel and the interaction lifecycle req
 
 ### Verification Status
 
-The user reported successful `npm run format:check`, `npm run lint`, and `npm run build` runs, followed by successful manual browser checks for artwork image rendering, selection, information panel behavior, controller pause/resume, Pointer Lock, and Escape. Phase 4 was accepted by the user and merged into `main`. The known Phase 3 Mouse Look issue remains deferred to the final maintenance pass.
+The user reported successful `npm run format:check`, `npm run lint`, and `npm run build` runs, followed by successful manual browser checks for artwork image rendering, selection, information panel behavior, controller pause/resume, Pointer Lock, and Escape. Phase 4 was accepted by the user and merged into `main`. The subsequent CC-04 stabilization change is documented above; final browser acceptance is still pending.
 
 
 ## 14. Stabilization fixes after Phase 4

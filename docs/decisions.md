@@ -325,3 +325,8 @@ Date:
 ## Decision — local, verified artwork assets (CC-05)
 
 تصاویر شش اثر نمونه از منابع Open Access موزه Met با وضعیت Public Domain و CC0 انتخاب و به WebP محلی تبدیل شدند. URL خارجی در زمان اجرای گالری استفاده نمی‌شود؛ قرارداد Artwork و شناسه‌ها حفظ شده‌اند و فیلد اختیاری dateDisplay تاریخ کاتالوگ را بدون دقت ساختگی نمایش می‌دهد. شواهد و منابع در `docs/artwork-assets.md` ثبت شده‌اند.
+
+
+## Decision — camera frame synchronization (CC-04)
+
+ترتیب قطعی Physics (-2)، دوربین (-1) و Raycast (0) و استفاده از Eye Anchor با Transform interpolated، اختلاف زمان Position/Rotation و matrixWorld قدیمی را برطرف می‌کند. منطق Physics و Collider بدون تغییر باقی مانده است. پذیرش نهایی ایراد اصلی با تست مرورگر واقعی انجام می‌شود.

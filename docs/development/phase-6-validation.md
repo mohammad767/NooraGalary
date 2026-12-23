@@ -33,7 +33,7 @@ From `frontend/`: `npm ci`, `npm test`, `npm run format:check`, `npm run lint`, 
 - Inspect an upper-level work and resume in place; collection and room filters list 12 total and four per room.
 - Texture failures should remain local; distant artwork textures should be disposed/recreated on return.
 
-Owner acceptance of the revised branch remains pending. Browser automation uses headless Chromium software WebGL, with actual pointer lock/keyboard and scripted relative aiming. No app dependency changes; touch locomotion and Phase 8 optimization remain outside scope.
+The initial revision was superseded by the six-room expansion below. Browser automation uses headless Chromium software WebGL, with actual pointer lock/keyboard and scripted relative aiming. No app dependency changes; touch locomotion and Phase 8 optimization remain outside scope.
 
 
 ## Six-room expansion
@@ -67,3 +67,7 @@ There are two twelve-step staircases with 0.2-unit risers, three level passages,
 - Chromium software-WebGL: actual pointer-lock/keyboard visit went through Rooms 01–05, including the upper stair ascent and descent, lateral upper corridor and basement staircase descent; 20 actual frame screenshot patches were non-uniform before Inspect. The scripted turn at Room 05 overshot the center of the next doorway, so the complete physical round trip is established by the Rapier integration test. In a separate rendering-only browser pass, an injected test camera pose reached Room 06 and verified four additional visible frame pixel patches; this is not a locomotion test. The browser displayed all 24 artworks before Inspect. The renderer reported 16 resident GPU textures at the junction and fewer in end rooms (counts can include engine textures and depend on GPU upload timing); no hardware FPS guarantee is made.
 - Production Preview mobile browser: verified 24 cards and six room filters of four works each without unexpected JavaScript exceptions.
 - For local acceptance, check the routes 01 → 02 → 03 → 04 and 04 → 03 → 02 → 05 → 06, then back to 01. Inspect all four frames in each room before pressing E. Verify the HUD level, all 24 collection entries and six room filters. Measure FPS on the target GPU before declaring a larger gallery performance limit.
+
+## Owner acceptance and merge
+
+On 2026-12-23 the project owner tested and approved the final six-room revision (`687c2a9`). Push and PR CI succeeded, and [PR #4](https://github.com/mohammad767/NooraGalary/pull/4) was merged to main as `7872e45`. Phase 6 is complete. Full performance characterization on the target GPU remains part of Phase 8.

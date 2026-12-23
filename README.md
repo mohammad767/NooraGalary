@@ -10,13 +10,13 @@ Development is organized into phases. The implementation includes a first-person
 
 ## Project Status
 
-**Current development stage:** Phase 6 — Multi-Room Architecture implemented on `feature/phase-6-multi-room`, pending owner acceptance and merge. Phase 5 was accepted and merged in [PR #3](https://github.com/mohammad767/NooraGalary/pull/3).
+**Current development stage:** Phase 6 — Multi-Room Architecture accepted and merged in [PR #4](https://github.com/mohammad767/NooraGalary/pull/4) (`7872e45`). Next: Phase 7 — Backend Integration.
 
 ### Implemented
 
 - React + Vite + TypeScript frontend.
 - Three.js rendering through React Three Fiber.
-- Three independently defined gallery rooms, including an elevated third room connected by a staircase, with geometry and fixed colliders generated from one layout.
+- Six independently defined gallery rooms on three levels, joined by five passages including two staircases, with geometry and fixed colliders generated from one layout.
 - First-person WASD movement, Pointer Lock, and Rapier-based collision handling.
 - Sample artwork data from The Met Open Access collection, local WebP textures and 3D frames.
 - Center-screen artwork targeting and selection with the `E` key.
@@ -34,7 +34,7 @@ CC-04: camera position/rotation synchronize after Rapier interpolation and befor
 
 ### Current stabilization notes
 
-- The earlier single-room entrance blocker is superseded by layout-derived shared geometry and colliders: internal doorways are open, exterior end walls closed, and the ground floor and upper-level room are joined by solid stair treads.
+- The earlier single-room entrance blocker is superseded by layout-derived shared geometry and colliders: internal doorways are open, exterior end walls closed, and the ground floor, upper wing and basement wing are joined by solid stair treads.
 - A failed artwork image is contained by an error boundary around that artwork's image rendering. Other artworks and the information/selection flow remain available.
 
 ## Technology Stack
@@ -75,7 +75,7 @@ CC-04: camera position/rotation synchronize after Rapier interpolation and befor
 - Interactive artwork targeting and selection.
 - Artwork information panels.
 - Artwork image loading and per-artwork error isolation.
-- Three connected rooms with independent identities, local artwork coordinates, passage detection and resource management.
+- Six connected rooms and 24 artworks with independent identities, local artwork coordinates, passage detection and resource management.
 
 ## Project Structure
 

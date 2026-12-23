@@ -39,7 +39,7 @@ public_base_url = require_https_url(os.getenv("NOORA_MEDIA_PUBLIC_BASE_URL", "")
 
 STORAGES = {
     "default": {
-        "BACKEND": "storages.backends.s3.S3Storage",
+        "BACKEND": "config.hosted_storage.ArtworkStorage",
         "OPTIONS": {
             "bucket_name": bucket,
             "access_key": access_key,

@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: noora-gallery
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeployTrigger: "off"
+    dockerfilePath: ./deploy/Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /healthz/
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings_hosted
+      - key: DJANGO_HTTPS
+        value: "true"
+      - key: DJANGO_SECRET_KEY
+        sync: false
+      - key: NOORA_DATABASE_URL
+        sync: false
+      - key: NOORA_S3_BUCKET
+        value: artworks
+      - key: NOORA_S3_REGION
+        sync: false
+      - key: NOORA_S3_ENDPOINT_URL
+        sync: false
+      - key: NOORA_S3_ACCESS_KEY_ID
+        sync: false
+      - key: NOORA_S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: NOORA_MEDIA_PUBLIC_BASE_URL
+        sync: false

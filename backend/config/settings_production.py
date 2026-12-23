@@ -9,12 +9,12 @@ DEBUG = False
 
 if len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 5 or SECRET_KEY.startswith("django-insecure-"):
     raise ImproperlyConfigured("Set a strong, independently generated DJANGO_SECRET_KEY.")
-if not os.environ["POSTGRES_PASSWORD"]:
-    raise ImproperlyConfigured("Set a nonempty POSTGRES_PASSWORD.")
+if not DATABASES["default"]["PASSWORD"]:
+    raise ImproperlyConfigured("Set a nonempty database password.")
 if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS:
     raise ImproperlyConfigured("Configure explicit DJANGO_ALLOWED_HOSTS.")
 
-# Only the trusted, directly connected Caddy proxy can access the backend port.
+# Only the trusted platform/Caddy proxy can access the backend port.
 # It replaces client-supplied forwarding headers.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 USE_X_FORWARDED_HOST = False

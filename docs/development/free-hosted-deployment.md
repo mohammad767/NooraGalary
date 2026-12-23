@@ -1,0 +1,72 @@
+# Online gallery on free tiers: Render + Supabase
+
+This is a low-traffic demonstration/personal-gallery deployment, not an uptime-guaranteed commercial production plan. One Render Docker web service runs the built React/Vite frontend, Gunicorn/Django API and authenticated admin together. Supabase provides externally persisted PostgreSQL and S3-compatible artwork storage. No local Render filesystem is used for durable data. The existing Compose workflow remains available and unchanged.
+
+## Cost and limits (2026-12-23)
+
+- [Render Free web service](https://render.com/docs/free): 512 MB RAM, 750 free instance-hours per workspace/month; spins down after 15 min inactivity and may take about one minute to wake. Free shell access and persistent disks are unavailable. Use one Free web service only and no paid disks/add-ons. Render advises that free instances are not meant for production workloads.
+- [Supabase Free](https://supabase.com/pricing): 500 MB database and 1 GB file storage per project, with free-tier egress allowances. [Low-activity projects may pause](https://supabase.com/kb/faqs/platform/free-project-pausing); data is retained subject to the provider's restoration policy. Do not select paid upgrades. Keep an independent backup.
+- No custom domain or payment is required for the planned configuration as long as the providers permit your account and free-tier usage. The actual service URL is assigned by Render after creation. Account availability and any verification requests depend on the provider; never enter a paid plan to proceed.
+
+## 1. Supabase (one dedicated Free project)
+
+1. Create a new dedicated project (prefer an EU region near Frankfurt if available). Use a unique database password and store it privately. Disable the **Data API** at project creation or in project API settings; Django uses SQL directly, not the public PostgREST API. The hosted app also creates a private, unexposed PostgreSQL schema named `noora` and sets its search path for every connection, so Django auth/session/gallery tables are not stored in the exposed public schema. Do not expose this schema via the Data API.
+2. Open **Connect**, choose **Session pooler** (port 5432, IPv4-compatible), copy the PostgreSQL connection string, replace the password placeholder with the properly URL-encoded password. TLS is required. Do not use the transaction pooler (port 6543) for the session-specific schema setting.
+3. Storage: create a bucket named **artworks**, public for serving approved gallery media. Configure the allowed media types (WebP, JPEG/PNG if retaining approved old media) and size limit. Enable S3 protocol and create access key/secret on the S3 configuration page. The S3 keys are server-side credentials with broad storage access; keep them private and use this dedicated project.
+4. Copy the S3 endpoint and region exactly from the dashboard. The public file base is `https://<project-ref>.supabase.co/storage/v1/object/public/artworks`. The app stores objects under the inner `artworks/` prefix, consistent with the existing Django ImageField. Do not use the S3 endpoint as the public base.
+
+Never put database/S3 credentials into GitHub, frontend Vite variables, or chat. Public artwork files are intentionally public, including a hidden work's file if its URL is known. Do not upload unpublished private images; first obtain permission to publish the artist's works.
+
+References: [database connection modes](https://supabase.com/docs/guides/database/connecting-to-postgres), [S3 authentication](https://supabase.com/docs/guides/storage/s3/authentication), [public object URLs](https://supabase.com/docs/guides/storage/serving/downloads), [Data API security](https://supabase.com/docs/guides/api/securing-your-api).
+
+## 2. First deployment on Render
+
+Create a **Web Service**, link the existing GitHub repository `mohammad767/NooraGalary` (choose the tested hosted branch or main after merge), select **Docker**, region Frankfurt, instance **Free**, Dockerfile path `./deploy/Dockerfile.render`, Docker build context repository root. Health Check Path: `/healthz/`. Disable Auto Deploy until reviewed. The included `render.yaml` Blueprint describes these settings for a deployment from main; for testing a feature branch, create the service manually and specify that branch instead.
+
+From the repo root, a local helper generates a strong Django secret in an ignored mode-600 file:
+
+```bash
+python3 deploy/init_hosted_env.py
+```
+
+Open `.env.hosted` privately and fill values from Supabase. Never overwrite the existing `.env.production` or `backend/.env`. In Render's Environment settings define these values (use the dashboard's private secret input):
+
+| Key | Value |
+|---|---|
+| DJANGO_SETTINGS_MODULE | config.settings_hosted |
+| DJANGO_HTTPS | true |
+| DJANGO_SECRET_KEY | generated unique secret |
+| NOORA_DATABASE_URL | Supabase Session pooler URL (with actual password) |
+| NOORA_S3_BUCKET | artworks |
+| NOORA_S3_REGION | dashboard region |
+| NOORA_S3_ENDPOINT_URL | dashboard S3 endpoint |
+| NOORA_S3_ACCESS_KEY_ID | dashboard S3 access key |
+| NOORA_S3_SECRET_ACCESS_KEY | dashboard S3 secret |
+| NOORA_MEDIA_PUBLIC_BASE_URL | Supabase public bucket URL above |
+
+Render automatically supplies its hostname and HTTPS proxy information. Do not set wildcard allowed hosts. Optional `DJANGO_ALLOWED_HOSTS` can include a verified custom hostname, if needed. No cross-origin API configuration is necessary.
+
+For an approved demo launch, optionally set `NOORA_BOOTSTRAP_DEMO=true` to seed six rooms/24 demo artworks only if the remote gallery is absent. Existing records are not overwritten. If real content should be migrated, leave this off.
+
+The optional one-time first-admin setup uses `NOORA_BOOTSTRAP_ADMIN_USERNAME` and `NOORA_BOOTSTRAP_ADMIN_PASSWORD` as private dashboard environment values. Choose your own strong password (at least 12 chars); bootstrap never resets an existing admin account. Remove **both** bootstrap credentials after the first successful login. Alternatively create the admin from your own machine against the remote database using the local helper below, so the password is never stored in Render's environment.
+
+Startup applies migrations in the isolated schema, optionally bootstraps, collects Django Admin static assets and starts Gunicorn with one worker and two threads. WhiteNoise serves built Vite and admin assets; the browser loads approved images directly over HTTPS from object storage.
+
+## 3. Alternative: remote management from local terminal (free shell unavailable)
+
+Fill `.env.hosted` as above, including the reserved localhost allowlist for local management. Using the existing backend virtual environment:
+
+```bash
+source backend/.venv/bin/activate
+pip install -r backend/requirements-hosted.txt
+python deploy/hosted_manage.py prepare_hosted
+python deploy/hosted_manage.py createsuperuser
+# Only for the approved example gallery (not an existing catalog):
+python deploy/hosted_manage.py seed_gallery --publish
+```
+
+The commands target the **hosted** database and storage, not the local Compose volumes. Django Admin is reachable at the service URL + `/admin/` after Render publishes it. Do not seed over already edited data. Transfer approved real artwork by uploading it in the new online admin, or plan an explicit catalog/media migration. Local content is never copied automatically.
+
+## 4. Verify before announcing the site
+
+Open the actual Render service HTTPS URL, then `/healthz/`, public snapshot and `/admin/login/`; verify admin sign-in and image upload, WebGL images across all six rooms, collection view on mobile, and a manual restart/re-deploy proving data/files survived. Confirm the storage URL's CORS header permits the app origin (WebGL textures need this). If Supabase is paused, resume the free project from its dashboard. Pin and test backups; free services do not provide uptime guarantees. Keep the online admin isolated by credentials and do not leave first-admin secrets in the environment. No claim of live hosting is made before provider-side verification.

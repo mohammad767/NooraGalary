@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import type { Artwork } from '../../../features/artworks/types/artwork.types'
 import ArtworkErrorBoundary from './ArtworkErrorBoundary'
 import ArtworkImage from './ArtworkImage'
+import InstancedBoxes from '../InstancedBoxes'
+import { createFrameBars } from '../../utils/boxBatches'
+import type { RenderStrategy } from '../../../features/benchmark/renderStrategy'
 
 interface ArtworkFrameProps {
   artwork: Artwork
   isTargeted: boolean
+  strategy: RenderStrategy
   onArtworkSettled: (id: string, result: 'loaded' | 'failed') => void
   onArtworkReleased: (id: string) => void
 }
@@ -13,6 +17,7 @@ interface ArtworkFrameProps {
 function ArtworkFrame({
   artwork,
   isTargeted,
+  strategy,
   onArtworkSettled,
   onArtworkReleased,
 }: ArtworkFrameProps) {
@@ -43,10 +48,7 @@ function ArtworkFrame({
   const outerWidth = imageWidth + frameBorder * 2
   const outerHeight = imageHeight + frameBorder * 2
   const frameColor = isTargeted ? '#d7b77b' : '#6f5639'
-  const frameDepth = 0.07
-  const frameZ = 0.025
-  const barHeight = frameBorder
-  const barWidth = frameBorder
+  const bars = useMemo(() => createFrameBars(imageWidth, imageHeight), [imageWidth, imageHeight])
 
   return (
     <group scale={artwork.placement.scale}>
@@ -55,22 +57,16 @@ function ArtworkFrame({
         <meshStandardMaterial color="#2a241e" roughness={0.75} />
       </mesh>
 
-      <mesh position={[0, imageHeight / 2 + frameBorder / 2, frameZ]}>
-        <boxGeometry args={[outerWidth, barHeight, frameDepth]} />
-        <meshStandardMaterial color={frameColor} metalness={0.55} roughness={0.38} />
-      </mesh>
-      <mesh position={[0, -imageHeight / 2 - frameBorder / 2, frameZ]}>
-        <boxGeometry args={[outerWidth, barHeight, frameDepth]} />
-        <meshStandardMaterial color={frameColor} metalness={0.55} roughness={0.38} />
-      </mesh>
-      <mesh position={[-imageWidth / 2 - frameBorder / 2, 0, frameZ]}>
-        <boxGeometry args={[barWidth, imageHeight, frameDepth]} />
-        <meshStandardMaterial color={frameColor} metalness={0.55} roughness={0.38} />
-      </mesh>
-      <mesh position={[imageWidth / 2 + frameBorder / 2, 0, frameZ]}>
-        <boxGeometry args={[barWidth, imageHeight, frameDepth]} />
-        <meshStandardMaterial color={frameColor} metalness={0.55} roughness={0.38} />
-      </mesh>
+      {strategy === 'optimized' ? (
+        <InstancedBoxes boxes={bars} color={frameColor} metalness={0.55} roughness={0.38} />
+      ) : (
+        bars.map((bar, index) => (
+          <mesh key={index} position={bar.center}>
+            <boxGeometry args={bar.size} />
+            <meshStandardMaterial color={frameColor} metalness={0.55} roughness={0.38} />
+          </mesh>
+        ))
+      )}
 
       <ArtworkErrorBoundary
         artworkId={artwork.id}
@@ -118,5 +114,7 @@ function FailedArtwork({
     </mesh>
   )
 }
+
+export const MemoizedArtworkFrame = memo(ArtworkFrame)
 
 export default ArtworkFrame

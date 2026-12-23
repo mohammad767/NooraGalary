@@ -2,6 +2,10 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import GalleryScene from './GalleryScene'
 import { createGallerySpawn } from './gallerySpawn'
+import { readBenchmarkOptions } from '../features/benchmark/renderStrategy'
+import { createBenchmarkStore } from '../features/benchmark/benchmark'
+import BenchmarkProbe from '../features/benchmark/BenchmarkProbe'
+import BenchmarkPanel from '../features/benchmark/BenchmarkPanel'
 import type { GalleryCatalog } from '../services/catalog/types'
 import type { GalleryLocation } from '../features/gallery/gallery.types'
 
@@ -32,6 +36,11 @@ function SceneHealth({ onError }: { onError: GalleryCanvasProps['onError'] }) {
 }
 
 function GalleryCanvas({ onError, ...sceneProps }: GalleryCanvasProps) {
+  const options = useMemo(() => readBenchmarkOptions(window.location.search), [])
+  const benchmarkStore = useMemo(
+    () => (options.enabled ? createBenchmarkStore() : null),
+    [options.enabled],
+  )
   const { cameraSpawnPosition, cameraSpawnRotation } = useMemo(
     () => createGallerySpawn(sceneProps.catalog.gallery),
     [sceneProps.catalog.gallery],
@@ -54,8 +63,17 @@ function GalleryCanvas({ onError, ...sceneProps }: GalleryCanvasProps) {
         fallback={<p>3D rendering is unavailable. The collection can be browsed without WebGL.</p>}
       >
         <SceneHealth onError={onError} />
-        <GalleryScene {...sceneProps} />
+        <GalleryScene {...sceneProps} strategy={options.strategy} />
+        {benchmarkStore && (
+          <BenchmarkProbe
+            catalog={sceneProps.catalog}
+            controllerEnabled={sceneProps.controllerEnabled}
+            strategy={options.strategy}
+            store={benchmarkStore}
+          />
+        )}
       </Canvas>
+      {benchmarkStore && <BenchmarkPanel strategy={options.strategy} store={benchmarkStore} />}
     </div>
   )
 }

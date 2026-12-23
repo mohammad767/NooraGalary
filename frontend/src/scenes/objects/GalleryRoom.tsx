@@ -1,42 +1,34 @@
-import { memo } from 'react'
+import { memo, useCallback } from 'react'
+import GeometryParts from './GeometryParts'
+import type { RenderStrategy } from '../../features/benchmark/renderStrategy'
 import type { GeometryPart, RoomDefinition } from '../../features/gallery/gallery.types'
-
-export function GalleryPart({ part, color }: { part: GeometryPart; color: string }) {
-  return (
-    <mesh position={part.center} receiveShadow={part.kind === 'floor'}>
-      <boxGeometry args={part.size} />
-      <meshStandardMaterial color={color} roughness={0.86} />
-    </mesh>
-  )
-}
 
 function GalleryRoom({
   room,
   parts,
   lighting,
+  strategy,
 }: {
   room: RoomDefinition
   parts: GeometryPart[]
   lighting: boolean
+  strategy: RenderStrategy
 }) {
   const [x, y, z] = room.center
+  const getColor = useCallback(
+    (part: GeometryPart) =>
+      part.kind === 'floor'
+        ? room.theme.floor
+        : part.kind === 'ceiling'
+          ? room.theme.ceiling
+          : part.kind === 'lintel'
+            ? '#9e8b6d'
+            : room.theme.wall,
+    [room.theme],
+  )
   return (
     <group name={room.id}>
-      {parts.map((part) => (
-        <GalleryPart
-          key={part.id}
-          part={part}
-          color={
-            part.kind === 'floor'
-              ? room.theme.floor
-              : part.kind === 'ceiling'
-                ? room.theme.ceiling
-                : part.kind === 'lintel'
-                  ? '#9e8b6d'
-                  : room.theme.wall
-          }
-        />
-      ))}
+      <GeometryParts parts={parts} getColor={getColor} strategy={strategy} />
       {lighting && (
         <>
           <pointLight

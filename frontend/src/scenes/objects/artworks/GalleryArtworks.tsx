@@ -3,13 +3,15 @@ import type { Group } from 'three'
 import type { Position3 } from '../../../features/gallery/gallery.types'
 import type { Artwork } from '../../../features/artworks/types/artwork.types'
 import useArtworkRaycast from '../../../controllers/first-person/hooks/useArtworkRaycast'
-import ArtworkFrame from './ArtworkFrame'
+import ArtworkFrame, { MemoizedArtworkFrame } from './ArtworkFrame'
+import type { RenderStrategy } from '../../../features/benchmark/renderStrategy'
 
 interface GalleryArtworksProps {
   artworks: Artwork[]
   origin: Position3
   roomId: string
   enabled: boolean
+  strategy: RenderStrategy
   onSelect: (artworkId: string) => void
   onArtworkSettled: (id: string, result: 'loaded' | 'failed') => void
   onArtworkReleased: (id: string) => void
@@ -20,6 +22,7 @@ function GalleryArtworks({
   origin,
   roomId,
   enabled,
+  strategy,
   onSelect,
   onArtworkSettled,
   onArtworkReleased,
@@ -31,6 +34,7 @@ function GalleryArtworks({
     onSelect,
   })
 
+  const Frame = strategy === 'optimized' ? MemoizedArtworkFrame : ArtworkFrame
   return (
     <group ref={artworksGroupRef} name={`artworks-${roomId}`} position={origin}>
       {artworks.map((artwork) => (
@@ -39,7 +43,8 @@ function GalleryArtworks({
           position={artwork.placement.position}
           rotation={artwork.placement.rotation}
         >
-          <ArtworkFrame
+          <Frame
+            strategy={strategy}
             artwork={artwork}
             isTargeted={hoveredArtworkId === artwork.id}
             onArtworkSettled={onArtworkSettled}

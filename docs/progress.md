@@ -150,7 +150,7 @@ feat(gallery): implement first gallery room
 | Phase 5 | UI & User Experience | تکمیل‌شده؛ تست مستقل و تأیید محلی کاربر؛ PR #3 |
 | Phase 6 | Multi-Room Architecture | تکمیل‌شده؛ تست مستقل و پذیرش کاربر؛ ادغام PR #4 |
 | Phase 7 | Backend Integration | تکمیل؛ پذیرش کاربر و ادغام PR #5 در main |
-| Phase 8 | Optimization & Release | شروع نشده |
+| Phase 8 | Optimization & Release | Benchmark و بهینه‌سازی اولیه 3D؛ در انتظار اندازه‌گیری سخت‌افزار کاربر |
 
 ## 8. وضعیت پیاده‌سازی Phase 4
 
@@ -357,3 +357,11 @@ d2f2348 feat: complete artwork system
 - Media محلی برای پذیرش توسعه کافی است؛ انتقال به Object Storage/CDN و استقرار ایمن Production به Phase 8 منتقل شده‌اند. هیچ اطلاعات محیطی واقعی در Git ذخیره نشد.
 
 - CI هر دو Push و PR موفق: Frontend 43 تست و Backend 9 تست روی PostgreSQL 17 به همراه Migration. شاخه ترکیبی در [PR #5](https://github.com/mohammad767/NooraGalary/pull/5) به `main` با Merge `8af7a6f` ادغام شد.
+
+
+## 14. Phase 8 — Benchmark و بهینه‌سازی اولیه 3D
+
+- شاخه `feature/phase-8-optimization-release` از main پایدار `4ae3c20`؛ کاربر فقط Benchmark و 3D را درخواست کرد. Backend/Deployment تغییر نکرده‌اند.
+- Instancing بخش‌های هم‌رنگ در هر سالن/راهرو و چهار میله هر Frame؛ هندسه قابل مشاهده، Colliderها، نور و Texture residency بدون تغییر در Layout. در شش زاویه ثابت Chromium نرم‌افزاری: میانگین Draw Call از 65.5 به 33 و Geometry از 136.8 به 59.7 کاهش یافت؛ Triangle ارسالی حدود 21٪ بیشتر است. مقایسه پیکسل مرکز صحنه تقریباً یکسان بود. FPS سخت‌افزار واقعی هنوز ثبت نشده است.
+- ابزار محلی Benchmark با `?benchmark=1`، حالت baseline/optimized، B برای شروع/پایان و دانلود گزارش JSON؛ بدون ارسال اطلاعات به سرور.
+- 49 تست Frontend، Format/Lint/Build و تست واقعی WebGL/Inspect/Pointer Lock و دانلود گزارش موفق. جزئیات و چک‌لیست تست سخت‌افزار مرجع: `docs/development/phase-8-benchmark.md`. پذیرش و Merge پس از دریافت گزارش‌های کاربر.

@@ -1,5 +1,6 @@
 import { memo } from 'react'
-import { GalleryPart } from './GalleryRoom'
+import GeometryParts from './GeometryParts'
+import type { RenderStrategy } from '../../features/benchmark/renderStrategy'
 import type {
   GalleryDefinition,
   GeometryPart,
@@ -7,31 +8,28 @@ import type {
 } from '../../features/gallery/gallery.types'
 import { passageBounds, passagePoint } from '../../features/gallery/galleryLayout'
 
+const getColor = (part: GeometryPart) =>
+  part.kind === 'floor' ? '#6e6250' : part.kind === 'ceiling' ? '#ddcdb3' : '#c5b092'
+
 function GalleryPassage({
   layout,
   passage,
   parts,
   lighting,
+  strategy,
 }: {
   layout: GalleryDefinition
   passage: PassageDefinition
   parts: GeometryPart[]
   lighting: boolean
+  strategy: RenderStrategy
 }) {
   const bounds = passageBounds(layout, passage)
   const { y, rise, length, steps } = bounds
   const lightPositions = steps ? [0.25, 0.75] : [0.5]
   return (
     <group name={passage.id}>
-      {parts.map((part) => (
-        <GalleryPart
-          key={part.id}
-          part={part}
-          color={
-            part.kind === 'floor' ? '#6e6250' : part.kind === 'ceiling' ? '#ddcdb3' : '#c5b092'
-          }
-        />
-      ))}
+      <GeometryParts parts={parts} getColor={getColor} strategy={strategy} />
       {lighting &&
         lightPositions.map((fraction) => (
           <pointLight

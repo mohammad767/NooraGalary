@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { gallery } from '../../gallery/galleryData'
+import { findRoom } from '../../gallery/galleryLayout'
 import { useDialogFocus } from '../../../hooks/useDialogFocus'
 import type { Artwork } from '../types/artwork.types'
 
@@ -53,6 +55,13 @@ function ArtworkInfoPanel({ artwork, onClose, onDismiss, closeLabel }: ArtworkIn
           <p className="artwork-panel__description">{artwork.description}</p>
 
           <dl className="artwork-panel__metadata">
+            <div>
+              <dt>Room</dt>
+              <dd>
+                {findRoom(gallery, artwork.placement.roomId).number} ·{' '}
+                {findRoom(gallery, artwork.placement.roomId).title}
+              </dd>
+            </div>
             {(artwork.dateDisplay || artwork.year !== undefined) && (
               <div>
                 <dt>Year</dt>

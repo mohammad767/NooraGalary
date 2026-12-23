@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { gallery } from '../../features/gallery/galleryData'
 import type { Artwork } from '../../features/artworks/types/artwork.types'
 
 interface LandingPageProps {
@@ -84,7 +85,7 @@ function LandingPage({ artworks, onEnter, onBrowse, onSelect }: LandingPageProps
             </h1>
             <p className="landing__intro">
               Step into a quiet space for looking closer. Discover remarkable works, wander through
-              a three-dimensional gallery, and make each visit your own.
+              six connected gallery rooms across three levels, and make each visit your own.
             </p>
             <div className="landing__actions">
               <button className="button button--primary" onClick={onEnter} type="button">
@@ -100,8 +101,8 @@ function LandingPage({ artworks, onEnter, onBrowse, onSelect }: LandingPageProps
             </p>
             <div className="landing__facts" aria-label="Gallery information">
               <div>
-                <strong>01</strong>
-                <span>GALLERY ROOM</span>
+                <strong>{String(gallery.rooms.length).padStart(2, '0')}</strong>
+                <span>GALLERY ROOMS</span>
               </div>
               <div>
                 <strong>{String(artworks.length).padStart(2, '0')}</strong>

@@ -82,15 +82,15 @@ test('frame displacement is independent of frame subdivision', () => {
 
 test('room filtering preserves input order and does not mutate the source', () => {
   const records = [...mockArtworks]
-  assert.equal(getArtworksForRoom(records, 'main-gallery').length, 6)
-  assert.deepEqual(getArtworksForRoom(records, 'main-gallery'), mockArtworks)
+  assert.equal(getArtworksForRoom(records, 'main-gallery').length, 4)
+  assert.deepEqual(getArtworksForRoom(records, 'main-gallery'), mockArtworks.slice(0, 4))
   assert.deepEqual(records, mockArtworks)
   assert.deepEqual(getArtworksForRoom([], 'main-gallery'), [])
 })
 
 test('every sample artwork has a unique, bundled WebP image', () => {
   const paths = mockArtworks.map((artwork) => artwork.imageUrl)
-  assert.equal(new Set(paths).size, 6)
+  assert.equal(new Set(paths).size, 24)
   for (const artwork of mockArtworks) {
     assert.match(artwork.imageUrl, /^\/assets\/artworks\/met-\d+\.webp$/)
     assert.ok(artwork.title && artwork.artistName && artwork.dateDisplay)

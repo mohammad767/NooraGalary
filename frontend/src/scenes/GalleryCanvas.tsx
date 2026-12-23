@@ -1,6 +1,8 @@
 import { Canvas, useThree } from '@react-three/fiber'
 import { useEffect } from 'react'
 import GalleryScene from './GalleryScene'
+import { cameraSpawnPosition, cameraSpawnRotation } from './gallerySpawn'
+import type { GalleryLocation } from '../features/gallery/gallery.types'
 
 interface GalleryCanvasProps {
   controllerEnabled: boolean
@@ -9,6 +11,8 @@ interface GalleryCanvasProps {
   onPointerLockError: (message: string) => void
   onResumeRequestReady: (request: (() => Promise<void>) | null) => void
   onArtworkSettled: (id: string, result: 'loaded' | 'failed') => void
+  onArtworkReleased: (id: string) => void
+  onLocationChange: (location: GalleryLocation) => void
   onError: (message: string) => void
 }
 
@@ -30,8 +34,8 @@ function GalleryCanvas({ onError, ...sceneProps }: GalleryCanvasProps) {
     <div className="gallery-canvas">
       <Canvas
         camera={{
-          position: [0, 1.6, -5.5],
-          rotation: [0, Math.PI, 0],
+          position: cameraSpawnPosition,
+          rotation: cameraSpawnRotation,
           fov: 50,
           near: 0.1,
           far: 100,

@@ -94,3 +94,38 @@ test('retry opens a fresh loading session and exit ignores late scene events', (
   assert.equal(state.mode, 'landing')
   assert.deepEqual(state.loadedArtworks, {})
 })
+
+test('initial room plus adjoining artwork IDs alone gate entry, not distant works', () => {
+  let state = visitReducer(initialVisitState, {
+    type: 'start',
+    totalArtworks: 6,
+    initialArtworkIds: ['a', 'b', 'c', 'd'],
+    location: { kind: 'room', roomId: 'main-gallery' },
+  })
+  state = visitReducer(state, { type: 'controller-ready', ready: true })
+  for (const id of ['a', 'b', 'c', 'distant']) {
+    state = visitReducer(state, { type: 'asset-settled', id, result: 'loaded' })
+  }
+  assert.equal(state.mode, 'loading')
+  state = visitReducer(state, { type: 'asset-settled', id: 'd', result: 'failed' })
+  assert.equal(state.mode, 'ready')
+  assert.equal(state.totalArtworks, 6)
+})
+
+test('moving between rooms releases only unloaded image status and keeps visited progress', () => {
+  let state = visitReducer(readyVisit(), { type: 'pointer-change', locked: true })
+  state = visitReducer(state, { type: 'inspect', id: 'art-1' })
+  state = visitReducer(state, { type: 'close-details' })
+  state = visitReducer(state, { type: 'pointer-change', locked: true })
+  state = visitReducer(state, {
+    type: 'location-change',
+    location: { kind: 'passage', passageId: 'p' },
+  })
+  state = visitReducer(state, { type: 'asset-released', id: 'art-1' })
+  assert.equal(state.mode, 'exploring')
+  assert.deepEqual(state.location, { kind: 'passage', passageId: 'p' })
+  assert.deepEqual(state.viewedIds, ['art-1'])
+  assert.equal(state.loadedArtworks['art-1'], undefined)
+  state = visitReducer(state, { type: 'asset-settled', id: 'art-1', result: 'loaded' })
+  assert.equal(state.loadedArtworks['art-1'], 'loaded')
+})

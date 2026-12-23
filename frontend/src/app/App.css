@@ -880,3 +880,29 @@ kbd {
   text-underline-offset: 0.2em;
   color: #edcf9a;
 }
+
+.collection__search select {
+  width: min(75vw, 21rem);
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: #faf8f2;
+  color: var(--ink);
+}
+.collection-card__room {
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.visit-hud > div {
+  max-width: min(70vw, 24rem);
+}
+@media (max-width: 560px) {
+  .collection__search select {
+    width: 100%;
+  }
+}

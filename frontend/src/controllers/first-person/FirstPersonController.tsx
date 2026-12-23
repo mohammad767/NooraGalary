@@ -15,12 +15,14 @@ import useFirstPersonInput from './hooks/useFirstPersonInput'
 
 import {
   CHARACTER_CONTROLLER_OFFSET,
+  MAX_STAIR_STEP_HEIGHT,
+  MIN_STAIR_TREAD_WIDTH,
+  STAIR_SNAP_DISTANCE,
   PLAYER_EYE_HEIGHT,
   PLAYER_GRAVITY,
   PLAYER_HALF_HEIGHT,
   PLAYER_MOVE_SPEED,
   PLAYER_RADIUS,
-  PLAYER_SPAWN_POSITION,
 } from './constants'
 
 import {
@@ -34,6 +36,7 @@ import type { FirstPersonControllerProps } from './types'
 
 function FirstPersonController({
   enabled = true,
+  spawnPosition,
   onPointerLockChange,
   onPointerLockError,
   onResumeRequestReady,
@@ -78,6 +81,9 @@ function FirstPersonController({
     const characterController = world.createCharacterController(CHARACTER_CONTROLLER_OFFSET)
 
     characterController.setSlideEnabled(true)
+    // Walk actual stair colliders; snap down short risers instead of falling between steps.
+    characterController.enableAutostep(MAX_STAIR_STEP_HEIGHT, MIN_STAIR_TREAD_WIDTH, false)
+    characterController.enableSnapToGround(STAIR_SNAP_DISTANCE)
     characterControllerRef.current = characterController
 
     return () => {
@@ -169,12 +175,7 @@ function FirstPersonController({
   }, -1)
 
   return (
-    <RigidBody
-      ref={bodyRef}
-      type="kinematicPosition"
-      colliders={false}
-      position={PLAYER_SPAWN_POSITION}
-    >
+    <RigidBody ref={bodyRef} type="kinematicPosition" colliders={false} position={spawnPosition}>
       <CapsuleCollider ref={colliderRef} args={[PLAYER_HALF_HEIGHT, PLAYER_RADIUS]} />
       <group ref={eyeAnchorRef} position={[0, PLAYER_EYE_HEIGHT, 0]} />
     </RigidBody>

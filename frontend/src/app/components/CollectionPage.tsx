@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { gallery } from '../../features/gallery/galleryData'
+import { findRoom } from '../../features/gallery/galleryLayout'
 import type { Artwork } from '../../features/artworks/types/artwork.types'
 import { ArtworkThumbnail, Brand } from './LandingPage'
 
@@ -11,12 +13,22 @@ interface CollectionPageProps {
 
 function CollectionPage({ artworks, onHome, onEnter, onSelect }: CollectionPageProps) {
   const [query, setQuery] = useState('')
+  const [roomId, setRoomId] = useState('all')
   const search = query.trim().toLocaleLowerCase()
-  const matches = artworks.filter((artwork) =>
-    [artwork.title, artwork.artistName, artwork.medium, artwork.dateDisplay, artwork.year]
-      .join(' ')
-      .toLocaleLowerCase()
-      .includes(search),
+  const matches = artworks.filter(
+    (artwork) =>
+      (roomId === 'all' || artwork.placement.roomId === roomId) &&
+      [
+        artwork.title,
+        artwork.artistName,
+        artwork.medium,
+        artwork.dateDisplay,
+        artwork.year,
+        findRoom(gallery, artwork.placement.roomId).title,
+      ]
+        .join(' ')
+        .toLocaleLowerCase()
+        .includes(search),
   )
 
   return (
@@ -34,7 +46,7 @@ function CollectionPage({ artworks, onHome, onEnter, onSelect }: CollectionPageP
       </header>
       <main className="collection__main" id="main-content">
         <p className="eyebrow">
-          <span className="eyebrow__line" /> ROOM 01 / THE COLLECTION
+          <span className="eyebrow__line" /> {gallery.rooms.length} ROOMS / THE COLLECTION
         </p>
         <h1>The collection.</h1>
         <p className="collection__intro">
@@ -47,8 +59,19 @@ function CollectionPage({ artworks, onHome, onEnter, onSelect }: CollectionPageP
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               type="search"
-              placeholder="Title or artist…"
+              placeholder="Title, artist or room…"
             />
+          </label>
+          <label className="collection__search">
+            Filter by room
+            <select value={roomId} onChange={(event) => setRoomId(event.target.value)}>
+              <option value="all">All rooms</option>
+              {gallery.rooms.map((room) => (
+                <option key={room.id} value={room.id}>
+                  Room {room.number} · {room.title}
+                </option>
+              ))}
+            </select>
           </label>
           <p role="status">
             {matches.length} {matches.length === 1 ? 'work' : 'works'}
@@ -64,6 +87,10 @@ function CollectionPage({ artworks, onHome, onEnter, onSelect }: CollectionPageP
                 onClick={() => onSelect(artwork.id)}
               >
                 <ArtworkThumbnail artwork={artwork} />
+                <span className="collection-card__room">
+                  Room {findRoom(gallery, artwork.placement.roomId).number} ·{' '}
+                  {findRoom(gallery, artwork.placement.roomId).title}
+                </span>
                 <span className="collection-card__title">{artwork.title}</span>
                 <span className="collection-card__artist">
                   {artwork.artistName} · {artwork.dateDisplay ?? artwork.year ?? 'Undated'}
@@ -79,12 +106,19 @@ function CollectionPage({ artworks, onHome, onEnter, onSelect }: CollectionPageP
             <h2>{artworks.length ? 'No matching artworks' : 'The collection is empty'}</h2>
             <p>
               {artworks.length
-                ? 'Try a different title, artist or medium.'
+                ? 'Try a different search or room.'
                 : 'There are no works on display yet.'}
             </p>
-            {search ? (
-              <button className="button button--outline" type="button" onClick={() => setQuery('')}>
-                Clear search
+            {search || roomId !== 'all' ? (
+              <button
+                className="button button--outline"
+                type="button"
+                onClick={() => {
+                  setQuery('')
+                  setRoomId('all')
+                }}
+              >
+                Clear filters
               </button>
             ) : (
               <button className="button button--outline" type="button" onClick={onHome}>

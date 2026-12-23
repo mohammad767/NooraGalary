@@ -1,17 +1,29 @@
 import { useRef } from 'react'
 import type { Group } from 'three'
+import type { Position3 } from '../../../features/gallery/gallery.types'
 import type { Artwork } from '../../../features/artworks/types/artwork.types'
 import useArtworkRaycast from '../../../controllers/first-person/hooks/useArtworkRaycast'
 import ArtworkFrame from './ArtworkFrame'
 
 interface GalleryArtworksProps {
   artworks: Artwork[]
+  origin: Position3
+  roomId: string
   enabled: boolean
   onSelect: (artworkId: string) => void
   onArtworkSettled: (id: string, result: 'loaded' | 'failed') => void
+  onArtworkReleased: (id: string) => void
 }
 
-function GalleryArtworks({ artworks, enabled, onSelect, onArtworkSettled }: GalleryArtworksProps) {
+function GalleryArtworks({
+  artworks,
+  origin,
+  roomId,
+  enabled,
+  onSelect,
+  onArtworkSettled,
+  onArtworkReleased,
+}: GalleryArtworksProps) {
   const artworksGroupRef = useRef<Group>(null)
   const hoveredArtworkId = useArtworkRaycast({
     targetGroup: artworksGroupRef,
@@ -20,7 +32,7 @@ function GalleryArtworks({ artworks, enabled, onSelect, onArtworkSettled }: Gall
   })
 
   return (
-    <group ref={artworksGroupRef}>
+    <group ref={artworksGroupRef} name={`artworks-${roomId}`} position={origin}>
       {artworks.map((artwork) => (
         <group
           key={artwork.id}
@@ -31,6 +43,7 @@ function GalleryArtworks({ artworks, enabled, onSelect, onArtworkSettled }: Gall
             artwork={artwork}
             isTargeted={hoveredArtworkId === artwork.id}
             onArtworkSettled={onArtworkSettled}
+            onArtworkReleased={onArtworkReleased}
           />
         </group>
       ))}

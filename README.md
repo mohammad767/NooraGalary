@@ -245,6 +245,15 @@ Restart Vite after changing the environment file; production values are set at b
 
 To exercise genuine HTTP/CORS and media loading without Django, run `npm run api:fixture` in a separate terminal inside `frontend/`, then use `http://127.0.0.1:8001/api/v1/` as the API base URL. This loopback-only read fixture is for development, not a production backend. The repository now includes the real Django API and local media hosting. The development fixture remains useful when PostgreSQL/Django are unavailable. Production media hosting is deferred to Phase 8.
 
+## Phase 8 — 3D benchmark (opt-in)
+
+The default 3D renderer batches structural boxes and artwork frame bars with Three.js instancing. To compare the original renderer and optimized renderer on the same laptop, use the production preview on port 5173 and activate one of these flags:
+
+- `/?benchmark=1&renderer=baseline`: original rendering.
+- `/?benchmark=1`: optimized rendering.
+
+While exploring, press B to start/stop measurements, then pause and download the local JSON report. Benchmarking is inactive without the flag. See [the benchmark protocol and independent results](docs/development/phase-8-benchmark.md). This focused Phase 8 step leaves Backend and Release unchanged.
+
 ## Available Commands
 
 Run these commands from the `frontend/` directory.

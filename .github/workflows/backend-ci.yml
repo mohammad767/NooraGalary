@@ -70,3 +70,27 @@ jobs:
 
       - name: Backend tests (PostgreSQL)
         run: python manage.py test gallery --noinput
+
+      - name: Snapshot benchmark (PostgreSQL, diagnostic)
+        if: github.event_name == 'workflow_dispatch' || github.ref_name == 'feature/phase-8-backend-optimization'
+        run: |
+          set -euo pipefail
+          python manage.py seed_gallery --publish
+          python manage.py runserver 127.0.0.1:8000 --noreload > /tmp/noora-benchmark-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/api/v1/galleries/noora-gallery/snapshot/ >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          echo '### Snapshot HTTP benchmark (PostgreSQL 17)' >> "$GITHUB_STEP_SUMMARY"
+          for concurrency in 1 5 10; do
+            for encoding in identity gzip; do
+              echo "#### Concurrency $concurrency, $encoding" >> "$GITHUB_STEP_SUMMARY"
+              echo '```json' >> "$GITHUB_STEP_SUMMARY"
+              python scripts/benchmark_snapshot.py --requests 100 --concurrency "$concurrency" --encoding "$encoding" | tee -a "$GITHUB_STEP_SUMMARY"
+              echo '```' >> "$GITHUB_STEP_SUMMARY"
+            done
+          done

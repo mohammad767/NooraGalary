@@ -360,7 +360,7 @@ frontend/src/
 
 ## Phase 8 — Optimization & Release
 
-**وضعیت:** Benchmark و بهینه‌سازی 3D در 2026-12-23 پذیرفته و در PR #6 (`a8b1ac8`) ادغام شدند. مرحله بعد بررسی عملکرد Backend است؛ Release هنوز باقی است.
+**وضعیت:** Benchmark و بهینه‌سازی 3D در 2026-12-23 پذیرفته و در PR #6 (`a8b1ac8`) ادغام شدند. Backend benchmark و فشرده‌سازی در PR #7 (`ae73b63`) پذیرفته و ادغام شدند؛ Release در حال آماده‌سازی است.
 
 **هدف:** بهینه‌سازی، آزمون نهایی و آماده‌سازی نسخه قابل استقرار.
 
@@ -374,7 +374,7 @@ frontend/src/
 - [ ] بررسی بارگذاری تدریجی منابع.
 - [x] کاهش Draw Call و Geometry با Instancing در 3D (بدون تغییر Collider).
 - [ ] ادامه بهینه‌سازی Render و درخواست‌های غیرضروری در صورت نیاز.
-- [ ] Benchmark و بررسی Query/Latency/Payload API؛ بهینه‌سازی فقط بر اساس نتایج.
+- [x] Benchmark و بررسی Query/Latency/Payload API؛ بهینه‌سازی فقط بر اساس نتایج.
 - [ ] بررسی اندازه Bundle و پیاده‌سازی Code Splitting در صورت نیاز.
 - [ ] بررسی هشدارهای WebGL و Deprecation باقی‌مانده.
 - [ ] تست مرورگرهای مدرن دسکتاپ.

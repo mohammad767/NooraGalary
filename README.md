@@ -2,6 +2,20 @@
 
 An immersive 3D virtual art gallery where visitors can explore artworks through a first-person navigation experience.
 
+[Visit the gallery](https://noora-gallery-web.onrender.com/) · [Inspect the JSON snapshot](https://noora-gallery.onrender.com/api/v1/galleries/noora-gallery/snapshot/)
+
+## How the gallery reaches the browser
+
+```mermaid
+flowchart LR
+  A[Studio editor] --> B[Django admin]
+  B --> C[(PostgreSQL)]
+  C --> D[Snapshot API]
+  D --> E[React and Three.js]
+```
+
+An artwork describes a painting. A placement assigns it to a room with a position, rotation and scale. Moving a painting changes the placement while preserving its catalog entry. Passages connect pairs of rooms, so the same snapshot describes both navigation and display.
+
 ## Project Overview
 
 NooraGalary is a web-based virtual art gallery. Visitors can navigate connected gallery rooms using first-person controls, target and select artworks, and inspect artwork information.

@@ -267,22 +267,108 @@ test('API provider makes one public GET to the versioned snapshot endpoint', asy
   assert.equal(result.artworks.length, 24)
 })
 
-test('API provider exposes HTTP, invalid JSON, invalid contract and network errors without mock fallback', async () => {
+test('API provider exposes permanent HTTP, invalid JSON and invalid contract errors without mock fallback', async () => {
   const config = { source: 'api' as const, baseUrl: origin + '/api/v1/', galleryId }
   for (const [fetcher, code] of [
     [async () => new Response('missing', { status: 404 }), 'http'],
-    [async () => new Response('server failed', { status: 503 }), 'http'],
     [async () => new Response('<html>bad</html>'), 'invalid-data'],
     [async () => Response.json({ results: [] }), 'invalid-data'],
-    [
-      async () => {
-        throw new TypeError('network failed')
-      },
-      'network',
-    ],
   ] as const) {
     await assert.rejects(createCatalogProvider(config, fetcher).load(), isCatalogError(code))
   }
+})
+
+test('cold gateway 502/503 and CORS-like network failure recover without refresh', async () => {
+  let calls = 0
+  const payload = await getJson(origin, {
+    timeoutMs: 1000,
+    retryDelayMs: 1,
+    fetcher: async () => {
+      calls++
+      if (calls === 1) return new Response('gateway page', { status: 502 })
+      if (calls === 2) throw new TypeError('Failed to fetch')
+      if (calls === 3) return new Response('still waking', { status: 503 })
+      if (calls === 4) return new Response('gateway timeout', { status: 504 })
+      return Response.json(fixture())
+    },
+  })
+  assert.equal(calls, 5)
+  assert.equal(decode(payload).artworks.length, 24)
+})
+
+test('temporary response body interruption retries, malformed JSON does not', async () => {
+  let calls = 0
+  const payload = await getJson(origin, {
+    timeoutMs: 1000,
+    retryDelayMs: 1,
+    fetcher: async () => {
+      if (++calls === 1) {
+        return new Response(
+          new ReadableStream({
+            start(c) {
+              c.error(new TypeError('interrupted'))
+            },
+          }),
+        )
+      }
+      return Response.json(fixture())
+    },
+  })
+  assert.equal(decode(payload).artworks.length, 24)
+  assert.equal(calls, 2)
+  calls = 0
+  await assert.rejects(
+    getJson(origin, {
+      retryDelayMs: 1,
+      fetcher: async () => {
+        calls++
+        return new Response('<html>bad</html>')
+      },
+    }),
+    isCatalogError('invalid-data'),
+  )
+  assert.equal(calls, 1)
+})
+
+test('permanent HTTP failures are not retried, even when gateway retry is enabled', async () => {
+  for (const status of [401, 403, 404, 409, 429, 500]) {
+    let calls = 0
+    await assert.rejects(
+      getJson(origin, {
+        retryDelayMs: 1,
+        fetcher: async () => {
+          calls++
+          return new Response('error', { status })
+        },
+      }),
+      isCatalogError('http'),
+    )
+    assert.equal(calls, 1)
+  }
+})
+
+test('retries share one total deadline and cancellation stops pending backoff', async () => {
+  let calls = 0
+  const fetcher: typeof fetch = async () => {
+    calls++
+    return new Response('waking', { status: 502 })
+  }
+  await assert.rejects(
+    getJson(origin, {
+      timeoutMs: 45,
+      retryDelayMs: 2,
+      fetcher,
+    }),
+    isCatalogError('timeout'),
+  )
+  assert.ok(calls > 1)
+  calls = 0
+  const controller = new AbortController()
+  const request = getJson(origin, { signal: controller.signal, retryDelayMs: 1000, fetcher })
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  controller.abort()
+  await assert.rejects(request, { name: 'AbortError' })
+  assert.equal(calls, 1)
 })
 
 test('timeout and caller abort cancel the request and do not masquerade as success', async () => {

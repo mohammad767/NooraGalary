@@ -58,3 +58,9 @@ jobs:
         run: |
           export CHROMIUM_PATH="$(node --input-type=module -e 'const { default: browser } = await import(process.env.RUNNER_TEMP + "/noora-browser/node_modules/@sparticuz/chromium/build/index.js"); console.log(await browser.executablePath())')"
           npm run test:browser
+
+      - name: Test cold backend recovery in production API mode
+        run: |
+          export CHROMIUM_PATH="$(node --input-type=module -e 'const { default: browser } = await import(process.env.RUNNER_TEMP + "/noora-browser/node_modules/@sparticuz/chromium/build/index.js"); console.log(await browser.executablePath())')"
+          VITE_GALLERY_DATA_SOURCE=api VITE_GALLERY_API_BASE_URL=/api/v1/ VITE_GALLERY_API_TIMEOUT_MS=90000 npm run build
+          node scripts/test-catalog-browser.mjs

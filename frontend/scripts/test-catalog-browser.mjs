@@ -1,0 +1,94 @@
+// Exercise production API mode against a disposable simulated cold backend.
+import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import { extname, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright'
+
+const dist = fileURLToPath(new URL('../dist/', import.meta.url))
+const fixture = await readFile(
+  new URL('../../docs/api/gallery-snapshot.example.json', import.meta.url),
+)
+const endpoint = '/api/v1/galleries/noora-gallery/snapshot/'
+let requests = 0
+let unpublished = false
+const mime = {
+  '.html': 'text/html',
+  '.js': 'application/javascript',
+  '.css': 'text/css',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+}
+const server = createServer(async (req, res) => {
+  const path = new URL(req.url, 'http://localhost').pathname
+  if (path === endpoint) {
+    requests++
+    if (unpublished) {
+      res.writeHead(404)
+      return res.end('Not published')
+    }
+    if (requests <= 2) {
+      res.writeHead(requests === 1 ? 502 : 503)
+      return res.end('Sleeping service')
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    return res.end(fixture)
+  }
+  const normalized = resolve(
+    dist,
+    '.' +
+      (path === '/' ? '/index.html' : path.replace(/^\/media\/artworks\//, '/assets/artworks/')),
+  )
+  if (!normalized.startsWith(dist.endsWith(sep) ? dist : dist + sep)) {
+    res.writeHead(403)
+    return res.end()
+  }
+  try {
+    const bytes = await readFile(normalized)
+    res.writeHead(200, {
+      'Content-Type': mime[extname(normalized)] ?? 'application/octet-stream',
+      'Cache-Control': 'no-store',
+    })
+    res.end(bytes)
+  } catch {
+    res.writeHead(404)
+    res.end()
+  }
+})
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+let browser
+try {
+  browser = await chromium.launch({
+    ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+    headless: true,
+    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+  })
+  const page = await browser.newPage()
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('http://127.0.0.1:' + server.address().port)
+  const timeOrigin = await page.evaluate(() => performance.timeOrigin)
+  await page.getByText('Connecting to the gallery server.', { exact: false }).waitFor()
+  await page.getByRole('button', { name: 'Browse collection' }).click({ timeout: 15000 })
+  await page.getByText('24 works', { exact: true }).waitFor()
+  assert.equal(requests, 3)
+  assert.equal(await page.evaluate(() => performance.timeOrigin), timeOrigin)
+  unpublished = true
+  await page.reload()
+  await page.getByRole('heading', { name: 'Gallery unavailable.' }).waitFor()
+  const before = requests
+  await page.waitForTimeout(1200)
+  assert.equal(requests, before, 'Permanent 404 must not be automatically retried')
+  unpublished = false
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await page.getByRole('button', { name: 'Browse collection' }).click()
+  await page.getByText('24 works', { exact: true }).waitFor()
+  assert.equal(errors.length, 0, errors.join('\n'))
+  console.log(
+    'PASS: cold backend recovery without reload; 404 remains actionable; manual retry works',
+  )
+} finally {
+  await browser?.close()
+  server.close()
+}

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { GalleryDefinition } from '../../features/gallery/gallery.types'
 import { findRoom } from '../../features/gallery/galleryLayout'
 import type { Artwork } from '../../features/artworks/types/artwork.types'
-import { ArtworkThumbnail, Brand } from './LandingPage'
+import { ArtworkThumbnail, Brand, PreviewNotice } from './LandingPage'
 
 interface CollectionPageProps {
   gallery: GalleryDefinition
@@ -10,9 +10,17 @@ interface CollectionPageProps {
   onHome: () => void
   onEnter: () => void
   onSelect: (id: string) => void
+  onLive?: () => void
 }
 
-function CollectionPage({ gallery, artworks, onHome, onEnter, onSelect }: CollectionPageProps) {
+function CollectionPage({
+  gallery,
+  artworks,
+  onHome,
+  onEnter,
+  onSelect,
+  onLive,
+}: CollectionPageProps) {
   const [query, setQuery] = useState('')
   const [roomId, setRoomId] = useState('all')
   const search = query.trim().toLocaleLowerCase()
@@ -45,6 +53,7 @@ function CollectionPage({ gallery, artworks, onHome, onEnter, onSelect }: Collec
           </button>
         </nav>
       </header>
+      {onLive && <PreviewNotice onLive={onLive} />}
       <main className="collection__main" id="main-content">
         <p className="eyebrow">
           <span className="eyebrow__line" /> {gallery.rooms.length} ROOMS / THE COLLECTION

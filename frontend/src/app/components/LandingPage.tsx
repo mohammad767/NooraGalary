@@ -9,6 +9,9 @@ interface LandingPageProps {
   onPrepareVisit?: () => void
   onBrowse: () => void
   onSelect: (id: string) => void
+  onPreview?: () => void
+  onLive?: () => void
+  loadingPreview?: boolean
 }
 
 function Brand({ onHome }: { onHome?: () => void }) {
@@ -32,6 +35,17 @@ function Brand({ onHome }: { onHome?: () => void }) {
 }
 
 export { Brand }
+
+export function PreviewNotice({ onLive }: { onLive: () => void }) {
+  return (
+    <aside className="catalog-preview-notice" aria-label="Sample exhibition">
+      <span>Sample exhibition · not live gallery content</span>
+      <button className="text-link" type="button" onClick={onLive}>
+        Return to live gallery
+      </button>
+    </aside>
+  )
+}
 
 export function ArtworkThumbnail({
   artwork,
@@ -66,6 +80,9 @@ function LandingPage({
   onPrepareVisit,
   onBrowse,
   onSelect,
+  onPreview,
+  onLive,
+  loadingPreview = false,
 }: LandingPageProps) {
   const loading = !gallery
   const featured = artworks[0]
@@ -89,6 +106,7 @@ function LandingPage({
           </button>
         </nav>
       </header>
+      {onLive && <PreviewNotice onLive={onLive} />}
       <main id="main-content">
         <section className="landing__hero" aria-labelledby="landing-title">
           <div className="landing__copy">
@@ -127,9 +145,21 @@ function LandingPage({
             </div>
             {loading && (
               <p className="landing__note" role="status">
-                Connecting to the gallery server. The first visit after inactivity may take a
-                minute.
+                {loadingPreview
+                  ? 'Opening the bundled sample exhibition…'
+                  : 'Connecting to the gallery server. The first visit after inactivity may take a minute.'}
               </p>
+            )}
+            {loading && onPreview && (
+              <div className="catalog-preview-choice">
+                <button className="button button--outline" type="button" onClick={onPreview}>
+                  Explore the sample exhibition now
+                </button>
+                <p className="landing__note">
+                  Includes 24 sample works and 6 rooms. It uses bundled images and does not require
+                  the live catalog server.
+                </p>
+              </div>
             )}
             <p className="landing__note">
               3D visits support mouse and keyboard or touch controls. The collection is available on

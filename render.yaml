@@ -52,6 +52,8 @@ services:
         value: noora-gallery
       - key: VITE_GALLERY_API_TIMEOUT_MS
         value: "90000"
+      - key: VITE_GALLERY_DEMO_PREVIEW
+        value: "true"
       - key: VITE_GALLERY_ENGINE_MIRROR_BASE_URL
         value: https://ftroomoyedaknanqixac.supabase.co/storage/v1/object/public/engine-assets
     headers:

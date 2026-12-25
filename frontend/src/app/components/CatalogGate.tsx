@@ -4,9 +4,15 @@ import LandingPage, { Brand } from './LandingPage'
 export default function CatalogGate({
   error,
   onRetry,
+  onPreview,
+  onLive,
+  loadingPreview = false,
 }: {
   error?: CatalogError
   onRetry: () => void
+  onPreview?: () => void
+  onLive?: () => void
+  loadingPreview?: boolean
 }) {
   if (!error) {
     return (
@@ -15,6 +21,8 @@ export default function CatalogGate({
         onEnter={() => undefined}
         onBrowse={() => undefined}
         onSelect={() => undefined}
+        onPreview={onPreview}
+        loadingPreview={loadingPreview}
       />
     )
   }
@@ -42,6 +50,19 @@ export default function CatalogGate({
           <button type="button" className="button button--primary" onClick={onRetry}>
             Try again
           </button>
+          {onPreview && (error.code === 'timeout' || error.code === 'network') && (
+            <div className="catalog-preview-choice">
+              <button type="button" className="button button--outline" onClick={onPreview}>
+                Explore the sample exhibition now
+              </button>
+              <p>This is the bundled sample, not the live catalog.</p>
+            </div>
+          )}
+          {onLive && (
+            <button type="button" className="button button--outline" onClick={onLive}>
+              Return to live gallery
+            </button>
+          )}
         </>
       </section>
     </main>

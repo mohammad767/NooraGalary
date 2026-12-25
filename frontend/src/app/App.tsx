@@ -44,16 +44,28 @@ function prepareGalleryCanvas() {
   void prepareEngineDelivery()
 }
 function App() {
-  const { state, retry } = useGalleryCatalog()
+  const { state, retry, preview, previewEnabled, openPreview, returnToLive } = useGalleryCatalog()
   if (state.status !== 'ready') {
     return (
-      <CatalogGate error={state.status === 'error' ? state.error : undefined} onRetry={retry} />
+      <CatalogGate
+        error={state.status === 'error' ? state.error : undefined}
+        onRetry={retry}
+        onPreview={previewEnabled && !preview ? openPreview : undefined}
+        onLive={preview ? returnToLive : undefined}
+        loadingPreview={preview}
+      />
     )
   }
-  return <GalleryApplication catalog={state.catalog} />
+  const catalog = preview
+    ? {
+        ...state.catalog,
+        gallery: { ...state.catalog.gallery, title: 'NooraGalary · Sample exhibition' },
+      }
+    : state.catalog
+  return <GalleryApplication catalog={catalog} onLive={preview ? returnToLive : undefined} />
 }
 
-function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
+function GalleryApplication({ catalog, onLive }: { catalog: GalleryCatalog; onLive?: () => void }) {
   const { gallery, artworks } = catalog
   const spawnLocation = useMemo<GalleryLocation>(
     () => ({ kind: 'room', roomId: gallery.spawnRoomId }),
@@ -271,6 +283,7 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
         onPrepareVisit={prepareGalleryCanvas}
         onBrowse={browse}
         onSelect={handleSelect}
+        onLive={onLive}
       />
     )
 
@@ -284,6 +297,7 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
             onHome={home}
             onEnter={enter}
             onSelect={handleSelect}
+            onLive={onLive}
           />
         </div>
         {showingDetails && selectedArtwork && (
@@ -303,7 +317,7 @@ function GalleryApplication({ catalog }: { catalog: GalleryCatalog }) {
     <main
       className={touchMode ? 'visit visit--touch' : 'visit'}
       id="main-content"
-      aria-label="Virtual gallery"
+      aria-label={onLive ? 'Sample virtual gallery' : 'Virtual gallery'}
     >
       {sceneMounted && engineReady && (
         <GalleryErrorBoundary key={state.attempt} onError={handleSceneError}>

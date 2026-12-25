@@ -13,6 +13,7 @@ const fixture = await readFile(
 const endpoint = '/api/v1/galleries/noora-gallery/snapshot/'
 let requests = 0
 let unpublished = false
+let sleeping = false
 const mime = {
   '.html': 'text/html',
   '.js': 'application/javascript',
@@ -24,6 +25,10 @@ const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname
   if (path === endpoint) {
     requests++
+    if (sleeping) {
+      res.writeHead(503)
+      return res.end('Sleeping service')
+    }
     if (unpublished) {
       res.writeHead(404)
       return res.end('Not published')
@@ -62,7 +67,13 @@ try {
   browser = await chromium.launch({
     ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
     headless: true,
-    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+    args: [
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+    ],
   })
   const page = await browser.newPage()
   const errors = []
@@ -77,6 +88,11 @@ try {
   unpublished = true
   await page.reload()
   await page.getByRole('heading', { name: 'Gallery unavailable.' }).waitFor()
+  assert.equal(
+    await page.getByRole('button', { name: 'Explore the sample exhibition now' }).count(),
+    0,
+    'Unpublished live gallery must not suggest sample mode on the error page',
+  )
   const before = requests
   await page.waitForTimeout(1200)
   assert.equal(requests, before, 'Permanent 404 must not be automatically retried')
@@ -84,9 +100,40 @@ try {
   await page.getByRole('button', { name: 'Try again' }).click()
   await page.getByRole('button', { name: 'Browse collection' }).click()
   await page.getByText('24 works', { exact: true }).waitFor()
+  sleeping = true
+  await page.reload()
+  const previewButton = page.getByRole('button', { name: 'Explore the sample exhibition now' })
+  await previewButton.click()
+  await page.getByText('Sample exhibition · not live gallery content', { exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Browse collection' }).click()
+  await page.getByText('24 works', { exact: true }).waitFor()
+  const firstImage = page.locator('.collection-card img').first()
+  await firstImage.waitFor()
+  assert.match(await firstImage.getAttribute('src'), /^\/assets\/artworks\//)
+  const beforePreview = requests
+  await page.waitForTimeout(1200)
+  assert.equal(requests, beforePreview, 'A selected preview must stop obsolete live retries')
+  // The actual 3D visit also works while the live backend remains unavailable.
+  await page.getByRole('button', { name: 'Enter gallery' }).click()
+  await page.getByRole('button', { name: 'Start exploring' }).waitFor({ timeout: 90000 })
+  assert.equal(await page.locator('canvas').count(), 1)
+  assert.equal(
+    await page.locator('canvas').evaluate((canvas) => {
+      const gl = canvas.getContext('webgl2')
+      return Boolean(gl && !gl.isContextLost() && canvas.width && canvas.height)
+    }),
+    true,
+  )
+  await page.getByRole('button', { name: 'Browse collection' }).click()
+  await page.getByText('Sample exhibition · not live gallery content', { exact: true }).waitFor()
+  sleeping = false
+  await page.getByRole('button', { name: 'Return to live gallery' }).click()
+  await page.getByRole('button', { name: 'Browse collection' }).click()
+  await page.getByText('24 works', { exact: true }).waitFor()
+  assert.equal(await page.getByText('Sample exhibition · not live gallery content').count(), 0)
   assert.equal(errors.length, 0, errors.join('\n'))
   console.log(
-    'PASS: cold backend recovery without reload; 404 remains actionable; manual retry works',
+    'PASS: cold backend recovery without reload; 404 remains actionable; manual retry and explicitly labeled preview work',
   )
 } finally {
   await browser?.close()

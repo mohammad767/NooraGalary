@@ -111,7 +111,7 @@ class GalleryAdminForm(forms.ModelForm):
                 self.add_error("is_published", "A current or future rental is required.")
                 return
         try:
-            build_gallery_snapshot(self.instance, capacity=capacity)
+            build_gallery_snapshot(self.instance, capacity=capacity, for_publication=True)
         except ValidationError as error:
             # Preserve the detailed cross-record validation on the gallery
             # form, including errors whose source is a related model field.

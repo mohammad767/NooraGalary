@@ -28,6 +28,8 @@ class SafeAdmin(admin.ModelAdmin):
         constraint = getattr(getattr(error.__cause__, "diag", None), "constraint_name", None)
         if constraint == "ng_capacity":
             message = "Check rental capacity. A current or future rental with enough slots is required."
+        elif constraint == "room_count_mismatch":
+            message = error.__cause__.diag.message_primary
         elif constraint == "ng_scope":
             message = "Rooms, passages and artworks cannot be transferred between exhibitions."
         else:
@@ -46,6 +48,13 @@ class SafeAdmin(admin.ModelAdmin):
         actions = super().get_actions(request)
         actions.pop("delete_selected", None)
         return actions
+
+    def delete_view(self, request, object_id, extra_context=None):
+        try:
+            return super().delete_view(request, object_id, extra_context)
+        except IntegrityError as error:
+            self.report_commercial_error(request, error)
+            return redirect(request.path)
 
 
 @admin.register(Gallery)

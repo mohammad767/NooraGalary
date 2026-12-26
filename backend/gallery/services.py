@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import Q
 
 from .models import ArtworkPlacement, Gallery, Passage, Room
+from .rentals import validate_commitments, validate_room_count
 
 
 logger = logging.getLogger(__name__)
@@ -169,11 +170,16 @@ def validate_capacity(placements, capacity):
         raise ValidationError("Displayed artwork count exceeds rental capacity.", code="over_capacity")
 
 
-def build_gallery_snapshot(gallery, *, skip_invalid_artworks=False, capacity=None):
+def build_gallery_snapshot(gallery, *, skip_invalid_artworks=False, capacity=None,
+                           expected_rooms=None, for_publication=False):
     """The view fetches gallery + spawn; this service executes three list queries."""
     rooms = list(
         Room.objects.filter(gallery=gallery).order_by("number", "pk")
     )
+    if expected_rooms is not None:
+        validate_room_count(expected_rooms, len(rooms))
+    if for_publication and gallery.role == Gallery.Role.COMMERCIAL:
+        validate_commitments(gallery.pk, len(rooms))
     passages = list(
         Passage.objects.filter(
             Q(from_room__gallery=gallery) | Q(to_room__gallery=gallery)

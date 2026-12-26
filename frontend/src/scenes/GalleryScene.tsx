@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { oakSet, OakContext } from '../mini/finishes'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { getArtworksForRoom } from '../features/artworks/utils/artworkPlacement'
 import type { GalleryCatalog } from '../services/catalog/types'
@@ -16,12 +17,15 @@ import GalleryArtworks from './objects/artworks/GalleryArtworks'
 import FirstPersonController from '../controllers/first-person/FirstPersonController'
 import GalleryPhysics from './physics/GalleryPhysics'
 import GalleryRoom from './objects/GalleryRoom'
+import MiniRoom from '../mini/MiniRoom'
+import { colliders } from '../mini/layout'
 import GalleryRoomColliders from './objects/GalleryRoomColliders'
 import GalleryPassage from './objects/GalleryPassage'
 import { createGallerySpawn } from './gallerySpawn'
 import type { TouchInput } from '../controllers/touch/touchInput'
 
 interface GallerySceneProps {
+  bench?: import('../mini/seat').SeatBridge
   catalog: GalleryCatalog
   strategy: RenderStrategy
   controllerEnabled: boolean
@@ -60,6 +64,7 @@ function LocationTracker({
 
 function GalleryScene({
   catalog,
+  bench,
   strategy,
   controllerEnabled,
   touchInput,
@@ -104,36 +109,48 @@ function GalleryScene({
     [onLocationChange],
   )
   const mountedRooms = getMountedRoomIds(gallery, location)
+  const oak = useMemo(() => (import.meta.env.DEV && bench ? oakSet() : null), [bench])
+  useEffect(
+    () => () => {
+      if (oak) Object.values(oak).forEach((obj) => obj.dispose())
+    },
+    [oak],
+  )
 
   return (
-    <>
+    <OakContext.Provider value={oak}>
       <color attach="background" args={['#151515']} />
-      <ambientLight intensity={0.9} />
-      <directionalLight position={[0, 4, 3]} intensity={1.35} />
+      {import.meta.env.DEV && bench ? (
+        <MiniRoom adaptive={!!touchInput && controllerEnabled} />
+      ) : (
+        <>
+          <ambientLight intensity={0.9} />
+          <directionalLight position={[0, 4, 3]} intensity={1.35} />
 
-      {/* All lightweight fixed geometry and collisions remain present, irrespective of textures. */}
-      {roomParts.map(({ room, parts }) => (
-        <GalleryRoom
-          key={room.id}
-          room={room}
-          parts={parts}
-          strategy={strategy}
-          lighting={mountedRooms.includes(room.id)}
-        />
-      ))}
-      {passages.map(({ passage, parts }) => (
-        <GalleryPassage
-          key={passage.id}
-          layout={gallery}
-          passage={passage}
-          parts={parts}
-          strategy={strategy}
-          lighting={
-            mountedRooms.includes(passage.fromRoomId) && mountedRooms.includes(passage.toRoomId)
-          }
-        />
-      ))}
-
+          {/* All lightweight fixed geometry and collisions remain present, irrespective of textures. */}
+          {roomParts.map(({ room, parts }) => (
+            <GalleryRoom
+              key={room.id}
+              room={room}
+              parts={parts}
+              strategy={strategy}
+              lighting={mountedRooms.includes(room.id)}
+            />
+          ))}
+          {passages.map(({ passage, parts }) => (
+            <GalleryPassage
+              key={passage.id}
+              layout={gallery}
+              passage={passage}
+              parts={parts}
+              strategy={strategy}
+              lighting={
+                mountedRooms.includes(passage.fromRoomId) && mountedRooms.includes(passage.toRoomId)
+              }
+            />
+          ))}
+        </>
+      )}
       {roomParts
         .filter(({ room }) => mountedRooms.includes(room.id))
         .map(({ room, artworks }) => (
@@ -152,9 +169,10 @@ function GalleryScene({
         ))}
 
       <GalleryPhysics>
-        <GalleryRoomColliders parts={colliderParts} />
+        <GalleryRoomColliders parts={import.meta.env.DEV && bench ? colliders : colliderParts} />
         <FirstPersonController
           enabled={controllerEnabled}
+          bench={bench}
           touchInput={touchInput}
           onTouchResume={onTouchResume}
           spawnPosition={playerSpawnPosition}
@@ -164,7 +182,7 @@ function GalleryScene({
         />
         <LocationTracker gallery={gallery} onChange={handleLocation} />
       </GalleryPhysics>
-    </>
+    </OakContext.Provider>
   )
 }
 

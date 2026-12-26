@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
+import { useBench } from '../../mini/useBench'
 import { useFrame, useThree } from '@react-three/fiber'
 import type { Group } from 'three'
 import {
@@ -36,6 +37,7 @@ import type { FirstPersonControllerProps } from './types'
 
 function FirstPersonController({
   enabled = true,
+  bench,
   touchInput,
   onTouchResume,
   spawnPosition,
@@ -64,6 +66,13 @@ function FirstPersonController({
   )
 
   const inputRef = useFirstPersonInput(!touchInput && isLocked)
+  const { seat, update } = useBench(
+    bench,
+    enabled && !!(touchInput || isLocked),
+    touchInput,
+    bodyRef,
+    colliderRef,
+  )
   const resume = useCallback(async () => {
     if (touchInput) onTouchResume?.()
     else await requestLock()
@@ -135,6 +144,10 @@ function FirstPersonController({
 
     if (!body || !collider || !characterController) return
 
+    if (bench && !seat.movingAllowed) {
+      verticalVelocity.current = 0
+      return
+    }
     const delta = world.timestep
 
     if (characterController.computedGrounded() && verticalVelocity.current < 0) {
@@ -179,7 +192,7 @@ function FirstPersonController({
   })
 
   // Run after Rapier interpolation (-2) and before artwork raycasting (0).
-  useFrame(() => {
+  useFrame((_, dt) => {
     const eyeAnchor = eyeAnchorRef.current
     if (!eyeAnchor) return
 
@@ -191,6 +204,14 @@ function FirstPersonController({
       pitch.current = next.pitch
     }
     syncFirstPersonCamera(camera, eyeAnchor, yaw.current, pitch.current)
+    if (bench) {
+      const wasWalking = seat.movingAllowed
+      update(dt, yaw.current, pitch.current)
+      if (!wasWalking || !seat.movingAllowed) {
+        const input = inputRef.current
+        input.forward = input.backward = input.left = input.right = false
+      }
+    }
   }, -1)
 
   return (

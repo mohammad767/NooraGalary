@@ -438,6 +438,40 @@
   width: 100%;
   height: 100%;
 }
+.visit:has(.bench-action) .touch-actions p {
+  background: #251b14d6;
+  padding: 0.25rem 0.4rem;
+  border-radius: 0.25rem;
+}
+.bench-action {
+  position: absolute;
+  z-index: 5;
+  bottom: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.75rem 1.2rem;
+  border: 1px solid #fff9;
+  border-radius: 2rem;
+  background: #251b14e6;
+  color: #fff;
+  font: inherit;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.visit--touch .bench-action {
+  bottom: min(36%, 10rem);
+}
+.visit--touch .bench-action:not([data-seat='available']) {
+  left: max(0.75rem, env(safe-area-inset-left));
+  transform: none;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+}
+.visit:has(.bench-action:not([data-seat='available'])) .visit-controls-strip span:first-child {
+  display: none;
+}
+.visit:has(.bench-action:not([data-seat='available'])) .touch-dpad {
+  display: none;
+}
 .gallery-canvas canvas {
   display: block;
   width: 100%;

@@ -7,6 +7,7 @@ export interface Artist {
 }
 
 export interface GalleryCatalog {
+  mini?: boolean
   gallery: GalleryDefinition
   artworks: Artwork[]
   artists: Artist[]

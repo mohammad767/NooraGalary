@@ -167,9 +167,13 @@ export function VisitOverlay({
           <>
             <p>
               {ready
-                ? touchMode
-                  ? 'Use the arrows to walk, drag the gallery to look around, and aim at a work before tapping Inspect artwork.'
-                  : 'Select Start exploring to capture the mouse. Explore the connected rooms, and use the HUD to see adjacent rooms and changes in level. Press Esc or P to take a break.'
+                ? import.meta.env.DEV && gallery.id === 'mini-modern'
+                  ? touchMode
+                    ? 'Walk up to either long side of the bench and face it. Tap Sit down, drag to look around and tap Stand up to walk again.'
+                    : 'Face the bench from either long side and press F to sit. Look around with the mouse, use E to inspect a work and press F to stand.'
+                  : touchMode
+                    ? 'Use the arrows to walk, drag the gallery to look around, and aim at a work before tapping Inspect artwork.'
+                    : 'Select Start exploring to capture the mouse. Explore the connected rooms, and use the HUD to see adjacent rooms and changes in level. Press Esc or P to take a break.'
                 : 'Your place is saved while this visit remains open. Resume when you’re ready.'}
             </p>
             <ControlsGuide touchMode={touchMode} />
@@ -288,15 +292,17 @@ export function VisitHUD({
                     ? 'Basement'
                     : 'Ground level'}
               </span>
-              <span className="visit-hud__count">
-                Connections:{' '}
-                {connectedRooms
-                  .map(
-                    (room) =>
-                      `Room ${room.number}${currentRoom.center[1] < room.center[1] ? ' ↑' : currentRoom.center[1] > room.center[1] ? ' ↓' : ''}`,
-                  )
-                  .join(' · ')}
-              </span>
+              {connectedRooms.length > 0 && (
+                <span className="visit-hud__count">
+                  Connections:{' '}
+                  {connectedRooms
+                    .map(
+                      (room) =>
+                        `Room ${room.number}${currentRoom.center[1] < room.center[1] ? ' ↑' : currentRoom.center[1] > room.center[1] ? ' ↓' : ''}`,
+                    )
+                    .join(' · ')}
+                </span>
+              )}
             </>
           )}
           {pending > 0 && (

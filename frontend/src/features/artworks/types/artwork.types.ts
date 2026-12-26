@@ -5,6 +5,7 @@ export interface ArtworkPlacement {
   position: ArtworkVector3
   rotation: ArtworkVector3
   scale: number
+  mount?: [number, number]
 }
 
 export interface Artwork {

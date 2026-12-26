@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import type { Artwork } from '../../../features/artworks/types/artwork.types'
 import ArtworkErrorBoundary from './ArtworkErrorBoundary'
 import ArtworkImage from './ArtworkImage'
+import OakFrame from '../../../mini/OakFrame'
 import InstancedBoxes from '../InstancedBoxes'
 import { createFrameBars } from '../../utils/boxBatches'
 import type { RenderStrategy } from '../../../features/benchmark/renderStrategy'
@@ -40,8 +41,8 @@ function ArtworkFrame({
     [artwork.id, artwork.imageUrl, onArtworkReleased],
   )
 
-  const maxHeight = 1.55
-  const maxWidth = 1.3
+  const mount = import.meta.env.DEV ? artwork.placement.mount : undefined
+  const [maxWidth, maxHeight] = mount ?? [1.3, 1.55]
   const imageHeight = Math.min(maxHeight, maxWidth / aspectRatio)
   const imageWidth = imageHeight * aspectRatio
   const frameBorder = 0.075
@@ -52,22 +53,27 @@ function ArtworkFrame({
 
   return (
     <group scale={artwork.placement.scale}>
-      <mesh position={[0, 0, -0.02]}>
-        <planeGeometry args={[outerWidth, outerHeight]} />
-        <meshStandardMaterial color="#2a241e" roughness={0.75} />
-      </mesh>
-
-      {strategy === 'optimized' ? (
-        <InstancedBoxes boxes={bars} color={frameColor} metalness={0.55} roughness={0.38} />
+      {import.meta.env.DEV && mount ? (
+        <OakFrame width={imageWidth} height={imageHeight} artwork={artwork} active={isTargeted} />
       ) : (
-        bars.map((bar, index) => (
-          <mesh key={index} position={bar.center}>
-            <boxGeometry args={bar.size} />
-            <meshStandardMaterial color={frameColor} metalness={0.55} roughness={0.38} />
+        <>
+          <mesh position={[0, 0, -0.02]}>
+            <planeGeometry args={[outerWidth, outerHeight]} />
+            <meshStandardMaterial color="#2a241e" roughness={0.75} />
           </mesh>
-        ))
-      )}
 
+          {strategy === 'optimized' ? (
+            <InstancedBoxes boxes={bars} color={frameColor} metalness={0.55} roughness={0.38} />
+          ) : (
+            bars.map((bar, index) => (
+              <mesh key={index} position={bar.center}>
+                <boxGeometry args={bar.size} />
+                <meshStandardMaterial color={frameColor} metalness={0.55} roughness={0.38} />
+              </mesh>
+            ))
+          )}
+        </>
+      )}
       <ArtworkErrorBoundary
         artworkId={artwork.id}
         resetKey={artwork.imageUrl}

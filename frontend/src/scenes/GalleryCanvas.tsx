@@ -1,5 +1,6 @@
 import { Canvas, useThree } from '@react-three/fiber'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { type SeatUI, seatBridge } from '../mini/seat'
 import GalleryScene from './GalleryScene'
 import { createGallerySpawn } from './gallerySpawn'
 import { readBenchmarkOptions } from '../features/benchmark/renderStrategy'
@@ -39,6 +40,9 @@ function SceneHealth({ onError }: { onError: GalleryCanvasProps['onError'] }) {
 }
 
 function GalleryCanvas({ onError, ...sceneProps }: GalleryCanvasProps) {
+  const mini = import.meta.env.DEV && sceneProps.catalog.mini
+  const [seat, setSeat] = useState<SeatUI>('standing')
+  const bridge = useMemo(() => seatBridge(setSeat), [])
   const options = useMemo(() => readBenchmarkOptions(window.location.search), [])
   const benchmarkStore = useMemo(
     () => (options.enabled ? createBenchmarkStore() : null),
@@ -54,11 +58,11 @@ function GalleryCanvas({ onError, ...sceneProps }: GalleryCanvasProps) {
         camera={{
           position: cameraSpawnPosition,
           rotation: cameraSpawnRotation,
-          fov: 50,
+          fov: mini ? 74 : 50,
           near: 0.1,
           far: 100,
         }}
-        dpr={[1, 1.5]}
+        dpr={mini && sceneProps.touchInput ? 1 : [1, 1.5]}
         gl={{
           antialias: true,
           alpha: false,
@@ -66,7 +70,11 @@ function GalleryCanvas({ onError, ...sceneProps }: GalleryCanvasProps) {
         fallback={<p>3D rendering is unavailable. The collection can be browsed without WebGL.</p>}
       >
         <SceneHealth onError={onError} />
-        <GalleryScene {...sceneProps} strategy={options.strategy} />
+        <GalleryScene
+          {...sceneProps}
+          bench={mini ? bridge : undefined}
+          strategy={options.strategy}
+        />
         {benchmarkStore && (
           <BenchmarkProbe
             catalog={sceneProps.catalog}
@@ -76,6 +84,26 @@ function GalleryCanvas({ onError, ...sceneProps }: GalleryCanvasProps) {
           />
         )}
       </Canvas>
+      {mini && sceneProps.controllerEnabled && seat !== 'standing' && (
+        <button
+          type="button"
+          className="bench-action"
+          data-seat={seat}
+          disabled={seat === 'sitting' || seat === 'rising'}
+          onClick={() => bridge.request()}
+        >
+          {!sceneProps.touchInput ? 'F · ' : ''}
+          {seat === 'available'
+            ? 'Sit down'
+            : seat === 'blocked'
+              ? 'Path blocked · retry'
+              : seat === 'sitting'
+                ? 'Sitting…'
+                : seat === 'rising'
+                  ? 'Standing…'
+                  : 'Stand up'}
+        </button>
+      )}
       {benchmarkStore && <BenchmarkPanel strategy={options.strategy} store={benchmarkStore} />}
     </div>
   )

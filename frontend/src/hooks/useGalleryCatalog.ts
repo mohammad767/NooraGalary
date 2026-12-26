@@ -20,11 +20,16 @@ export function useGalleryCatalog() {
   useEffect(() => {
     const controller = new AbortController()
     void Promise.resolve()
-      .then(() =>
-        createCatalogProvider(
+      .then(async () => {
+        if (
+          import.meta.env.DEV &&
+          new URLSearchParams(location.search).get('sample') === 'mini-modern'
+        )
+          return (await import('../mini/catalog')).catalog
+        return createCatalogProvider(
           preview ? { source: 'mock' } : readCatalogConfig(import.meta.env),
-        ).load(controller.signal),
-      )
+        ).load(controller.signal)
+      })
       .then((catalog) => {
         if (!controller.signal.aborted) setState({ status: 'ready', catalog, preview })
       })

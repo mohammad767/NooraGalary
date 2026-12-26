@@ -77,7 +77,22 @@ function GalleryApplication({ catalog, onLive }: { catalog: GalleryCatalog; onLi
       .filter((artwork) => initialRooms.includes(artwork.placement.roomId))
       .map((artwork) => artwork.id)
   }, [gallery, artworks, spawnLocation])
-  const [state, dispatch] = useReducer(visitReducer, initialVisitState)
+  const [state, dispatch] = useReducer(visitReducer, initialVisitState, (initial) => {
+    // The local launcher skips the landing page. Pointer lock still needs a click.
+    if (
+      import.meta.env.DEV &&
+      catalog.mini &&
+      new URLSearchParams(location.search).get('visit') === '1'
+    ) {
+      return visitReducer(initial, {
+        type: 'start',
+        totalArtworks: artworks.length,
+        initialArtworkIds,
+        location: spawnLocation,
+      })
+    }
+    return initial
+  })
   const [touchMode] = useState(() =>
     prefersTouchControls(
       window.matchMedia('(pointer: coarse)').matches,

@@ -23,5 +23,7 @@ COPY --chown=noora:noora deploy/start-hosted.sh /app/start-hosted.sh
 RUN install -d -o noora -g noora /app/backend/staticfiles \
     && python -m whitenoise.compress /app/frontend/dist
 USER noora
+RUN python manage.py collectstatic --settings=config.settings_static --noinput --skip-checks \
+    && test -s staticfiles/admin/css/base.css
 EXPOSE 10000
 CMD ["sh", "/app/start-hosted.sh"]

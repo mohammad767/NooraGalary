@@ -5,7 +5,24 @@ import { resilientEngine } from './build/resilientEngine.ts'
 // Keep the largest independent 3D dependencies in separately cacheable,
 // parallel downloads rather than one oversized lazy entry chunk.
 export default defineConfig({
-  plugins: [react(), resilientEngine()],
+  plugins: [
+    react(),
+    resilientEngine(),
+    {
+      name: 'noora-api-preconnect',
+      transformIndexHtml() {
+        const base = process.env.VITE_GALLERY_API_BASE_URL
+        if (process.env.VITE_GALLERY_DATA_SOURCE !== 'api' || !base?.startsWith('https://')) return
+        return [
+          {
+            tag: 'link',
+            attrs: { rel: 'preconnect', href: new URL(base).origin, crossorigin: 'anonymous' },
+            injectTo: 'head-prepend',
+          },
+        ]
+      },
+    },
+  ],
   build: {
     rolldownOptions: {
       output: {

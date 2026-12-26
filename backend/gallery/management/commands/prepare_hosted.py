@@ -8,6 +8,9 @@ from django.db import connection
 class Command(BaseCommand):
     help = "Prepare the private noora schema and run non-interactive migrations."
 
+    def add_arguments(self, parser):
+        parser.add_argument("--bootstrap", action="store_true", help="Run optional bootstrap after migration.")
+
     def handle(self, *args, **options):
         if settings.SETTINGS_MODULE != "config.settings_hosted":
             raise CommandError("This command is only for config.settings_hosted.")
@@ -19,3 +22,5 @@ class Command(BaseCommand):
             if cursor.fetchone()[0] != "noora":
                 raise CommandError("Database did not select the noora schema.")
         call_command("migrate", interactive=False)
+        if options["bootstrap"]:
+            call_command("bootstrap_hosted")

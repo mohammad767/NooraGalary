@@ -8,7 +8,7 @@ import unicodedata
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 
-from .models import ArtworkPlacement, Passage, Room
+from .models import ArtworkPlacement, Gallery, Passage, Room
 
 
 logger = logging.getLogger(__name__)
@@ -145,11 +145,16 @@ def validate_snapshot_layout(gallery, rooms, passages, placements):
         raise ValidationError("Some rooms cannot be reached from the gallery spawn.")
 
 
-def validate_displayed_artwork(placement):
+def validate_displayed_artwork(placement, gallery):
     """Validate loaded fields without per-artwork database or storage queries."""
     placement.clean_fields(exclude=["artwork", "room"])
     placement.clean()
-    placement.artwork.clean_fields()
+    # Both foreign keys were fetched with the placement. Field validation of
+    # gallery_scope would issue another existence query for each artwork.
+    placement.artwork.clean_fields(exclude=["gallery_scope"])
+    expected_scope = None if gallery.role == Gallery.Role.LEGACY else gallery.pk
+    if placement.artwork.gallery_scope_id != expected_scope:
+        raise ValidationError("The artwork belongs to a different gallery.")
 
     if not placement.artwork.title.strip():
         raise ValidationError("Every displayed artwork needs a title.")
@@ -159,8 +164,12 @@ def validate_displayed_artwork(placement):
         raise ValidationError("Every displayed artwork needs an image.")
 
 
+def validate_capacity(placements, capacity):
+    if capacity is not None and len(placements) > capacity:
+        raise ValidationError("Displayed artwork count exceeds rental capacity.", code="over_capacity")
 
-def build_gallery_snapshot(gallery, *, skip_invalid_artworks=False):
+
+def build_gallery_snapshot(gallery, *, skip_invalid_artworks=False, capacity=None):
     """The view fetches gallery + spawn; this service executes three list queries."""
     rooms = list(
         Room.objects.filter(gallery=gallery).order_by("number", "pk")
@@ -178,6 +187,7 @@ def build_gallery_snapshot(gallery, *, skip_invalid_artworks=False):
         .order_by("room__number", "pk")
     )
 
+    validate_capacity(placements, capacity)
     validate_snapshot_layout(gallery, rooms, passages, placements)
 
     # Keep publication checks strict. A corrupted legacy/imported artwork in
@@ -185,7 +195,7 @@ def build_gallery_snapshot(gallery, *, skip_invalid_artworks=False):
     valid_placements = []
     for placement in placements:
         try:
-            validate_displayed_artwork(placement)
+            validate_displayed_artwork(placement, gallery)
         except ValidationError:
             if not skip_invalid_artworks:
                 raise

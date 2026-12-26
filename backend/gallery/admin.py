@@ -1,11 +1,14 @@
 """Noora Studio: Django's permission-checked content administration."""
 from django.contrib import admin, messages
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.db import IntegrityError, transaction
+from django.shortcuts import redirect
 from django.utils import timezone
 from django.utils.html import format_html
 
 from .admin_forms import (
-    ArtworkAdminForm, GalleryAdminForm, PassageAdminForm, PlacementAdminForm, RoomAdminForm,
+    ArtworkAdminForm, GalleryAdminForm, PassageAdminForm, PlacementAdminForm,
+    PlacementInlineFormSet, RoomAdminForm,
 )
 from .models import Artwork, ArtworkPlacement, Gallery, Passage, Room
 
@@ -20,6 +23,24 @@ admin.site.index_template = "gallery/admin_index.html"
 class SafeAdmin(admin.ModelAdmin):
     """Avoid accidental multi-object/cascade deletion in the studio."""
     list_per_page = 25
+
+    def report_commercial_error(self, request, error):
+        constraint = getattr(getattr(error.__cause__, "diag", None), "constraint_name", None)
+        if constraint == "ng_capacity":
+            message = "Check rental capacity. A current or future rental with enough slots is required."
+        elif constraint == "ng_scope":
+            message = "Rooms, passages and artworks cannot be transferred between exhibitions."
+        else:
+            raise error
+        self.message_user(request, message + " No changes were saved.", messages.ERROR)
+
+    def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
+        # Catch after the admin transaction rolls back, including inline changes.
+        try:
+            return super().changeform_view(request, object_id, form_url, extra_context)
+        except IntegrityError as error:
+            self.report_commercial_error(request, error)
+            return redirect(request.path)
 
     def get_actions(self, request):
         actions = super().get_actions(request)
@@ -85,6 +106,7 @@ class PassageAdmin(SafeAdmin):
 class ArtworkPlacementInline(admin.StackedInline):
     model = ArtworkPlacement
     form = PlacementAdminForm
+    formset = PlacementInlineFormSet
     autocomplete_fields = ("room",)
     extra = 0
     max_num = 1
@@ -155,7 +177,10 @@ class ArtworkAdmin(SafeAdmin):
             return "Unplaced"
         if not obj.is_on_display:
             return "Hidden"
-        return "Visible" if placement.room.gallery.is_published else "Gallery draft"
+        gallery = placement.room.gallery
+        if gallery.role == Gallery.Role.COMMERCIAL:
+            return "Enabled (subject to rental access)" if gallery.is_published else "Gallery draft"
+        return "Visible" if gallery.is_published else "Gallery draft"
 
     @admin.action(description="Hide selected artworks (keep placements)", permissions=["change"])
     def hide_artworks(self, request, queryset):
@@ -174,7 +199,12 @@ class ArtworkAdmin(SafeAdmin):
             except ValidationError:
                 continue
             eligible.append(artwork.pk)
-        count = queryset.filter(pk__in=eligible).update(is_on_display=True, updated_at=timezone.now())
+        try:
+            with transaction.atomic():
+                count = queryset.filter(pk__in=eligible).update(is_on_display=True, updated_at=timezone.now())
+        except IntegrityError as error:
+            self.report_commercial_error(request, error)
+            return
         self.message_user(request, f"{count} artwork(s) enabled for display; unplaced/invalid artworks skipped.", messages.SUCCESS)
 
 

@@ -74,6 +74,23 @@ def publish(gallery):
     gallery.save(update_fields=["is_published"])
 
 
+def extra_room(gallery, number=2):
+    return Room(
+        gallery=gallery, slug=f"hall-{number}", number=str(number), title=f"Hall {number}",
+        x=number * 12, y=0, z=0, width=9, length=9, height=4,
+    )
+
+
+def unsigned(show, plan, start=START):
+    template = plan.template
+    return Rental(
+        exhibition=show, plan=plan, starts_at=start, ends_at=start + plan.duration,
+        duration=plan.duration, capacity=plan.capacity, price_toman=plan.price_toman,
+        template_slug=template.slug, template_title=template.title,
+        template_capacity=template.capacity, room_count=template.room_count,
+    )
+
+
 def place(room, slug, visible=True):
     artwork = Artwork.objects.create(
         slug=slug, title=slug, artist_name=f"Artist {slug}", is_on_display=visible,
@@ -100,6 +117,98 @@ class CommercialTests(TestCase):
         with patch("gallery.views.timezone") as clock:
             clock.now.return_value = at
             return self.client.get(url, **({"HTTP_IF_NONE_MATCH": etag} if etag else {}))
+
+    def test_one_room_cannot_be_sold_as_two(self):
+        Passage.objects.filter(to_room=self.b).delete()
+        self.b.delete()
+        try:
+            rental = self.book()
+        except ValidationError as error:
+            self.assertEqual(error.code, "room_count_mismatch")
+            self.assertFalse(self.show.rentals.exists())
+            return
+        place(self.a, "valid-work")
+        publish(self.gallery)
+        response = self.request_at(START)
+        self.fail(f"contract rooms {rental.room_count} runtime rooms "
+                  f"{len(response.json()['rooms'])} response {response.status_code}")
+
+    def assert_room_guard(self, write):
+        with self.assertRaises(IntegrityError) as caught, transaction.atomic():
+            write()
+        self.assertEqual(caught.exception.__cause__.diag.constraint_name, "room_count_mismatch")
+
+    def test_excess_and_shortage_rejected_by_service_and_database(self):
+        other = make_exhibition(self.template, "also-valid")
+        extra_room(self.gallery).save()
+        for count in (3, 1):
+            if count == 1:
+                self.gallery.rooms.exclude(pk=self.a.pk).delete()
+            with self.assertRaises(ValidationError) as caught:
+                self.book()
+            self.assertEqual(caught.exception.params, {"expected": 2, "actual": count})
+            self.assert_room_guard(lambda: unsigned(self.show, self.plan).save())
+            self.assert_room_guard(lambda: Rental.objects.bulk_create([
+                unsigned(other, self.plan), unsigned(self.show, self.plan),
+            ]))
+            self.assertFalse(Rental.objects.exists())
+
+    def test_signed_count_survives_template_change_and_empty_room(self):
+        self.book()
+        place(self.a, "only-work")
+        extra_room(self.template.layout).save()
+        publish(self.gallery)
+        response = self.request_at(START)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()["rooms"]), 2)
+        self.assertEqual(len(response.json()["artworks"]), 1)
+        other = make_exhibition(self.template, "separate")
+        extra_room(other.gallery).save()
+        self.assertEqual(self.book(show=other).room_count, 3)
+        self.assertEqual(self.request_at(START).status_code, 200)
+        Gallery.objects.filter(pk=self.gallery.pk).update(is_published=False)
+        extra_room(self.gallery).save()
+        with self.assertRaises(ValidationError) as caught:
+            self.book(START + TERM)
+        self.assertEqual(caught.exception.params, {"expected": 2, "actual": 3})
+        self.assert_room_guard(lambda: unsigned(self.show, self.plan, START + TERM).save())
+
+    def test_expired_history_does_not_block_a_new_size(self):
+        self.book(datetime(2001, 1, 1, tzinfo=UTC))
+        for gallery in (self.gallery, self.template.layout):
+            gallery.rooms.last().delete()
+        self.assertEqual(self.book().room_count, 1)
+        publish(self.gallery)
+        self.assertEqual(self.request_at(START).status_code, 200)
+
+    def test_published_changes_rollback_and_draft_can_be_rebuilt(self):
+        self.book()
+        publish(self.gallery)
+        self.assert_room_guard(lambda: Room.objects.bulk_create([
+            extra_room(self.template.layout), extra_room(self.gallery), extra_room(self.gallery, 3),
+        ]))
+        self.assertEqual(self.template.room_count, 2)
+        self.assert_room_guard(lambda: Room.objects.filter(pk=self.b.pk).delete())
+        self.assertEqual(self.gallery.rooms.count(), 2)
+        self.assertEqual(Passage.objects.filter(to_room=self.b).count(), 1)
+        self.b.gallery = layout("destination")
+        self.b.number = "9"
+        self.b.slug = "moved"
+        with self.assertRaises(IntegrityError) as caught, transaction.atomic():
+            Room.objects.bulk_update([self.b], ["gallery", "slug", "number"])
+        self.assertEqual(caught.exception.__cause__.diag.constraint_name, "ng_scope")
+        self.gallery.is_published = False
+        self.gallery.save(update_fields=["is_published"])
+        self.gallery.rooms.exclude(pk=self.a.pk).delete()
+        form = GalleryAdminForm(data={**model_to_dict(self.gallery), "is_published": True}, instance=self.gallery)
+        self.assertFalse(form.is_valid())
+        self.assertIn("expected 2 rooms, found 1", str(form.errors))
+        self.assert_room_guard(lambda: Gallery.objects.filter(pk=self.gallery.pk).update(is_published=True))
+        replacement = extra_room(self.gallery, 1)
+        replacement.save()
+        Passage.objects.create(slug="rebuilt", from_room=self.a, to_room=replacement, width=2, height=3)
+        publish(self.gallery)
+        self.assertEqual(self.request_at(START).status_code, 200)
 
     def test_independent_simultaneous_exhibitions_and_public_fields(self):
         other = make_exhibition(self.template, "second")
@@ -440,6 +549,47 @@ class ConcurrentRentalTests(TransactionTestCase):
         with ThreadPoolExecutor(max_workers=2) as pool:
             self.assertCountEqual(pool.map(worker, [0, 1]), ["accepted", expected_rejection])
 
+    def test_publication_and_room_addition_serialize(self):
+        create_rental(exhibition=self.show, plan=self.plan, starts_at=START)
+        gallery = self.show.gallery
+        self.race(lambda i: publish(gallery) if i else extra_room(gallery).save(), "room_count_mismatch")
+        gallery.refresh_from_db()
+        self.assertEqual(gallery.rooms.count(), 2 if gallery.is_published else 3)
+
+    def test_signing_waits_for_uncommitted_draft_change(self):
+        gallery = self.show.gallery
+        barrier = Barrier(2, timeout=10)
+
+        def sign():
+            try:
+                barrier.wait()
+                create_rental(exhibition=self.show, plan=self.plan, starts_at=START)
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with transaction.atomic():
+                extra_room(gallery).save()
+                attempt = pool.submit(sign)
+                barrier.wait()
+                # Confirm that the other connection is waiting on this transaction.
+                with connection.cursor() as cursor:
+                    for _ in range(100):
+                        cursor.execute("SELECT pg_stat_clear_snapshot()")
+                        cursor.execute("""
+                            SELECT EXISTS (SELECT FROM pg_stat_activity
+                              WHERE pg_backend_pid() = ANY(pg_blocking_pids(pid)))
+                        """)
+                        if cursor.fetchone()[0]:
+                            break
+                        cursor.execute("SELECT pg_sleep(0.02)")
+                    else:
+                        self.fail("Signing did not wait for the gallery lock")
+            with self.assertRaises(ValidationError) as caught:
+                attempt.result(timeout=10)
+        self.assertEqual(caught.exception.code, "room_count_mismatch")
+        self.assertFalse(Rental.objects.exists())
+
     def test_overlapping_periods(self):
         self.race(lambda i: create_rental(
             exhibition=self.show, plan=self.plan, starts_at=START + i * TICK,
@@ -470,6 +620,68 @@ class ConcurrentRentalTests(TransactionTestCase):
 
 
 class RentalMigrationTests(TransactionTestCase):
+    def test_old_conflict_report_and_boundary_before_conditional_response(self):
+        executor = MigrationExecutor(connection)
+        latest = executor.loader.graph.leaf_nodes()
+        try:
+            executor.migrate([("gallery", "0005_rental_guards")])
+            plan = make_plan()
+            show = make_exhibition(plan.template, "old")
+            unsigned(show, plan).save()
+            place(show.gallery.spawn_room, "protected-work")
+            publish(show.gallery)
+            extra_room(plan.template.layout).save()
+            unsigned(show, plan, START + TERM).save()
+            # The next period matches, but today's agreement must still fail.
+            second = make_exhibition(plan.template, "inverse")
+            second.gallery.rooms.last().delete()
+            plan.template.layout.rooms.last().delete()
+            unsigned(second, plan).save()
+            place(second.gallery.spawn_room, "private-work")
+            publish(second.gallery)
+            plan.template.layout.rooms.last().delete()
+            unsigned(second, plan, START + TERM).save()
+        finally:
+            MigrationExecutor(connection).migrate(latest)
+
+        out = StringIO()
+        call_command("audit_room_counts", stdout=out)
+        self.assertIn("period=future expected=3 actual=2", out.getvalue())
+        self.assertIn("period=future expected=2 actual=1", out.getvalue())
+        self.assertIn("mismatches=2", out.getvalue())
+        self.assertEqual(list(show.rentals.order_by("starts_at").values_list("room_count", flat=True)), [2, 3])
+        with self.assertRaises(IntegrityError) as caught, transaction.atomic():
+            publish(show.gallery)
+        self.assertEqual(caught.exception.__cause__.diag.constraint_name, "room_count_mismatch")
+
+        url = "/api/v1/galleries/old/snapshot/"
+        with patch("gallery.views.timezone") as clock:
+            inverse = "/api/v1/galleries/inverse/snapshot/"
+            clock.now.return_value = START + TERM
+            matching = self.client.get(inverse)
+            self.assertEqual(matching.status_code, 200)
+            clock.now.return_value = START
+            for headers in ({}, {"HTTP_IF_NONE_MATCH": matching["ETag"]}):
+                denied = self.client.get(inverse, **headers)
+                self.assertEqual(denied.status_code, 409)
+                self.assertEqual(denied["Cache-Control"], "no-store")
+                self.assertEqual(denied.json()["code"], "room_count_mismatch")
+                self.assertNotIn("artworks", denied.json())
+            valid = self.client.get(url)
+            self.assertEqual(valid.status_code, 200)
+            conditional = {"HTTP_IF_NONE_MATCH": valid["ETag"]}
+            edge = START + TERM
+            for times, headers in (([edge, edge], {}), ([edge, edge], conditional),
+                                   ([edge - TICK, edge], conditional)):
+                clock.now.side_effect = times
+                denied = self.client.get(url, **headers)
+                self.assertEqual(denied.status_code, 409)
+                self.assertEqual(denied["Cache-Control"], "no-store")
+                self.assertNotIn("ETag", denied)
+                self.assertEqual(denied.json(), {
+                    "code": "room_count_mismatch", "detail": "The published gallery layout is invalid.",
+                })
+
     def test_round_trip_preserves_demo_and_unpublishes_commercial_data(self):
         with TemporaryDirectory() as media, self.settings(MEDIA_ROOT=media):
             call_command("seed_gallery", publish=True, stdout=StringIO())

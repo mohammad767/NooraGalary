@@ -137,6 +137,8 @@ function installWorker(config) {
   const cacheName = `noora-engine-${config.version}`
   const origin = self.location.origin
   const assets = new Map(config.assets.map((asset) => [new URL(asset.url, origin).href, asset]))
+  // Keep the entry separate from 3D preparation and its progress counters.
+  const startupURL = new URL(config.startup.url, origin).href
   const limit = createLimiter(2)
   const pending = new Map()
   // Keep the content-addressed pieces separately across releases. Physics
@@ -402,7 +404,7 @@ function installWorker(config) {
   self.addEventListener('fetch', (event) => {
     // Never intercept navigation, Django API/admin, images, other origins,
     // third-party URLs, or non-GET traffic. Only exact emitted module URLs.
-    const asset = assets.get(event.request.url)
+    const asset = event.request.url === startupURL ? config.startup : assets.get(event.request.url)
     if (event.request.method !== 'GET' || !asset) return
     event.respondWith(
       serve(asset, event.request.url, event.clientId).catch(async (error) => {

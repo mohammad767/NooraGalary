@@ -28,21 +28,24 @@ export function resilientEngine(): Plugin {
         const modules = Object.values(bundle).filter(
           (entry) =>
             entry.type === 'chunk' &&
-            /^(GalleryCanvas|three-core|physics-engine)$/.test(entry.name),
+            (entry.isEntry || /^(GalleryCanvas|three-core|physics-engine)$/.test(entry.name)),
         )
         const assets = []
+        let startup
         const emitted = new Set<string>()
         mkdirSync(join(directory, 'assets'), { recursive: true })
         for (const module of modules) {
           if (module.type !== 'chunk') continue
           const bytes = readFileSync(join(directory, module.fileName))
+          const pieceBytes = module.isEntry ? 48 * 1024 : PIECE_BYTES
+          const prefix = module.isEntry ? 'startup' : 'engine'
           const parts = []
-          for (let offset = 0; offset < bytes.length; offset += PIECE_BYTES) {
-            const piece = bytes.subarray(offset, offset + PIECE_BYTES)
+          for (let offset = 0; offset < bytes.length; offset += pieceBytes) {
+            const piece = bytes.subarray(offset, offset + pieceBytes)
             const hash = sha256(piece)
             // .js lets the CDN compress fragments like ordinary scripts; they
             // are fetched as opaque bytes, never imported or executed separately.
-            const fileName = `assets/engine-segment-${hash.slice(0, 24)}.js`
+            const fileName = `assets/${prefix}-segment-${hash.slice(0, 24)}.js`
             if (!emitted.has(fileName)) {
               writeFileSync(join(directory, fileName), piece)
               emitted.add(fileName)
@@ -51,20 +54,27 @@ export function resilientEngine(): Plugin {
               url: `/${fileName}`,
               size: piece.length,
               sha256: hash,
-              ...(mirrorBase ? { mirror: `${mirrorBase}/${fileName.split('/').pop()}` } : {}),
+              ...(mirrorBase && !module.isEntry
+                ? { mirror: `${mirrorBase}/${fileName.split('/').pop()}` }
+                : {}),
             })
           }
-          assets.push({
+          const asset = {
             url: `/${module.fileName}`,
             label: module.name,
             size: bytes.length,
             sha256: sha256(bytes),
             parts,
-          })
+          }
+          if (module.isEntry) startup = asset
+          else assets.push(asset)
         }
+        if (!startup) this.error('Missing gallery entry module')
         if (assets.length < 3) this.error('Expected three separately built 3D modules')
-        const version = sha256(Buffer.from(JSON.stringify(assets) + workerTemplate)).slice(0, 16)
-        const config = JSON.stringify({ version, assets })
+        const version = sha256(
+          Buffer.from(JSON.stringify({ assets, startup }) + workerTemplate),
+        ).slice(0, 16)
+        const config = JSON.stringify({ version, assets, startup })
         const marker = '/* __NOORA_ENGINE_RELEASE__ */ null'
         if (!workerTemplate.includes(marker)) this.error('Missing engine worker release marker')
         const source = workerTemplate.replace(marker, config).replace(/^export /gm, '')

@@ -34,10 +34,15 @@ assert.ok(release?.assets?.length >= 3, 'Expected versioned engine manifest')
 const { createHash } = await import('node:crypto')
 const digest = (data) => createHash('sha256').update(data).digest('hex')
 let partCount = 0
-for (const asset of release.assets) {
+assert.ok(html.includes(release.startup.url))
+for (const asset of [...release.assets, release.startup]) {
   const parts = asset.parts.map((part) => {
     const data = readFileSync(new URL('../dist' + part.url, import.meta.url))
     assert.ok(data.length <= 96 * 1024, 'Network piece is too large')
+    if (asset === release.startup) {
+      assert.ok(data.length <= 48 * 1024)
+      assert.equal(part.mirror, undefined)
+    }
     assert.equal(data.length, part.size)
     assert.equal(digest(data), part.sha256)
     partCount++
@@ -50,5 +55,5 @@ for (const asset of release.assets) {
   assert.deepEqual(assembled, original)
 }
 console.log(
-  `${release.assets.length} exact modules reconstructed from ${partCount} verified pieces`,
+  `${release.assets.length + 1} exact modules reconstructed from ${partCount} verified pieces`,
 )

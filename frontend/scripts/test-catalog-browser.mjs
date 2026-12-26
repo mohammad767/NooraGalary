@@ -14,6 +14,8 @@ const endpoint = '/api/v1/galleries/noora-gallery/snapshot/'
 let requests = 0
 let unpublished = false
 let sleeping = false
+let blockEntry = false
+let startupParts = 0
 const mime = {
   '.html': 'text/html',
   '.js': 'application/javascript',
@@ -23,6 +25,11 @@ const mime = {
 }
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname
+  if (blockEntry && path.startsWith('/assets/index-') && path.endsWith('.js')) {
+    res.writeHead(503)
+    return res.end()
+  }
+  if (path.startsWith('/assets/startup-segment-')) startupParts++
   if (path === endpoint) {
     requests++
     if (sleeping) {
@@ -81,6 +88,18 @@ try {
   await shell.getByText('Opening the gallery…').waitFor({ timeout: 5000 })
   assert.equal(await shell.getByRole('link', { name: 'Reload gallery' }).getAttribute('href'), './')
   await shell.close()
+  blockEntry = true
+  sleeping = true
+  const recovery = await browser.newPage()
+  await recovery.goto('http://127.0.0.1:' + server.address().port, { waitUntil: 'commit' })
+  await recovery
+    .getByRole('button', { name: 'Explore the sample exhibition now' })
+    .waitFor({ timeout: 20000 })
+  assert.ok(startupParts > 0)
+  await recovery.close()
+  blockEntry = false
+  sleeping = false
+  requests = 0
   const page = await browser.newPage()
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))

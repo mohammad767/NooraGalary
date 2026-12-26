@@ -32,11 +32,40 @@
           "
           >Noora<span style="color: #9d5d36">Galary</span></strong
         >
-        <p role="status">Opening the gallery…</p>
+        <p role="status" id="noora-startup">Opening the gallery…</p>
         <noscript>Enable JavaScript to visit the gallery.</noscript>
         <a href="./" style="color: #354d3e; text-decoration: underline">Reload gallery</a>
       </main>
     </div>
+    <script>
+      // React replaces this placeholder as soon as the entry bundle runs.
+      // Only a stalled entry needs the verified, small-piece download path.
+      setTimeout(async () => {
+        const note = document.getElementById('noora-startup')
+        const path = document.querySelector('meta[name="noora-engine-worker"]')?.content
+        if (!note || !path || !('serviceWorker' in navigator)) return
+        const sw = navigator.serviceWorker
+        const url = new URL(path, location.origin).href
+        if (sw.controller?.scriptURL === url) return
+        try {
+          if (sessionStorage.getItem('noora-recovery') === path) return
+          note.textContent = 'Reconnecting with smaller downloads…'
+          let reloading = false
+          const resume = () => {
+            if (reloading || !note.isConnected || sw.controller?.scriptURL !== url) return
+            reloading = true
+            sw.removeEventListener('controllerchange', resume)
+            sessionStorage.setItem('noora-recovery', path)
+            location.reload()
+          }
+          sw.addEventListener('controllerchange', resume)
+          await sw.register(url, { scope: '/', updateViaCache: 'none' })
+          resume()
+        } catch {
+          note.textContent = 'Connection interrupted. Please reload the gallery.'
+        }
+      }, 5000)
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

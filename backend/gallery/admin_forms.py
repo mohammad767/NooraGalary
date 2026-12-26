@@ -7,15 +7,23 @@ from django import forms
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import UploadedFile
+from django.db.models import Min
+from django.utils import timezone
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from .models import Artwork, ArtworkPlacement, Gallery, Passage, Room
+from .models import Artwork, ArtworkPlacement, Gallery, Passage, Rental, Room
 from .services import build_gallery_snapshot
 
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_IMAGE_PIXELS = 30_000_000
 MAX_IMAGE_EDGE = 2048
+
+
+def editing_capacity(gallery_id):
+    return Rental.objects.filter(
+        exhibition__gallery_id=gallery_id, ends_at__gt=timezone.now(),
+    ).aggregate(limit=Min("capacity"))["limit"]
 
 
 def normalize_artwork_image(upload):
@@ -93,8 +101,17 @@ class GalleryAdminForm(forms.ModelForm):
         if not self.instance.pk:
             self.add_error("is_published", "Create the draft gallery and its rooms before publishing.")
             return
+        if self.instance.role == Gallery.Role.TEMPLATE:
+            self.add_error("is_published", "A template layout cannot be published.")
+            return
+        capacity = None
+        if self.instance.role == Gallery.Role.COMMERCIAL:
+            capacity = editing_capacity(self.instance.pk)
+            if capacity is None:
+                self.add_error("is_published", "A current or future rental is required.")
+                return
         try:
-            build_gallery_snapshot(self.instance)
+            build_gallery_snapshot(self.instance, capacity=capacity)
         except ValidationError as error:
             # Preserve the detailed cross-record validation on the gallery
             # form, including errors whose source is a related model field.
@@ -134,6 +151,30 @@ class PassageAdminForm(forms.ModelForm):
         ):
             self.add_error(None, "Unpublish the gallery before adding or editing a passage.")
         return cleaned
+
+
+class PlacementInlineFormSet(forms.BaseInlineFormSet):
+    def clean(self):
+        """Check the proposed parent and inline together before writing image bytes."""
+        super().clean()
+        if any(self.errors):
+            return
+        artwork = self.instance
+        for form in self.forms:
+            data = form.cleaned_data
+            room = data.get("room")
+            if not room or data.get("DELETE"):
+                continue
+            if artwork.gallery_scope_id not in (None, room.gallery_id):
+                raise ValidationError("This artwork belongs to a different gallery.")
+            if not artwork.is_on_display or room.gallery.role != Gallery.Role.COMMERCIAL:
+                continue
+            limit = editing_capacity(room.gallery_id)
+            occupied = ArtworkPlacement.objects.filter(
+                room__gallery_id=room.gallery_id, artwork__is_on_display=True,
+            ).exclude(artwork_id=artwork.pk).count()
+            if limit is None or occupied >= limit:
+                raise ValidationError("Check rental capacity. No display slot is available.")
 
 
 class PlacementAdminForm(forms.ModelForm):

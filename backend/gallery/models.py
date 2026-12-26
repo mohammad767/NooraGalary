@@ -1,4 +1,5 @@
 import math
+from datetime import date, datetime, timedelta
 from urllib.parse import urlsplit
 
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
@@ -6,6 +7,7 @@ from django.core.validators import MaxLengthValidator, MaxValueValidator, MinVal
 from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Greatest, Least
+from django.utils import timezone
 
 
 # The public API accepts stable lowercase slugs, without underscores or spaces.
@@ -63,6 +65,12 @@ class TimeStampedModel(models.Model):
 
 
 class Gallery(TimeStampedModel):
+    class Role(models.TextChoices):
+        LEGACY = "legacy"
+        TEMPLATE = "template"
+        COMMERCIAL = "commercial"
+
+    role = models.CharField(max_length=12, choices=Role, default=Role.LEGACY, editable=False)
     slug = models.SlugField(
         max_length=120, unique=True, validators=[public_slug_validator]
     )
@@ -87,6 +95,10 @@ class Gallery(TimeStampedModel):
             models.CheckConstraint(
                 condition=Q(is_published=False) | Q(spawn_room__isnull=False),
                 name="published_gallery_requires_spawn",
+            ),
+            models.CheckConstraint(
+                condition=Q(role__in=["legacy", "commercial"]) | Q(role="template", is_published=False),
+                name="valid_gallery_role_and_publication",
             ),
         ]
 
@@ -270,6 +282,12 @@ class Passage(TimeStampedModel):
 
 
 class Artwork(TimeStampedModel):
+    # PostgreSQL binds the work on its first non-legacy placement. Removing
+    # that placement must not make a customer's work available to another.
+    gallery_scope = models.ForeignKey(
+        Gallery, null=True, blank=True, editable=False, on_delete=models.PROTECT,
+        related_name="scoped_artworks",
+    )
     slug = models.SlugField(
         max_length=120, unique=True, validators=[public_slug_validator]
     )
@@ -349,3 +367,122 @@ class ArtworkPlacement(TimeStampedModel):
 
     def __str__(self):
         return f"{self.artwork.title} in {self.room.title}"
+
+
+class WholeNumberMixin:
+    """Reject lossy int() conversion in full_clean, save, update and bulk_create."""
+
+    def to_python(self, value):
+        number = super().to_python(value)
+        if isinstance(value, bool) or (not isinstance(value, str) and number != value):
+            raise ValidationError("Enter a whole number.")
+        return number
+
+    def get_prep_value(self, value):
+        return self.to_python(value)
+
+
+class CapacityField(WholeNumberMixin, models.PositiveIntegerField):
+    pass
+
+
+class TomanField(WholeNumberMixin, models.PositiveBigIntegerField):
+    pass
+
+
+class RentalDateTimeField(models.DateTimeField):
+    def to_python(self, value):
+        if isinstance(value, date) and not isinstance(value, datetime):
+            raise ValidationError("Rental times must include a time and timezone.")
+        instant = super().to_python(value)
+        if instant is not None and timezone.is_naive(instant):
+            raise ValidationError("Rental times must be timezone-aware.")
+        return instant
+
+
+class GalleryTemplate(TimeStampedModel):
+    slug = models.SlugField(max_length=120, unique=True, validators=[public_slug_validator])
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+    layout = models.OneToOneField(Gallery, on_delete=models.PROTECT, related_name="template")
+    capacity = CapacityField(validators=[MinValueValidator(1)])
+    is_orderable = models.BooleanField(default=False)
+
+    @property
+    def room_count(self):
+        return self.layout.rooms.count()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(capacity__gt=0), name="positive_template_capacity"),
+        ]
+
+
+class Customer(TimeStampedModel):
+    class Kind(models.TextChoices):
+        INDIVIDUAL = "individual"
+        ORGANIZATION = "organization"
+
+    name = models.CharField(max_length=255)
+    kind = models.CharField(max_length=12, choices=Kind)
+    contact = models.CharField(max_length=255)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(kind__in=["individual", "organization"], name__regex=r"\S", contact__regex=r"\S"),
+                name="valid_customer_details",
+            ),
+        ]
+
+
+class Exhibition(TimeStampedModel):
+    # The runtime gallery owns the public slug, title and introduction.
+    gallery = models.OneToOneField(Gallery, on_delete=models.PROTECT, related_name="exhibition")
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="exhibitions")
+    template = models.ForeignKey(GalleryTemplate, on_delete=models.PROTECT, related_name="exhibitions")
+    organizer_name = models.CharField(max_length=255)
+    poster = models.ImageField(upload_to="posters/", max_length=255, blank=True)
+    is_approved = models.BooleanField(default=False)
+    is_suspended = models.BooleanField(default=False)
+
+
+class RentalPlan(TimeStampedModel):
+    template = models.ForeignKey(GalleryTemplate, on_delete=models.PROTECT, related_name="plans")
+    duration = models.DurationField()
+    capacity = CapacityField(validators=[MinValueValidator(1)])
+    price_toman = TomanField()
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(duration__gt=timedelta(0), capacity__gt=0), name="positive_plan_terms",
+            ),
+        ]
+
+
+class Rental(TimeStampedModel):
+    exhibition = models.ForeignKey(Exhibition, on_delete=models.PROTECT, related_name="rentals")
+    plan = models.ForeignKey(RentalPlan, on_delete=models.PROTECT, related_name="rentals")
+    starts_at = RentalDateTimeField()
+    ends_at = RentalDateTimeField()
+    duration = models.DurationField()
+    capacity = CapacityField()
+    price_toman = TomanField()
+    template_slug = models.CharField(max_length=120)
+    template_title = models.CharField(max_length=255)
+    template_capacity = CapacityField()
+    room_count = CapacityField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(ends_at__gt=F("starts_at"), duration=F("ends_at") - F("starts_at")),
+                name="valid_rental_period",
+            ),
+            models.CheckConstraint(
+                condition=Q(capacity__gt=0, capacity__lte=F("template_capacity"), room_count__gt=0),
+                name="valid_rental_capacity",
+            ),
+        ]

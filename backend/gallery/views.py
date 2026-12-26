@@ -2,7 +2,9 @@ import hashlib
 import logging
 
 from django.core.exceptions import ValidationError
+from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.utils.cache import get_conditional_response, patch_vary_headers
 from django.utils.decorators import method_decorator
 from django.views.decorators.gzip import gzip_page
@@ -12,13 +14,22 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework import status
 
-from .models import Gallery
+from .models import Exhibition, Gallery
+from .rentals import Status, rental_state
 from .serializers import GallerySnapshotSerializer
-from .services import build_gallery_snapshot
+from .services import build_gallery_snapshot, validate_capacity
 
 
 logger = logging.getLogger(__name__)
 SNAPSHOT_MAX_AGE_SECONDS = 30
+
+
+def active_capacity(gallery):
+    exhibition = get_object_or_404(Exhibition, gallery=gallery, gallery__is_published=True)
+    state = rental_state(exhibition, at=timezone.now())
+    if state.status != Status.ACTIVE:
+        raise Http404
+    return state.period.capacity
 
 
 @method_decorator(gzip_page, name="dispatch")
@@ -41,27 +52,37 @@ class GallerySnapshotView(APIView):
             is_published=True,
         )
 
+        commercial = gallery.role == Gallery.Role.COMMERCIAL
+        if not commercial and gallery.role != Gallery.Role.LEGACY:
+            raise Http404
+
         try:
-            snapshot = build_gallery_snapshot(gallery, skip_invalid_artworks=True)
+            snapshot = build_gallery_snapshot(
+                gallery, skip_invalid_artworks=not commercial,
+                capacity=active_capacity(gallery) if commercial else None,
+            )
+            data = GallerySnapshotSerializer(instance=snapshot, context={"request": request}).data
+            # Hash the actual public representation, including media URLs.
+            digest = hashlib.sha256(JSONRenderer().render(data)).hexdigest()
+            if commercial:
+                # Publication, suspension or the active period can change during assembly.
+                validate_capacity(snapshot["artworks"], active_capacity(gallery))
         except ValidationError as error:
             logger.warning("Invalid layout for gallery %s: %s", gallery.slug, error)
+            detail = "The published gallery layout is invalid."
+            if getattr(error, "code", None) == "over_capacity":
+                detail = "The displayed artwork count exceeds gallery capacity."
             return Response(
-                {"detail": "The published gallery layout is invalid."},
+                {"detail": detail},
                 status=status.HTTP_409_CONFLICT,
             )
 
-        serializer = GallerySnapshotSerializer(
-            instance=snapshot,
-            context={"request": request},
-        )
-        data = serializer.data
         response = Response(data)
-        # Hash the actual public representation, rather than timestamps. This
-        # also covers deletions, bulk updates, visibility and absolute media URLs.
-        digest = hashlib.sha256(JSONRenderer().render(data)).hexdigest()
         etag = f'W/"{digest}"'  # same semantic JSON for identity and gzip
         response["ETag"] = etag
-        response["Cache-Control"] = f"public, max-age={SNAPSHOT_MAX_AGE_SECONDS}, must-revalidate"
+        response["Cache-Control"] = (
+            "no-store" if commercial else f"public, max-age={SNAPSHOT_MAX_AGE_SECONDS}, must-revalidate"
+        )
         patch_vary_headers(response, ["Accept-Encoding"])
         # Validate publication and layout before evaluating conditional requests.
         return get_conditional_response(request, etag=etag, response=response)

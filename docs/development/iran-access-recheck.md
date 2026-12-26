@@ -33,3 +33,18 @@ that cannot reach the frontend at all. For commercial live content, the
 real solution remains always-on hosting accessible from Iran; do not enable
 the sample option on client deployments. Before any move, keep Render online,
 verify actual Iranian mobile and Wi-Fi full visits, and test DB/media and backups.
+
+## 2026-12-26 recheck and startup changes
+
+The [HTML](https://api.globalping.io/v1/measurements/2cbPGvSZM2Ny2E1IC00021kqy)
+and [entry script](https://api.globalping.io/v1/measurements/2m3mAOiNOHb4wJ8pz00021kqz)
+returned 200 from five Iranian probes each. The [first API measurement](https://api.globalping.io/v1/measurements/2t007NYaYIF6E38gT00021kqy)
+timed out at 15 seconds from Iran and Germany. The [warm API](https://api.globalping.io/v1/measurements/2DWjkrv0VjlyLaLwG00021kqz)
+responded in 408–984 ms from Iran. A separate local request took 50.3 seconds
+followed by 0.62 seconds. These samples do not establish end-user ISP access.
+
+The hosted image now collects and compresses Django static files at build time.
+Migration and optional bootstrap run in one Django process before Gunicorn.
+The static site preconnects to the configured HTTPS API and has an HTML loading
+message and reload link if JavaScript fails. There is no cache of live catalog
+data outside the existing API policy. Free-tier idle spin-down still applies.

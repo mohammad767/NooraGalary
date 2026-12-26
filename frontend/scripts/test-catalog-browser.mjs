@@ -75,6 +75,12 @@ try {
       '--enable-unsafe-swiftshader',
     ],
   })
+  const shell = await browser.newPage()
+  await shell.route('**/*.js', (route) => route.abort())
+  await shell.goto('http://127.0.0.1:' + server.address().port)
+  await shell.getByText('Opening the gallery…').waitFor({ timeout: 5000 })
+  assert.equal(await shell.getByRole('link', { name: 'Reload gallery' }).getAttribute('href'), './')
+  await shell.close()
   const page = await browser.newPage()
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))

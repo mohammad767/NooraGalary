@@ -79,8 +79,8 @@ function GalleryApplication({ catalog, onLive }: { catalog: GalleryCatalog; onLi
       .map((artwork) => artwork.id)
   }, [gallery, artworks, spawnLocation])
   const [state, dispatch] = useReducer(visitReducer, initialVisitState, (initial) => {
-    // The local launcher skips the landing page. Pointer lock still needs a click.
-    if (import.meta.env.DEV && directVisit(location.search)) {
+    // A direct visit link skips the landing page. Pointer lock still needs a click.
+    if (directVisit(location.search)) {
       return visitReducer(initial, {
         type: 'start',
         totalArtworks: artworks.length,
@@ -361,7 +361,7 @@ function GalleryApplication({ catalog, onLive }: { catalog: GalleryCatalog; onLi
 
       {['loading', 'ready', 'paused', 'error'].includes(state.mode) && (
         <VisitOverlay
-          mini={import.meta.env.DEV && !!catalog.mini}
+          mini={!!catalog.mini}
           gallery={gallery}
           key={state.mode}
           state={state}

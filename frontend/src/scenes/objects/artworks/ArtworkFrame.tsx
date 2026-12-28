@@ -41,7 +41,7 @@ function ArtworkFrame({
     [artwork.id, artwork.imageUrl, onArtworkReleased],
   )
 
-  const mount = import.meta.env.DEV ? artwork.placement.mount : undefined
+  const mount = artwork.placement.mount
   const [maxWidth, maxHeight] = mount ?? [1.3, 1.55]
   const imageHeight = Math.min(maxHeight, maxWidth / aspectRatio)
   const imageWidth = imageHeight * aspectRatio
@@ -53,7 +53,7 @@ function ArtworkFrame({
 
   return (
     <group scale={artwork.placement.scale}>
-      {import.meta.env.DEV && mount ? (
+      {mount ? (
         <OakFrame width={imageWidth} height={imageHeight} artwork={artwork} active={isTargeted} />
       ) : (
         <>

@@ -1,12 +1,11 @@
 import { lazy, Suspense } from 'react'
 
-// Keep preview links and styling out of the public build.
-const Switcher = import.meta.env.DEV ? lazy(() => import('../../mini/GallerySwitcher')) : null
+const Switcher = lazy(() => import('../../mini/GallerySwitcher'))
 
 export default function GalleryMenu() {
-  return Switcher ? (
+  return (
     <Suspense fallback={null}>
       <Switcher />
     </Suspense>
-  ) : null
+  )
 }

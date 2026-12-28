@@ -6,17 +6,9 @@ import { chromium } from 'playwright'
 const directory = new URL('../dist/assets/', import.meta.url)
 const files = await readdir(directory, { recursive: true })
 for (const file of files) {
-  assert.doesNotMatch(
-    file,
-    /solstice|amber-|mist-|tide-|olive-|mini-modern|mini-luxury|mini-industrial/i,
-  )
   if (!/\.(js|css)$/.test(file)) continue
   const code = await readFile(new URL(file, directory), 'utf8')
-  assert.doesNotMatch(
-    code,
-    /mini-(modern|luxury|industrial|floor|wall)|gallery-switcher|Switch gallery|bench-action|Red Solstice|Sit down|Noora Studies|data-pose|\.movingAllowed/,
-    file,
-  )
+  assert.doesNotMatch(code, /data-pose/, file)
 }
 function chunk(prefix) {
   const entry = files.find((file) => file.startsWith(prefix) && file.endsWith('.js'))
@@ -44,9 +36,19 @@ try {
     const query =
       id === 'direct' ? '?visit=1' : id ? '?sample=' + id + '&visit=1&study=plan&stats=1' : ''
     await page.goto(base + query)
-    const facts = page.locator('.landing__facts strong')
-    await page.getByText('24', { exact: true }).waitFor()
-    assert.deepEqual((await facts.allTextContents()).slice(0, 2), ['06', '24'])
+    const mini = id.startsWith('mini-')
+    const menu = page.getByRole('navigation', { name: 'Switch gallery' })
+    await menu.waitFor()
+    const title = mini ? 'Mini ' + id[5].toUpperCase() + id.slice(6) : 'Main Gallery'
+    assert.equal(await menu.locator('[aria-current]').innerText(), title)
+    assert.equal(await menu.getByRole('link').count(), 3)
+    if (!mini && id !== 'direct') {
+      const facts = page.locator('.landing__facts strong')
+      await page.getByText('24', { exact: true }).waitFor()
+      assert.deepEqual((await facts.allTextContents()).slice(0, 2), ['06', '24'])
+      assert.equal(await page.locator('canvas').count(), 0)
+      await page.getByRole('button', { name: 'Enter gallery' }).click()
+    }
     const counts = await page.evaluate(
       async ([rooms, works]) => {
         const { gallery } = await import(rooms)
@@ -56,13 +58,21 @@ try {
       [chunk('galleryData-'), chunk('mockArtworks-')],
     )
     assert.deepEqual(counts, [6, 5, 24])
-    assert.equal(await page.locator('canvas,.gallery-switcher').count(), 0)
-    await page.getByRole('button', { name: 'Enter gallery' }).click()
     await page.getByRole('button', { name: 'Start exploring' }).click()
     await page.locator('.gallery-crosshair').waitFor()
-    assert.match(await page.getByTestId('gallery-location').innerText(), /Room 01/)
+    const label = await page.getByTestId('gallery-location').innerText()
+    assert.ok(label.includes(mini ? title : 'Room 01'), label)
     assert.equal(await page.locator('canvas[data-pose],.bench-action').count(), 0)
-    console.log('Production', id || 'default', '6 rooms, 5 passages, 24 works, Room 01')
+    if (mini) {
+      await page.keyboard.down('w')
+      await page.locator('[data-seat="available"]').waitFor()
+      await page.keyboard.up('w')
+      await page.keyboard.press('f')
+      await page.locator('[data-seat="seated"]').waitFor()
+      await page.keyboard.press('f')
+      await page.locator('[data-seat="available"]').waitFor()
+    }
+    console.log('Production', id || 'default', label)
   }
   assert.deepEqual(errors, [])
 } finally {

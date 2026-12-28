@@ -22,10 +22,8 @@ export function useGalleryCatalog() {
     const controller = new AbortController()
     void Promise.resolve()
       .then(async () => {
-        if (import.meta.env.DEV) {
-          const mini = sampleId(location.search)
-          if (mini) return (await import('../mini/catalog')).miniCatalog(mini)
-        }
+        const mini = sampleId(location.search)
+        if (mini) return (await import('../mini/catalog')).miniCatalog(mini)
         return createCatalogProvider(
           preview ? { source: 'mock' } : readCatalogConfig(import.meta.env),
         ).load(controller.signal)

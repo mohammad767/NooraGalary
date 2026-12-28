@@ -16,7 +16,9 @@ export function useBench(
   const [seat] = useState(createSeat)
   const { world, rapier } = useRapier()
   const { camera, gl } = useThree()
-  const [measure] = useState(() => new URLSearchParams(location.search).has('stats'))
+  const [measure] = useState(
+    () => import.meta.env.DEV && new URLSearchParams(location.search).has('stats'),
+  )
   const last = useRef<SeatUI>('standing')
   const blocked = useRef(false)
   const pendingSit = useRef(false)
@@ -110,7 +112,7 @@ export function useBench(
           }
         }
       }
-      if (measure)
+      if (import.meta.env.DEV && measure)
         gl.domElement.setAttribute(
           'data-pose',
           JSON.stringify({

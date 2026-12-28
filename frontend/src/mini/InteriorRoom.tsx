@@ -102,7 +102,7 @@ export function InteriorRoom({
   children: ReactNode
   adaptive: boolean
 }) {
-  const view = new URLSearchParams(location.search).get('study') ?? ''
+  const view = import.meta.env.DEV ? (new URLSearchParams(location.search).get('study') ?? '') : ''
   const plan = view === 'plan'
   const interior = useMemo(() => create(), [create])
   const { maps, light, cushion = 0 } = interior

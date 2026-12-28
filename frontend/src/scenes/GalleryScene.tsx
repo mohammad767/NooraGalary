@@ -22,7 +22,7 @@ import GalleryPassage from './objects/GalleryPassage'
 import { createGallerySpawn } from './gallerySpawn'
 import type { TouchInput } from '../controllers/touch/touchInput'
 
-const MiniRoom = import.meta.env.DEV ? lazy(() => import('../mini/MiniRoom')) : null
+const MiniRoom = lazy(() => import('../mini/MiniRoom'))
 interface GallerySceneProps {
   bench?: import('../mini/seat').SeatBridge
   catalog: GalleryCatalog
@@ -127,7 +127,7 @@ function GalleryScene({
   return (
     <>
       <color attach="background" args={['#151515']} />
-      {!(MiniRoom && catalog.mini) && (
+      {!catalog.mini && (
         <>
           {pictures}
           <ambientLight intensity={0.9} />
@@ -158,7 +158,7 @@ function GalleryScene({
         </>
       )}
       <GalleryPhysics>
-        {MiniRoom && catalog.mini ? (
+        {catalog.mini ? (
           <MiniRoom
             key={catalog.mini}
             id={catalog.mini}

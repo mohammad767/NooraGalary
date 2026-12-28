@@ -1,4 +1,5 @@
 import type { CatalogError } from '../../services/catalog/types'
+import GalleryMenu from './GalleryMenu'
 import LandingPage, { Brand } from './LandingPage'
 
 export default function CatalogGate({
@@ -40,6 +41,7 @@ export default function CatalogGate({
     <main className="catalog-gate" id="main-content" aria-labelledby="catalog-gate-title">
       <div className="catalog-gate__brand">
         <Brand />
+        <GalleryMenu />
       </div>
       <section className="visit-dialog catalog-gate__panel">
         <p className="eyebrow">NOORAGALARY / THE COLLECTION</p>

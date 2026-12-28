@@ -170,7 +170,7 @@ export function VisitOverlay({
           <>
             <p>
               {ready
-                ? import.meta.env.DEV && mini
+                ? mini
                   ? touchMode
                     ? 'Walk up to either long side of the bench and face it. Tap Sit down, drag to look around and tap Stand up to walk again.'
                     : 'Face the bench from either long side and press F to sit. Look around with the mouse, use E to inspect a work and press F to stand.'
@@ -233,7 +233,7 @@ export function VisitOverlay({
             {loading ? 'Cancel and return home' : 'Exit to home'}
           </button>
         </div>
-        {import.meta.env.DEV && !loading && <GalleryMenu />}
+        {!loading && <GalleryMenu />}
       </div>
     </div>
   )

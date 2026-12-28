@@ -41,12 +41,9 @@ function SceneHealth({ onError }: { onError: GalleryCanvasProps['onError'] }) {
 }
 
 function GalleryCanvas({ onError, ...sceneProps }: GalleryCanvasProps) {
-  const mini = import.meta.env.DEV && sceneProps.catalog.mini
+  const mini = sceneProps.catalog.mini
   const [seat, setSeat] = useState<SeatUI>('standing')
-  const bridge = useMemo(
-    () => (import.meta.env.DEV && mini ? seatBridge(setSeat) : undefined),
-    [mini],
-  )
+  const bridge = useMemo(() => (mini ? seatBridge(setSeat) : undefined), [mini])
   const options = useMemo(() => readBenchmarkOptions(window.location.search), [])
   const benchmarkStore = useMemo(
     () => (options.enabled ? createBenchmarkStore() : null),
@@ -62,7 +59,7 @@ function GalleryCanvas({ onError, ...sceneProps }: GalleryCanvasProps) {
         camera={{
           position: cameraSpawnPosition,
           rotation: cameraSpawnRotation,
-          fov: mini ? miniFov(location.search) : 50,
+          fov: mini ? miniFov(import.meta.env.DEV ? location.search : '') : 50,
           near: 0.1,
           far: 100,
         }}

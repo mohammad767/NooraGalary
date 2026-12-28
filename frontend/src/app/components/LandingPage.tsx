@@ -107,7 +107,7 @@ function LandingPage({
           </button>
         </nav>
       </header>
-      {import.meta.env.DEV && <GalleryMenu />}
+      <GalleryMenu />
       {onLive && <PreviewNotice onLive={onLive} />}
       <main id="main-content">
         <section className="landing__hero" aria-labelledby="landing-title">
@@ -197,7 +197,9 @@ function LandingPage({
               <figcaption>
                 <span>{featured.title}</span>
                 <span>
-                  {featured.artistName} · {featured.dateDisplay ?? featured.year}
+                  {[featured.artistName, featured.dateDisplay ?? featured.year]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
               </figcaption>
             )}

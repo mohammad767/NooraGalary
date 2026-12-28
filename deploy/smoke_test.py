@@ -15,6 +15,8 @@ class EntryScripts(HTMLParser):
         self.scripts = []
 
     def handle_starttag(self, tag, attrs):
+        if tag == "meta" and dict(attrs).get("name") in {"noora-entry", "noora-engine-worker"}:
+            self.scripts.append(dict(attrs)["content"])
         if tag == "script":
             src = dict(attrs).get("src")
             if src:

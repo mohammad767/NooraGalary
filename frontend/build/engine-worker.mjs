@@ -353,20 +353,37 @@ function installWorker(config) {
 
     // One assembly for multiple requests from the same document/parallel preloads.
     if (!pending.has(url)) {
-      const download = assembleAsset(
-        asset,
-        (piece) =>
-          limit(() =>
-            getPiece(piece, {
-              cache,
-              origin,
-              timeoutMs: asset === config.startup ? 6000 : 25000,
-              onRetry: (attempt, attempts) =>
-                void notify(clientId, { file: asset.label, attempt, attempts }),
+      const read = (piece) =>
+        getPiece(piece, {
+          cache,
+          origin,
+          onRetry: (attempt, attempts) =>
+            void notify(clientId, { file: asset.label, attempt, attempts }),
+        })
+      async function assemble() {
+        if (asset === config.startup) {
+          // Queue the small entry fragments together so one stalled response
+          // never holds up the other downloads. Reassemble in manifest order.
+          const parts = new Map()
+          await Promise.all(
+            asset.parts.map(async (piece) => {
+              parts.set(piece, await read(piece))
+              void notify(clientId, {
+                type: 'noora-startup',
+                count: parts.size,
+                total: asset.parts.length,
+              })
             }),
-          ),
-        (loaded, total) => void notify(clientId, { file: asset.label, loaded, total }),
-      ).catch(async (error) => {
+          )
+          return assembleAsset(asset, (piece) => parts.get(piece))
+        }
+        return assembleAsset(
+          asset,
+          (piece) => limit(() => read(piece)),
+          (loaded, total) => void notify(clientId, { file: asset.label, loaded, total }),
+        )
+      }
+      const download = assemble().catch(async (error) => {
         // Old service workers may survive a deployment/rollback. When a
         // content-hashed fragment is missing, permit exactly one verified
         // direct-file fallback. Never retry a large file on ordinary outages.

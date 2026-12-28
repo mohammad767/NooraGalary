@@ -50,6 +50,7 @@
           if (!path || !('serviceWorker' in navigator)) return
           const sw = navigator.serviceWorker
           const url = new URL(path, location.origin).href
+          sw.addEventListener('message', progress)
           if (sw.controller?.scriptURL === url) return
           await new Promise((resolve) => {
             const finish = () => {
@@ -60,18 +61,31 @@
             const check = () => {
               if (sw.controller?.scriptURL === url) finish()
             }
-            const timer = setTimeout(finish, 8000)
+            const timer = setTimeout(finish, 60000)
             sw.addEventListener('controllerchange', check)
-            sw.register(url, { scope: '/', updateViaCache: 'none' }).then(check, finish)
+            sw.register(url, { scope: '/', updateViaCache: 'none' }).then(
+              (registration) => (registration ? check() : finish()),
+              finish,
+            )
           })
         }
         // Browsers without worker support can still load the original module.
-        const deadline = setTimeout(failed, 45000)
+        function progress({ data }) {
+          if (data?.type === 'noora-startup')
+            note.textContent = `Opening the gallery… ${data.count} / ${data.total}`
+        }
+        const deadline = setTimeout(failed, 170000)
         connect()
           .catch(() => {})
-          .then(() => import(entry))
+          .then(() => {
+            note.textContent = 'Loading gallery files…'
+            return import(entry)
+          })
           .catch(failed)
-          .finally(() => clearTimeout(deadline))
+          .finally(() => {
+            clearTimeout(deadline)
+            navigator.serviceWorker?.removeEventListener('message', progress)
+          })
       }
     </script>
     <script type="module" src="/src/main.tsx"></script>

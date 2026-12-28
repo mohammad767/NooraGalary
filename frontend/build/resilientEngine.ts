@@ -37,7 +37,7 @@ export function resilientEngine(): Plugin {
         for (const module of modules) {
           if (module.type !== 'chunk') continue
           const bytes = readFileSync(join(directory, module.fileName))
-          const pieceBytes = module.isEntry ? 48 * 1024 : PIECE_BYTES
+          const pieceBytes = module.isEntry ? 24 * 1024 : PIECE_BYTES
           const prefix = module.isEntry ? 'startup' : 'engine'
           const parts = []
           for (let offset = 0; offset < bytes.length; offset += pieceBytes) {
@@ -81,7 +81,14 @@ export function resilientEngine(): Plugin {
         const workerFile = `engine-worker-${version}.js`
         writeFileSync(join(directory, workerFile), source)
         const htmlPath = join(directory, 'index.html')
-        const html = readFileSync(htmlPath, 'utf8')
+        const original = readFileSync(htmlPath, 'utf8')
+        // Keep the preload scanner from starting the large entry before the
+        // verified downloader controls this tab. Leave development HTML alone.
+        const html = original.replace(
+          /<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g,
+          (tag, src) => (src === startup.url ? `<meta name="noora-entry" content="${src}">` : tag),
+        )
+        if (html === original) this.error('Cannot defer gallery entry')
         if (!html.includes('</head>')) this.error('Cannot insert engine worker metadata')
         writeFileSync(
           htmlPath,

@@ -171,7 +171,12 @@ try {
 
   await page.goto(origin)
   assert.equal(attempts.size, 0, 'Landing must not fetch any engine pieces')
-  assert.equal(await page.evaluate(() => navigator.serviceWorker.controller), null)
+  await page.getByRole('button', { name: 'Enter gallery' }).first().waitFor()
+  assert.equal(
+    await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL),
+    origin + '/' + workerName,
+  )
+  assert.ok(!requests.includes(release.startup.url), 'Cold start must avoid the large entry')
   await enter(page)
   await ready(page)
   for (const path of [broken, corrupted, unavailable])

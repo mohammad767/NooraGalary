@@ -360,6 +360,7 @@ function installWorker(config) {
             getPiece(piece, {
               cache,
               origin,
+              timeoutMs: asset === config.startup ? 6000 : 25000,
               onRetry: (attempt, attempts) =>
                 void notify(clientId, { file: asset.label, attempt, attempts }),
             }),

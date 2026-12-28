@@ -38,33 +38,41 @@
       </main>
     </div>
     <script>
-      // React replaces this placeholder as soon as the entry bundle runs.
-      // Only a stalled entry needs the verified, small-piece download path.
-      setTimeout(async () => {
+      // Production builds replace Vite's eager module tag with this metadata.
+      const entry = document.querySelector('meta[name="noora-entry"]')?.content
+      if (entry) {
         const note = document.getElementById('noora-startup')
         const path = document.querySelector('meta[name="noora-engine-worker"]')?.content
-        if (!note || !path || !('serviceWorker' in navigator)) return
-        const sw = navigator.serviceWorker
-        const url = new URL(path, location.origin).href
-        if (sw.controller?.scriptURL === url) return
-        try {
-          if (sessionStorage.getItem('noora-recovery') === path) return
-          note.textContent = 'Reconnecting with smaller downloads…'
-          let reloading = false
-          const resume = () => {
-            if (reloading || !note.isConnected || sw.controller?.scriptURL !== url) return
-            reloading = true
-            sw.removeEventListener('controllerchange', resume)
-            sessionStorage.setItem('noora-recovery', path)
-            location.reload()
-          }
-          sw.addEventListener('controllerchange', resume)
-          await sw.register(url, { scope: '/', updateViaCache: 'none' })
-          resume()
-        } catch {
+        const failed = () => {
           note.textContent = 'Connection interrupted. Please reload the gallery.'
         }
-      }, 5000)
+        async function connect() {
+          if (!path || !('serviceWorker' in navigator)) return
+          const sw = navigator.serviceWorker
+          const url = new URL(path, location.origin).href
+          if (sw.controller?.scriptURL === url) return
+          await new Promise((resolve) => {
+            const finish = () => {
+              clearTimeout(timer)
+              sw.removeEventListener('controllerchange', check)
+              resolve()
+            }
+            const check = () => {
+              if (sw.controller?.scriptURL === url) finish()
+            }
+            const timer = setTimeout(finish, 8000)
+            sw.addEventListener('controllerchange', check)
+            sw.register(url, { scope: '/', updateViaCache: 'none' }).then(check, finish)
+          })
+        }
+        // Browsers without worker support can still load the original module.
+        const deadline = setTimeout(failed, 45000)
+        connect()
+          .catch(() => {})
+          .then(() => import(entry))
+          .catch(failed)
+          .finally(() => clearTimeout(deadline))
+      }
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>

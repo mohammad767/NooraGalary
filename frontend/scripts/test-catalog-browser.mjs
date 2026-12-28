@@ -82,12 +82,18 @@ try {
       '--enable-unsafe-swiftshader',
     ],
   })
-  const shell = await browser.newPage()
+  const shell = await browser.newPage({ serviceWorkers: 'block' })
   await shell.route('**/*.js', (route) => route.abort())
   await shell.goto('http://127.0.0.1:' + server.address().port)
-  await shell.getByText('Opening the gallery…').waitFor({ timeout: 5000 })
+  await shell.getByText('Connection interrupted.', { exact: false }).waitFor({ timeout: 15000 })
   assert.equal(await shell.getByRole('link', { name: 'Reload gallery' }).getAttribute('href'), './')
   await shell.close()
+  const direct = await browser.newPage({ serviceWorkers: 'block' })
+  sleeping = true
+  await direct.goto('http://127.0.0.1:' + server.address().port)
+  await direct.getByRole('button', { name: 'Explore the sample exhibition now' }).waitFor()
+  await direct.close()
+  assert.equal(startupParts, 0)
   blockEntry = true
   sleeping = true
   const recovery = await browser.newPage()

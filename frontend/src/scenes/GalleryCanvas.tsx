@@ -1,3 +1,4 @@
+import { miniFov } from '../mini/samples'
 import { Canvas, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
 import { type SeatUI, seatBridge } from '../mini/seat'
@@ -42,7 +43,10 @@ function SceneHealth({ onError }: { onError: GalleryCanvasProps['onError'] }) {
 function GalleryCanvas({ onError, ...sceneProps }: GalleryCanvasProps) {
   const mini = import.meta.env.DEV && sceneProps.catalog.mini
   const [seat, setSeat] = useState<SeatUI>('standing')
-  const bridge = useMemo(() => seatBridge(setSeat), [])
+  const bridge = useMemo(
+    () => (import.meta.env.DEV && mini ? seatBridge(setSeat) : undefined),
+    [mini],
+  )
   const options = useMemo(() => readBenchmarkOptions(window.location.search), [])
   const benchmarkStore = useMemo(
     () => (options.enabled ? createBenchmarkStore() : null),
@@ -58,7 +62,7 @@ function GalleryCanvas({ onError, ...sceneProps }: GalleryCanvasProps) {
         camera={{
           position: cameraSpawnPosition,
           rotation: cameraSpawnRotation,
-          fov: mini ? 74 : 50,
+          fov: mini ? miniFov(location.search) : 50,
           near: 0.1,
           far: 100,
         }}
@@ -84,7 +88,7 @@ function GalleryCanvas({ onError, ...sceneProps }: GalleryCanvasProps) {
           />
         )}
       </Canvas>
-      {mini && sceneProps.controllerEnabled && seat !== 'standing' && (
+      {mini && bridge && sceneProps.controllerEnabled && seat !== 'standing' && (
         <button
           type="button"
           className="bench-action"

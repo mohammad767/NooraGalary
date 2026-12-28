@@ -1,4 +1,5 @@
-import { gallery, slots } from './layout'
+import { galleryFor, slots } from './layout.ts'
+import type { MiniId } from './samples.ts'
 import type { GalleryCatalog } from '../services/catalog/types'
 const works = [
   ['solstice', 'Red Solstice', 'A rust sun above overlapping ridges of slate and clay.'],
@@ -7,22 +8,26 @@ const works = [
   ['tide', 'Breakwater', 'Foam interrupts the deep blue of a rocky coast.'],
   ['olive', 'Olive Valley', 'A ribbon of gold threads through the green foothills.'],
 ]
-export const catalog: GalleryCatalog = {
-  mini: true,
-  gallery,
-  artists: [{ id: 'studio', name: 'Noora Studies' }],
-  artworks: works.map(([id, title, description], i) => ({
-    id,
-    title,
-    description,
-    artistName: 'Noora Studies',
-    medium: 'Generative digital painting',
-    imageUrl: new URL(`./paintings/${id}.webp`, import.meta.url).href,
-    placement: {
-      roomId: gallery.spawnRoomId,
-      scale: 1,
-      ...slots[i],
-      mount: [slots[i].width, slots[i].height],
-    },
-  })),
+export function miniCatalog(mini: MiniId): GalleryCatalog {
+  const gallery = galleryFor(mini)
+  return {
+    mini,
+    gallery,
+    artists: [{ id: 'studio', name: 'Noora Studies' }],
+    artworks: works.map(([id, title, description], i) => ({
+      id,
+      title,
+      description,
+      artistName: 'Noora Studies',
+      medium: 'Generative digital painting',
+      imageUrl: new URL(`./paintings/${id}.webp`, import.meta.url).href,
+      placement: {
+        roomId: gallery.spawnRoomId,
+        scale: 1,
+        position: [...slots[i].position],
+        rotation: [...slots[i].rotation],
+        mount: [slots[i].width, slots[i].height],
+      },
+    })),
+  }
 }

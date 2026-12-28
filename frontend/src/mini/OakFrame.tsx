@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useContext } from 'react'
-import { plaque, OakContext } from './finishes'
+import { plaque, FrameContext } from './finishes'
 import type { Artwork } from '../features/artworks/types/artwork.types'
 export default function OakFrame({
   width: w,
@@ -12,7 +12,7 @@ export default function OakFrame({
   artwork: Artwork
   active: boolean
 }) {
-  const maps = useContext(OakContext)!
+  const maps = useContext(FrameContext)!
   const label = useMemo(() => plaque(artwork.title, artwork.artistName), [artwork])
   useEffect(() => () => label.dispose(), [label])
   return (
@@ -22,7 +22,7 @@ export default function OakFrame({
         <meshBasicMaterial
           map={maps.shade}
           transparent
-          opacity={0.36}
+          opacity={0.46}
           depthWrite={false}
           toneMapped={false}
         />
@@ -34,23 +34,23 @@ export default function OakFrame({
       {[-1, 1].map((s) => (
         <group key={s}>
           <mesh
-            position={[0, s * (h / 2 + 0.019), 0.036]}
+            position={[0, s * (h / 2 + 0.019), 0.034]}
             geometry={maps.bar}
-            scale={[w + 0.064, 0.026, 0.084]}
-            material={maps.oak}
+            scale={[w + 0.064, 0.026, 0.102]}
+            material={maps.frame}
           />
           <mesh
-            position={[s * (w / 2 + 0.019), 0, 0.036]}
+            position={[s * (w / 2 + 0.019), 0, 0.034]}
             rotation={[0, 0, Math.PI / 2]}
             geometry={maps.bar}
-            scale={[h + 0.012, 0.026, 0.084]}
-            material={maps.oak}
+            scale={[h + 0.012, 0.026, 0.102]}
+            material={maps.frame}
           />
         </group>
       ))}
-      <mesh position={[w / 2 + 0.155, -h / 2 + 0.098, -0.011]}>
-        <boxGeometry args={[0.156, 0.059, 0.014]} />
-        <meshBasicMaterial map={label} color={active ? '#ffcd87' : '#ece7df'} toneMapped={false} />
+      <mesh position={[w / 2 + 0.148, -h / 2 + 0.098, -0.011]}>
+        <boxGeometry args={[0.183, 0.069, 0.014]} />
+        <meshBasicMaterial map={label} color={active ? '#fff4dc' : '#f1ede4'} toneMapped={false} />
       </mesh>
     </>
   )

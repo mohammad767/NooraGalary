@@ -26,6 +26,8 @@ export function useBench(
     const request = () => {
       const player = body.current,
         shape = collider.current
+      // The DOM overlay can open before the next 3D frame disables input.
+      if (document.querySelector('[aria-modal="true"]')) return
       if (!active || !player || !shape || (!touch && document.pointerLockElement !== gl.domElement))
         return
       if (seat.phase === 'standing' && last.current === 'available') {

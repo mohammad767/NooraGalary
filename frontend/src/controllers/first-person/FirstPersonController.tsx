@@ -35,6 +35,8 @@ import {
 import { calculateLookAngles, syncFirstPersonCamera } from '../utils/cameraLook'
 import type { FirstPersonControllerProps } from './types'
 
+const useSeatControl = import.meta.env.DEV ? useBench : () => undefined
+
 function FirstPersonController({
   enabled = true,
   bench,
@@ -66,7 +68,7 @@ function FirstPersonController({
   )
 
   const inputRef = useFirstPersonInput(!touchInput && isLocked)
-  const { seat, update } = useBench(
+  const control = useSeatControl(
     bench,
     enabled && !!(touchInput || isLocked),
     touchInput,
@@ -144,7 +146,7 @@ function FirstPersonController({
 
     if (!body || !collider || !characterController) return
 
-    if (bench && !seat.movingAllowed) {
+    if (import.meta.env.DEV && control && !control.seat.movingAllowed) {
       verticalVelocity.current = 0
       return
     }
@@ -204,7 +206,8 @@ function FirstPersonController({
       pitch.current = next.pitch
     }
     syncFirstPersonCamera(camera, eyeAnchor, yaw.current, pitch.current)
-    if (bench) {
+    if (import.meta.env.DEV && control) {
+      const { seat, update } = control
       const wasWalking = seat.movingAllowed
       update(dt, yaw.current, pitch.current)
       if (!wasWalking || !seat.movingAllowed) {

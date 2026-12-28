@@ -1,5 +1,4 @@
-import { oakSet, OakContext } from '../mini/finishes'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, useCallback, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { getArtworksForRoom } from '../features/artworks/utils/artworkPlacement'
 import type { GalleryCatalog } from '../services/catalog/types'
@@ -17,13 +16,13 @@ import GalleryArtworks from './objects/artworks/GalleryArtworks'
 import FirstPersonController from '../controllers/first-person/FirstPersonController'
 import GalleryPhysics from './physics/GalleryPhysics'
 import GalleryRoom from './objects/GalleryRoom'
-import MiniRoom from '../mini/MiniRoom'
-import { colliders } from '../mini/layout'
+
 import GalleryRoomColliders from './objects/GalleryRoomColliders'
 import GalleryPassage from './objects/GalleryPassage'
 import { createGallerySpawn } from './gallerySpawn'
 import type { TouchInput } from '../controllers/touch/touchInput'
 
+const MiniRoom = import.meta.env.DEV ? lazy(() => import('../mini/MiniRoom')) : null
 interface GallerySceneProps {
   bench?: import('../mini/seat').SeatBridge
   catalog: GalleryCatalog
@@ -109,21 +108,28 @@ function GalleryScene({
     [onLocationChange],
   )
   const mountedRooms = getMountedRoomIds(gallery, location)
-  const oak = useMemo(() => (import.meta.env.DEV && bench ? oakSet() : null), [bench])
-  useEffect(
-    () => () => {
-      if (oak) Object.values(oak).forEach((obj) => obj.dispose())
-    },
-    [oak],
-  )
-
+  const pictures = roomParts
+    .filter(({ room }) => mountedRooms.includes(room.id))
+    .map(({ room, artworks }) => (
+      <GalleryArtworks
+        key={room.id}
+        roomId={room.id}
+        strategy={strategy}
+        origin={room.center}
+        artworks={artworks}
+        enabled={controllerEnabled && location.kind === 'room' && location.roomId === room.id}
+        touchInput={touchInput}
+        onSelect={onArtworkSelect}
+        onArtworkSettled={onArtworkSettled}
+        onArtworkReleased={onArtworkReleased}
+      />
+    ))
   return (
-    <OakContext.Provider value={oak}>
+    <>
       <color attach="background" args={['#151515']} />
-      {import.meta.env.DEV && bench ? (
-        <MiniRoom adaptive={!!touchInput && controllerEnabled} />
-      ) : (
+      {!(MiniRoom && catalog.mini) && (
         <>
+          {pictures}
           <ambientLight intensity={0.9} />
           <directionalLight position={[0, 4, 3]} intensity={1.35} />
 
@@ -151,25 +157,18 @@ function GalleryScene({
           ))}
         </>
       )}
-      {roomParts
-        .filter(({ room }) => mountedRooms.includes(room.id))
-        .map(({ room, artworks }) => (
-          <GalleryArtworks
-            key={room.id}
-            roomId={room.id}
-            strategy={strategy}
-            origin={room.center}
-            artworks={artworks}
-            enabled={controllerEnabled && location.kind === 'room' && location.roomId === room.id}
-            touchInput={touchInput}
-            onSelect={onArtworkSelect}
-            onArtworkSettled={onArtworkSettled}
-            onArtworkReleased={onArtworkReleased}
-          />
-        ))}
-
       <GalleryPhysics>
-        <GalleryRoomColliders parts={import.meta.env.DEV && bench ? colliders : colliderParts} />
+        {MiniRoom && catalog.mini ? (
+          <MiniRoom
+            key={catalog.mini}
+            id={catalog.mini}
+            adaptive={!!touchInput && controllerEnabled}
+          >
+            {pictures}
+          </MiniRoom>
+        ) : (
+          <GalleryRoomColliders parts={colliderParts} />
+        )}
         <FirstPersonController
           enabled={controllerEnabled}
           bench={bench}
@@ -182,7 +181,7 @@ function GalleryScene({
         />
         <LocationTracker gallery={gallery} onChange={handleLocation} />
       </GalleryPhysics>
-    </OakContext.Provider>
+    </>
   )
 }
 

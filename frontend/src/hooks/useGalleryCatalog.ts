@@ -1,3 +1,4 @@
+import { sampleId } from '../mini/samples'
 import { useCallback, useEffect, useState } from 'react'
 import { createCatalogProvider, readCatalogConfig } from '../services/catalog/provider'
 import { CatalogError, type GalleryCatalog } from '../services/catalog/types'
@@ -21,11 +22,10 @@ export function useGalleryCatalog() {
     const controller = new AbortController()
     void Promise.resolve()
       .then(async () => {
-        if (
-          import.meta.env.DEV &&
-          new URLSearchParams(location.search).get('sample') === 'mini-modern'
-        )
-          return (await import('../mini/catalog')).catalog
+        if (import.meta.env.DEV) {
+          const mini = sampleId(location.search)
+          if (mini) return (await import('../mini/catalog')).miniCatalog(mini)
+        }
         return createCatalogProvider(
           preview ? { source: 'mock' } : readCatalogConfig(import.meta.env),
         ).load(controller.signal)

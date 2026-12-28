@@ -7,7 +7,7 @@ export interface Artist {
 }
 
 export interface GalleryCatalog {
-  mini?: boolean
+  mini?: import('../../mini/samples').MiniId
   gallery: GalleryDefinition
   artworks: Artwork[]
   artists: Artist[]

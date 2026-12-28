@@ -1,9 +1,12 @@
+import { miniCatalog } from '../src/mini/catalog.ts'
+import { directVisit, sampleId, titles, miniFov, type MiniId } from '../src/mini/samples.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { gallery, slots, colliders, bench } from '../src/mini/layout.ts'
+import { galleryFor, slots, colliders, bench } from '../src/mini/layout.ts'
 import { canSit, createSeat, safeReturn, seatBridge } from '../src/mini/seat.ts'
 import { calculateLookAngles } from '../src/controllers/utils/cameraLook.ts'
 import { MAX_LOOK_ANGLE } from '../src/controllers/first-person/constants.ts'
+const gallery = galleryFor('mini-modern')
 const start = { x: 0, y: 0.91, z: 0.65 }
 
 test('one Mini room, five distinct slots, four side works and a central bench', () => {
@@ -95,3 +98,60 @@ test('look remains unbounded in both horizontal directions with natural pitch li
     assert.equal(pitch, sign * MAX_LOOK_ANGLE)
   }
 })
+test('only explicit Mini IDs activate a sample and study controls stay local', () => {
+  for (const query of [
+    '',
+    '?visit=1',
+    '?sample=',
+    '?sample=unknown',
+    '?sample=constructor',
+    '?sample=__proto__',
+    '?sample=Mini-Modern',
+  ])
+    assert.equal(sampleId(query), undefined)
+  assert.equal(miniFov('?visit=1&fov=60'), 74)
+  assert.equal(miniFov('?study=entry&fov=60'), 60)
+  assert.equal(miniFov('?study=entry&fov=90'), 74)
+})
+test('direct entry accepts the main gallery and known samples only', () => {
+  assert.ok(directVisit('?visit=1'))
+  for (const id of Object.keys(titles)) {
+    assert.ok(directVisit('?sample=' + id + '&visit=1'))
+    assert.equal(directVisit('?sample=' + id), false)
+  }
+  for (const query of ['', '?sample=&visit=1', '?sample=unknown&visit=1', '?visit=0'])
+    assert.equal(directVisit(query), false)
+})
+for (const id of Object.keys(titles) as MiniId[]) {
+  test(id + ' keeps the same ordered collection, layout and isolated visit state', () => {
+    assert.equal(sampleId('?visit=1&sample=' + id), id)
+    const first = miniCatalog(id)
+    assert.deepEqual(
+      [first.mini, first.gallery.id, first.gallery.rooms[0].id, first.gallery.spawnRoomId],
+      [id, id, id, id],
+    )
+    assert.equal(first.gallery.rooms.length, 1)
+    assert.equal(first.gallery.passages.length, 0)
+    assert.deepEqual(
+      first.artworks.map((a) => a.id),
+      ['solstice', 'amber', 'mist', 'tide', 'olive'],
+    )
+    for (const [i, a] of first.artworks.entries()) {
+      assert.equal(a.placement.roomId, id)
+      assert.deepEqual(a.placement.position, slots[i].position)
+      assert.deepEqual(a.placement.mount, [slots[i].width, slots[i].height])
+      assert.ok(a.imageUrl.endsWith('/' + a.id + '.webp'))
+      assert.ok(colliders.find((p) => p.id === 'frame-' + i))
+    }
+    const a = createSeat(),
+      b = createSeat()
+    assert.ok(a.sit(start))
+    a.tick(0.5, true, false)
+    assert.equal(a.phase, 'seated')
+    assert.equal(b.phase, 'standing')
+    first.artworks[0].placement.position[1] = 0
+    assert.equal(miniCatalog(id).artworks[0].placement.position[1], 1.75)
+    a.reset()
+    assert.equal(a.origin, null)
+  })
+}

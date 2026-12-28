@@ -33,6 +33,7 @@ function GalleryArtworks({
   const artworksGroupRef = useRef<Group>(null)
   const hoveredArtworkId = useArtworkRaycast({
     targetGroup: artworksGroupRef,
+    deferInspect: import.meta.env.DEV && !!artworks[0]?.placement.mount,
     enabled,
     touchInput,
     onSelect,

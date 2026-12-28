@@ -10,6 +10,7 @@ import {
 } from 'react'
 import ArtworkInfoPanel from '../features/artworks/components/ArtworkInfoPanel'
 import { useGalleryCatalog } from '../hooks/useGalleryCatalog'
+import { directVisit } from '../mini/samples'
 import type { GalleryCatalog } from '../services/catalog/types'
 import CatalogGate from './components/CatalogGate'
 import { getMountedRoomIds } from '../features/gallery/galleryLayout'
@@ -79,11 +80,7 @@ function GalleryApplication({ catalog, onLive }: { catalog: GalleryCatalog; onLi
   }, [gallery, artworks, spawnLocation])
   const [state, dispatch] = useReducer(visitReducer, initialVisitState, (initial) => {
     // The local launcher skips the landing page. Pointer lock still needs a click.
-    if (
-      import.meta.env.DEV &&
-      catalog.mini &&
-      new URLSearchParams(location.search).get('visit') === '1'
-    ) {
+    if (import.meta.env.DEV && directVisit(location.search)) {
       return visitReducer(initial, {
         type: 'start',
         totalArtworks: artworks.length,
@@ -364,6 +361,7 @@ function GalleryApplication({ catalog, onLive }: { catalog: GalleryCatalog; onLi
 
       {['loading', 'ready', 'paused', 'error'].includes(state.mode) && (
         <VisitOverlay
+          mini={import.meta.env.DEV && !!catalog.mini}
           gallery={gallery}
           key={state.mode}
           state={state}

@@ -1,4 +1,5 @@
 import { useDialogFocus } from '../../hooks/useDialogFocus'
+import GalleryMenu from './GalleryMenu'
 import { getInitialLoadProgress, type VisitState } from '../../features/visit/visitState'
 import type { GalleryDefinition } from '../../features/gallery/gallery.types'
 import type { GalleryCatalog } from '../../services/catalog/types'
@@ -58,6 +59,7 @@ export function ControlsGuide({ touchMode = false }: { touchMode?: boolean } = {
 }
 
 interface OverlayProps {
+  mini?: boolean
   gallery: GalleryDefinition
   state: VisitState
   touchMode?: boolean
@@ -73,6 +75,7 @@ interface OverlayProps {
 }
 
 export function VisitOverlay({
+  mini,
   gallery,
   state,
   touchMode = false,
@@ -167,7 +170,7 @@ export function VisitOverlay({
           <>
             <p>
               {ready
-                ? import.meta.env.DEV && gallery.id === 'mini-modern'
+                ? import.meta.env.DEV && mini
                   ? touchMode
                     ? 'Walk up to either long side of the bench and face it. Tap Sit down, drag to look around and tap Stand up to walk again.'
                     : 'Face the bench from either long side and press F to sit. Look around with the mouse, use E to inspect a work and press F to stand.'
@@ -230,6 +233,7 @@ export function VisitOverlay({
             {loading ? 'Cancel and return home' : 'Exit to home'}
           </button>
         </div>
+        {import.meta.env.DEV && !loading && <GalleryMenu />}
       </div>
     </div>
   )

@@ -4,24 +4,26 @@ import type {
   GalleryDefinition,
 } from '../features/gallery/gallery.types.ts'
 
-export const room = {
-  id: 'mini-modern',
+import { titles, type MiniId } from './samples.ts'
+const room = {
   number: '1',
-  title: 'Mini Modern',
   center: [0, 0, 0] as Position3,
   width: 6,
   length: 8,
   height: 3.7,
   theme: { wall: '#f6efe8', floor: '#dfd1c5', ceiling: '#eee6db', light: '#fff7ed' },
 }
-export const gallery: GalleryDefinition = {
-  id: room.id,
-  title: 'Mini Modern',
-  spawnRoomId: room.id,
-  spawnLocalXZ: [0, 3.98],
-  spawnYaw: 0,
-  rooms: [room],
-  passages: [],
+export function galleryFor(id: MiniId): GalleryDefinition {
+  const title = titles[id]
+  return {
+    id,
+    title,
+    spawnRoomId: id,
+    spawnLocalXZ: [0, 3.98],
+    spawnYaw: 0,
+    rooms: [{ ...room, center: [...room.center], theme: { ...room.theme }, id, title }],
+    passages: [],
+  }
 }
 export const bench = { width: 2.1, depth: 0.48, height: 0.45, top: 0.095, eye: 1.2 }
 export const door = { width: 1.86, height: 2.55, depth: 1.55 }
@@ -46,7 +48,7 @@ export const slots = [
   side(1, 0.08),
   side(1, -2.42),
 ]
-const part = (
+export const part = (
   id: string,
   center: Position3,
   size: Position3,
@@ -71,6 +73,13 @@ export const shell = [
   ]),
 ]
 export const colliders = [
+  ...slots.map(({ position: [x, y, z], width, height }, i) =>
+    part(
+      'frame-' + i,
+      x ? [x - Math.sign(x) * 0.035, y, z] : [x, y, z + 0.035],
+      x ? [0.11, height + 0.064, width + 0.064] : [width + 0.064, height + 0.064, 0.11],
+    ),
+  ),
   ...shell,
   part('roof', [0, H + 0.06, 0], [X * 2, 0.12, Z * 2], 'ceiling'),
   part('bench', [0, bench.height / 2, 0], [bench.width, bench.height, bench.depth]),

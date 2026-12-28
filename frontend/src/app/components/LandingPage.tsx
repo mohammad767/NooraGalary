@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import GalleryMenu from './GalleryMenu'
 import type { GalleryDefinition } from '../../features/gallery/gallery.types'
 import type { Artwork } from '../../features/artworks/types/artwork.types'
 
@@ -106,6 +107,7 @@ function LandingPage({
           </button>
         </nav>
       </header>
+      {import.meta.env.DEV && <GalleryMenu />}
       {onLive && <PreviewNotice onLive={onLive} />}
       <main id="main-content">
         <section className="landing__hero" aria-labelledby="landing-title">

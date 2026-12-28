@@ -6,6 +6,7 @@ import type { TouchInput } from '../../touch/touchInput'
 const MAX_ARTWORK_INTERACTION_DISTANCE = 6
 
 interface UseArtworkRaycastOptions {
+  deferInspect?: boolean
   targetGroup: RefObject<Group | null>
   enabled: boolean
   touchInput?: TouchInput
@@ -29,12 +30,14 @@ function findArtworkId(object: Object3D): string | null {
 }
 
 function useArtworkRaycast({
+  deferInspect,
   targetGroup,
   enabled,
   touchInput,
   onSelect,
 }: UseArtworkRaycastOptions) {
   const { camera, gl } = useThree()
+  const pending = useRef(false)
   const raycaster = useMemo(() => new Raycaster(), [])
   const screenCenter = useMemo(() => new Vector2(0, 0), [])
   const hoveredArtworkRef = useRef<string | null>(null)
@@ -63,6 +66,10 @@ function useArtworkRaycast({
       }
     }
 
+    if (pending.current) {
+      pending.current = false
+      if (nextArtworkId) onSelect(nextArtworkId)
+    }
     if (hoveredArtworkRef.current !== nextArtworkId) {
       hoveredArtworkRef.current = nextArtworkId
       setHoveredArtworkId(nextArtworkId)
@@ -70,10 +77,12 @@ function useArtworkRaycast({
   }, 0)
 
   useEffect(() => {
+    pending.current = false
     if (!enabled) return
     if (touchInput) {
       return touchInput.subscribeInspect(() => {
-        if (hoveredArtworkRef.current) onSelect(hoveredArtworkRef.current)
+        if (deferInspect) pending.current = true
+        else if (hoveredArtworkRef.current) onSelect(hoveredArtworkRef.current)
       })
     }
 
@@ -82,6 +91,12 @@ function useArtworkRaycast({
         return
       }
 
+      // In a Mini the last input may still be waiting for the seated camera update.
+      if (deferInspect) {
+        pending.current = true
+        event.preventDefault()
+        return
+      }
       const artworkId = hoveredArtworkRef.current
 
       if (!artworkId) return
@@ -95,7 +110,7 @@ function useArtworkRaycast({
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [enabled, gl.domElement, onSelect, touchInput])
+  }, [deferInspect, enabled, gl.domElement, onSelect, touchInput])
 
   return hoveredArtworkId
 }

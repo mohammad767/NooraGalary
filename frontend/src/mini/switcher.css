@@ -1,0 +1,79 @@
+.gallery-switcher {
+  --selected: #354d3e;
+  --label: #655e51;
+  --line: #c9c1ae;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem 1.5rem;
+  padding: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.gallery-switcher strong {
+  color: var(--label);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.gallery-switcher div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+}
+.gallery-switcher :is(a, span) {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  padding: 0.45rem 0.8rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: center;
+}
+.gallery-switcher a:is(:hover, :focus-visible) {
+  border-color: currentColor;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.gallery-switcher span {
+  color: #fff;
+  background: var(--selected);
+  border-color: var(--selected);
+}
+.visit-dialog:has(.gallery-switcher) {
+  padding-block: 1.25rem;
+}
+.visit-dialog:has(.gallery-switcher) .controls-guide {
+  gap: 0.45rem;
+  padding-block: 0.7rem;
+}
+.visit-dialog:has(.gallery-switcher) .visit-dialog__actions {
+  margin-top: 1rem;
+}
+.visit-dialog .gallery-switcher {
+  --selected: #ddc6a7;
+  --label: #ddc6a7;
+  --line: #77684e;
+  margin-top: 0.65rem;
+  padding: 0.75rem 0 0;
+  border-top: 1px solid var(--line);
+  border-bottom: none;
+}
+.visit-dialog .gallery-switcher span {
+  color: #24251e;
+}
+.visit-dialog .gallery-switcher div {
+  grid-template-columns: repeat(2, 1fr);
+  width: 100%;
+}
+@media (max-width: 640px) {
+  .gallery-switcher div {
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+  }
+  .gallery-switcher :is(a, span) {
+    padding-inline: 0.25rem;
+    font-size: 0.8rem;
+  }
+}

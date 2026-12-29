@@ -1,17 +1,54 @@
 # NooraGalary
 
-An immersive 3D virtual art gallery where visitors can explore artworks through a first-person navigation experience.
+An interactive 3D art gallery with a Django REST API and a browser-based React/Three.js visitor experience. The same catalog drives both first-person navigation and the searchable, accessible 2D collection.
 
-[Visit the gallery](https://noora-gallery-web.onrender.com/) · [Inspect the JSON snapshot](https://noora-gallery.onrender.com/api/v1/galleries/noora-gallery/snapshot/)
+[Open the public gallery](https://noora-gallery-web.onrender.com/) · [Public snapshot API](https://noora-gallery.onrender.com/api/v1/galleries/noora-gallery/snapshot/) · [API contract](docs/api/phase-7-gallery-api.md)
+
+## At a glance
+
+| Visitor experience | Engineering |
+| --- | --- |
+| Six-room, three-level sample exhibition with 24 artworks | Data-driven room layouts, staircase geometry, collision handling and artwork placement |
+| Desktop first-person controls and mobile touch controls | React, TypeScript, Three.js, React Three Fiber and Rapier physics |
+| Searchable collection and artwork details without WebGL | Django REST Framework, PostgreSQL and S3-compatible media |
+| Explicit bundled sample exhibition when offered | Validated catalog snapshot, per-artwork error isolation, deferred engine loading and recoverable downloads |
+
+This is a published MVP and portfolio demo, not an uptime-guaranteed commercial deployment. The hosted backend may cold-start after inactivity. If the landing page offers **Explore the sample exhibition now**, that option opens the bundled 24-work sample; it is clearly labeled as sample content and does not replace the live database. **Return to live gallery** retries the live catalog.
+
+<details>
+<summary>Example artwork in the bundled exhibition</summary>
+
+![Irises by Vincent van Gogh, a bundled sample artwork](frontend/public/assets/artworks/met-436528.webp)
+
+*Irises*, Vincent van Gogh, 1890 — The Metropolitan Museum of Art, Open Access (CC0). This is an example of a catalog image, not a screenshot of the interface. See [artwork sources and rights](docs/artwork-assets.md).
+
+</details>
+
+## Try locally in mock mode
+
+No database, account or API credentials are required for the default frontend sample. Use Node.js 24 LTS or newer (the frontend CI pins Node.js 26), npm and Git.
+
+```bash
+git clone https://github.com/mohammad767/NooraGalary.git
+cd NooraGalary/frontend
+npm ci
+npm run dev
+```
+
+Open the URL Vite prints (usually [http://localhost:5173](http://localhost:5173)), choose **Browse collection** or **Enter gallery**, and use the desktop or touch controls. For a full local Django/PostgreSQL setup, see [Full-stack development](#full-stack-development--django--postgresql).
 
 ## How the gallery reaches the browser
 
 ```mermaid
 flowchart LR
-  A[Studio editor] --> B[Django admin]
-  B --> C[(PostgreSQL)]
-  C --> D[Snapshot API]
-  D --> E[React and Three.js]
+  Visitor --> UI["React / Three.js"]
+  UI -->|"GET snapshot"| API["Django REST API"]
+  Editor --> Admin["Django Admin"]
+  Admin --> DB[("PostgreSQL")]
+  API --> DB
+  Admin --> Media["S3-compatible artwork storage"]
+  UI -->|"Artwork images"| Media
+  UI -->|"Explicit sample mode"| Sample["Bundled sample catalog and images"]
 ```
 
 An artwork describes a painting. A placement assigns it to a room with a position, rotation and scale. Moving a painting changes the placement while preserving its catalog entry. Passages connect pairs of rooms, so the same snapshot describes both navigation and display.
@@ -24,7 +61,9 @@ Development is organized into phases. The implementation includes a first-person
 
 ## Project Status
 
-**Current development stage:** Phase 8 — the public gallery and Noora Studio are online. The owner accepted 3D entry on their connection at [PR #14](https://github.com/mohammad767/NooraGalary/pull/14) (`12f3d61`). The public backend is [PR #15](https://github.com/mohammad767/NooraGalary/pull/15) (`69f8d2a`, 2026-12-23), with post-release validation, login protection and conditional caching. The public frontend includes [PR #16](https://github.com/mohammad767/NooraGalary/pull/16) (mobile touch controls) and [PR #17](https://github.com/mohammad767/NooraGalary/pull/17) (`63e32ae`, scoped native long-press suppression), while preserving desktop controls. The updated engine fragments and API health were verified live; physical phone acceptance remains separate.
+The project documentation records the hosted release and verification results below. They are dated evidence, not a live uptime guarantee.
+
+**Release history:** Phase 8 introduced the public gallery and Noora Studio. The owner accepted 3D entry on their connection at [PR #14](https://github.com/mohammad767/NooraGalary/pull/14) (`12f3d61`). The public backend is [PR #15](https://github.com/mohammad767/NooraGalary/pull/15) (`69f8d2a`, 2026-12-23), with post-release validation, login protection and conditional caching. The public frontend includes [PR #16](https://github.com/mohammad767/NooraGalary/pull/16) (mobile touch controls) and [PR #17](https://github.com/mohammad767/NooraGalary/pull/17) (`63e32ae`, scoped native long-press suppression), while preserving desktop controls. The updated engine fragments and API health were verified live; physical phone acceptance remains separate.
 
 - [Live gallery (Render Static)](https://noora-gallery-web.onrender.com/)
 - [Noora Studio (Django Admin)](https://noora-gallery.onrender.com/admin/)
@@ -262,6 +301,8 @@ VITE_GALLERY_DATA_SOURCE=api
 VITE_GALLERY_API_BASE_URL=http://localhost:8000/api/v1/
 VITE_GALLERY_ID=noora-gallery
 ```
+
+When using the public-demo build, the optional `VITE_GALLERY_DEMO_PREVIEW=true` enables an explicitly labeled sample choice; API mode does not silently replace live content. The sample and live catalogs remain separate.
 
 Restart Vite after changing the environment file; production values are set at build time. The frontend makes one public GET to `/api/v1/galleries/noora-gallery/snapshot/`. See the [API contract](docs/api/phase-7-gallery-api.md) and [full 24-artwork seed JSON](docs/api/gallery-snapshot.example.json).
 

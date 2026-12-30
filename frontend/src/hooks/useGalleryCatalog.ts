@@ -1,3 +1,4 @@
+import { getJson } from '../services/catalog/apiClient'
 import { sampleId } from '../mini/samples'
 import { decodeGallerySnapshot } from '../services/catalog/galleryService'
 import { useCallback, useEffect, useState } from 'react'
@@ -25,6 +26,59 @@ export function useGalleryCatalog() {
 
   useEffect(() => {
     const controller = new AbortController()
+    let poll: number | undefined
+    let deadline: number | undefined
+    let pending: AbortController | undefined
+    let channel: BroadcastChannel | undefined
+    let check: ((signal: AbortSignal) => Promise<number | null>) | undefined
+
+    function schedule() {
+      if (controller.signal.aborted) return
+      poll = window.setTimeout(() => {
+        if (!document.hidden) void validate().catch(close)
+      }, 30000)
+    }
+
+    async function validate() {
+      if (!check || controller.signal.aborted) return
+      window.clearTimeout(poll)
+      pending?.abort()
+      pending = new AbortController()
+      const { signal } = pending
+      const start = performance.now()
+      try {
+        const remaining = await check(signal)
+        if (signal.aborted) return
+        window.clearTimeout(deadline)
+        if (remaining !== null) {
+          const delay = remaining - (performance.now() - start)
+          if (!Number.isFinite(delay) || delay <= 0) return close()
+          if (delay <= 2147483647) deadline = window.setTimeout(close, delay)
+        }
+        if (!document.hidden) document.documentElement.hidden = false
+        schedule()
+      } catch (error) {
+        if (!signal.aborted) throw error
+      }
+    }
+    function close() {
+      if (controller.signal.aborted) return
+      controller.abort()
+      window.clearTimeout(poll)
+      window.clearTimeout(deadline)
+      pending?.abort()
+      setState({
+        status: 'error',
+        error: new CatalogError('http', 'Exhibition unavailable.'),
+        preview,
+      })
+      document.documentElement.hidden = false
+    }
+    function visible() {
+      if (!check || controller.signal.aborted) return
+      document.documentElement.hidden = true
+      if (!document.hidden) void validate().catch(close)
+    }
     const hide = () => {
       document.documentElement.hidden = true
     }
@@ -43,13 +97,32 @@ export function useGalleryCatalog() {
             const pk = params.get('preview')
             if (!pk || !/^\d+$/.test(pk) || params.has('sample') || params.has('exhibition'))
               throw new CatalogError('configuration', 'Invalid preview.')
-            const res = await fetch('/api/v1/studio/preview/' + pk + '/', {
+            if (typeof BroadcastChannel !== 'undefined') {
+              channel = new BroadcastChannel('noora-session')
+              channel.onmessage = close
+            }
+            const url = '/api/v1/studio/preview/' + pk + '/'
+            const res = await fetch(url, {
               cache: 'no-store',
               signal: controller.signal,
             })
             if (!res.ok) throw new CatalogError('http', 'Private preview unavailable.')
             const payload = await res.json()
-            return decodeGallerySnapshot(payload, location.origin, payload.gallery.id)
+            const catalog = decodeGallerySnapshot(payload, location.origin, payload.gallery.id)
+            controller.signal.throwIfAborted()
+            check = async (signal) => {
+              const result = await fetch(url, {
+                method: 'HEAD',
+                cache: 'no-store',
+                redirect: 'error',
+                signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+              })
+              if (!result.ok) throw new CatalogError('http', 'Private preview unavailable.')
+              return null
+            }
+            schedule()
+            document.addEventListener('visibilitychange', visible)
+            return catalog
           }
           const ids = params.getAll('exhibition')
           if (
@@ -58,14 +131,24 @@ export function useGalleryCatalog() {
             !/^[a-z0-9][a-z0-9-]{0,119}$/.test(ids[0])
           )
             throw new CatalogError('configuration', 'Invalid exhibition link.')
-          const catalog = await createCatalogProvider(
-            readCatalogConfig({
-              VITE_GALLERY_DATA_SOURCE: 'api',
-              VITE_GALLERY_ID: ids[0],
-              VITE_GALLERY_API_BASE_URL: import.meta.env.VITE_GALLERY_API_BASE_URL || '/api/v1/',
-              VITE_GALLERY_API_TIMEOUT_MS: import.meta.env.VITE_GALLERY_API_TIMEOUT_MS,
-            }),
-          ).load(controller.signal)
+          const config = readCatalogConfig({
+            VITE_GALLERY_DATA_SOURCE: 'api',
+            VITE_GALLERY_ID: ids[0],
+            VITE_GALLERY_API_BASE_URL: import.meta.env.VITE_GALLERY_API_BASE_URL || '/api/v1/',
+            VITE_GALLERY_API_TIMEOUT_MS: import.meta.env.VITE_GALLERY_API_TIMEOUT_MS,
+          })
+          if (config.source !== 'api') throw new CatalogError('configuration', 'Missing API.')
+          const catalog = await createCatalogProvider(config).load(controller.signal)
+          const url = new URL('galleries/' + ids[0] + '/availability/', config.baseUrl)
+          check = async (signal) => {
+            const data = (await getJson(url.href, { signal, timeoutMs: config.timeoutMs })) as {
+              remaining: number | null
+            }
+            return data.remaining
+          }
+          await validate()
+          controller.signal.throwIfAborted()
+          document.addEventListener('visibilitychange', visible)
           // The directory also links published, pre-studio galleries. The provider
           // checks the returned ID and layout, and never falls back to a sample.
           return catalog
@@ -89,6 +172,11 @@ export function useGalleryCatalog() {
       })
     return () => {
       controller.abort()
+      window.clearTimeout(poll)
+      window.clearTimeout(deadline)
+      channel?.close()
+      pending?.abort()
+      document.removeEventListener('visibilitychange', visible)
       window.removeEventListener('pagehide', hide)
       window.removeEventListener('pageshow', restore)
     }

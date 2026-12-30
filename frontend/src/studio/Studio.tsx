@@ -90,6 +90,7 @@ export default function Studio() {
   const [route, setRoute] = useState(current),
     [msg, notify] = useState(''),
     [busy, setBusy] = useState(false)
+  const lastRoute = useRef(route)
   const seq = useRef(0),
     working = useRef(false)
   const refresh = useCallback(async () => {
@@ -100,6 +101,15 @@ export default function Studio() {
   useEffect(() => {
     const load = () => void refresh().catch((e) => notify(errorText(e)))
     function nav() {
+      if (current() === lastRoute.current) return
+      if (
+        document.querySelector('[data-unsaved]') &&
+        !window.confirm('تغییرات ذخیره نشده‌اند. از کارگاه خارج می‌شوید؟')
+      ) {
+        history.replaceState(history.state, '', '#' + lastRoute.current)
+        return
+      }
+      lastRoute.current = current()
       setRoute(current())
       load()
     }
@@ -110,10 +120,19 @@ export default function Studio() {
       if (e.persisted) location.reload()
     }
     load()
+    const channel =
+      typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('noora-session') : null
+    if (channel)
+      channel.onmessage = () => {
+        setData(undefined)
+        notify('')
+        load()
+      }
     window.addEventListener('hashchange', nav)
     document.addEventListener('visibilitychange', visible)
     window.addEventListener('pageshow', restore)
     return () => {
+      channel?.close()
       window.removeEventListener('hashchange', nav)
       document.removeEventListener('visibilitychange', visible)
       window.removeEventListener('pageshow', restore)
@@ -129,6 +148,14 @@ export default function Studio() {
     setBusy(true)
     try {
       const result = await post(action, values)
+      if (
+        ['logout', 'logout-all', 'verify'].includes(action) &&
+        typeof BroadcastChannel !== 'undefined'
+      ) {
+        const channel = new BroadcastChannel('noora-session')
+        channel.postMessage('changed')
+        channel.close()
+      }
       await refresh()
       if (next) go(next.replace('$id', String(result.id)))
       notify(action === 'issue' ? 'درخواست ارسال کد ثبت شد.' : 'با موفقیت انجام شد.')

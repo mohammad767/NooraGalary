@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .views import GallerySnapshotView, mini_image
+from .views import GallerySnapshotView, availability, mini_image
 from .exhibitions import public_exhibitions
 from .request_views import request_token, submit_request, request_plans
 from . import studio_views as studio
@@ -9,6 +9,7 @@ from . import studio_views as studio
 app_name = "gallery"
 
 urlpatterns = [
+    path("galleries/<slug:gallery_id>/availability/", availability),
     path("exhibitions/", public_exhibitions),
     path("studio/state/", studio.state),
     path("studio/editor/<int:gid>/", studio.editor),

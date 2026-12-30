@@ -2,7 +2,7 @@ import hashlib
 import logging
 
 from django.core.exceptions import ValidationError
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 from django.shortcuts import get_object_or_404
@@ -32,6 +32,25 @@ def active_period(gallery):
     if state.status != Status.ACTIVE:
         raise Http404
     return state.period
+
+
+@never_cache
+@require_safe
+def availability(request, gallery_id):
+    """Cheap revalidation for a live tab. Never expose a future or private layout."""
+    gallery = Gallery.objects.filter(slug=gallery_id, is_published=True).first()
+    if gallery and gallery.role == Gallery.Role.LEGACY:
+        return JsonResponse({"remaining": None})
+    if gallery and gallery.role == Gallery.Role.COMMERCIAL:
+        try:
+            end = active_period(gallery).ends_at
+        except Http404:
+            pass
+        else:
+            remaining = int((end - timezone.now()).total_seconds() * 1000)
+            if remaining > 0:
+                return JsonResponse({"remaining": remaining})
+    return JsonResponse({}, status=404)
 
 
 @method_decorator(gzip_page, name="dispatch")

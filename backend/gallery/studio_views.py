@@ -16,7 +16,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_POST, require_safe
 
 from .models import Artwork, Gallery
 from .studio_actions import assets, check_owner, command
@@ -110,10 +110,14 @@ def editor(request, gid):
 
 
 @never_cache
-@require_GET
+@require_safe
 def private_preview(request, gid):
     try:
-        return JsonResponse(preview(document(request, gid)))
+        st = document(request, gid)
+        if request.method == "HEAD":
+            # Recheck the current session and ownership without rebuilding the scene.
+            return HttpResponse(content_type="application/json")
+        return JsonResponse(preview(st))
     except (Problem, ValidationError):
         return JsonResponse({"error": "چیدمان نامعتبر است."}, status=409)
 

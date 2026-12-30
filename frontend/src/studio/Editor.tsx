@@ -295,7 +295,7 @@ function Workshop({ ctx, gallery: g, initial, start }: Props & { start: Snapshot
           <button onClick={() => void reload()}>بارگیری آخرین نسخه</button>
         </div>
       )}
-      <div className="n-actions n-tools">
+      <div className="n-actions n-tools" data-unsaved={dirty || busy || undefined}>
         {edit && (
           <button
             className="n-primary"

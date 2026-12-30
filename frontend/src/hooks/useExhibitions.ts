@@ -15,6 +15,7 @@ function timestamp(value: unknown) {
 }
 
 async function load(signal: AbortSignal) {
+  const started = performance.now()
   const config = readCatalogConfig(import.meta.env)
   if (config.source !== 'api') throw Error('Missing API')
   const url = new URL('exhibitions/', config.baseUrl)
@@ -47,8 +48,11 @@ async function load(signal: AbortSignal) {
     ...upcoming.map((x) => Date.parse(x.opens)),
     ...current.flatMap((x) => (x.closes ? [Date.parse(x.closes)] : [])),
   ]
-  const delay = boundaries.reduce((ms, t) => Math.min(ms, t - now + 250), 2147483647)
-  return { program: { current, upcoming }, delay: Math.max(1000, delay) }
+  const delay = boundaries.reduce((ms, t) => Math.min(ms, t - now), 2147483647)
+  return {
+    program: { current, upcoming },
+    delay: Math.max(100, delay - (performance.now() - started)),
+  }
 }
 
 export function useExhibitions(enabled: boolean) {
@@ -60,19 +64,39 @@ export function useExhibitions(enabled: boolean) {
     if (!enabled) return
     let controller: AbortController
     let timer: number
-    function request(reset = false) {
+    let poll: number
+    let previous = ''
+    function request(reset = false, background = false) {
       controller?.abort()
-      window.clearTimeout(timer)
+      window.clearTimeout(poll)
+      if (reset) window.clearTimeout(timer)
       controller = new AbortController()
       const { signal } = controller
       if (reset) set(undefined)
-      wait(true)
+      if (!background) wait(true)
       fail(false)
       void load(signal)
         .then(({ program, delay }) => {
           if (signal.aborted) return
-          set(program)
+          // Keep the current selection and its detail dialog during passive checks.
+          const visible = JSON.stringify([
+            program.current.map((row) => [
+              row.gallery.id,
+              row.gallery.title,
+              row.count,
+              row.closes,
+            ]),
+            program.upcoming,
+          ])
+          if (!background || previous !== visible) set(program)
+          previous = visible
+          window.clearTimeout(timer)
           timer = window.setTimeout(() => request(true), delay)
+          if (delay > 30000 && program.current.some((row) => row.closes)) {
+            poll = window.setTimeout(() => {
+              if (!document.hidden) request(false, true)
+            }, 30000)
+          }
         })
         .catch(() => {
           if (signal.aborted) return
@@ -86,12 +110,18 @@ export function useExhibitions(enabled: boolean) {
     function restored(e: PageTransitionEvent) {
       if (e.persisted) request(true)
     }
+    function visible() {
+      if (!document.hidden) request(true)
+    }
+    document.addEventListener('visibilitychange', visible)
     reload.current = () => request()
     request(true)
     window.addEventListener('pageshow', restored)
     return () => {
       controller.abort()
       window.clearTimeout(timer)
+      window.clearTimeout(poll)
+      document.removeEventListener('visibilitychange', visible)
       window.removeEventListener('pageshow', restored)
     }
   }, [enabled])

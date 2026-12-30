@@ -374,6 +374,10 @@ class StudioFlow(TestCase):
         a, b = [f"/api/v1/galleries/test-{k}/snapshot/" for k in "ab"]
         live = self.client.get(a)
         self.assertEqual(live.status_code, 200)
+        status = self.client.get(a.replace("snapshot/", "availability/"))
+        self.assertGreater(status.json()["remaining"], 0)
+        self.assertIn("no-store", status["Cache-Control"])
+        self.assertEqual(self.client.get(b.replace("snapshot/", "availability/")).status_code, 404)
         self.assertNotIn(b"example.org", live.content)
         public = live.json()["artworks"][0]["image_url"]
         self.assertEqual(self.client.get(public).status_code, 200)
@@ -455,7 +459,13 @@ class StudioFlow(TestCase):
         self.plan.is_active = True
         self.plan.save()
         self.assertEqual(post(self.a, "request", **data).status_code, 200)
-        self.assertEqual(post(self.a, "request", **data).status_code, 409)
+        notices = Notice.objects.count()
+        replay = post(self.a, "request", **data)
+        self.assertEqual(replay.status_code, 200)
+        self.assertEqual(replay.json()["id"], RentalRequest.objects.get().pk)
+        self.assertEqual(Notice.objects.count(), notices)
+        self.assertEqual(post(self.a, "request", **dict(data, notes="edited")).status_code, 409)
+        self.assertEqual(post(self.b, "request", **data).status_code, 409)
         r = RentalRequest.objects.get()
         self.assertEqual((r.plan_id, r.offered_price,r.duration_days,r.artwork_count),(self.plan.pk,1,30,5))
         self.assertEqual(
@@ -521,11 +531,35 @@ class StudioFlow(TestCase):
     def test_suspending_login_does_not_suspend_show(self):
         self.publish(self.a, self.ga, 1)
         a = Artist.objects.get(email="a@example.org")
+        url = f"{ROOT}preview/{self.ga}/"
+        check = self.a.head(url)
+        self.assertEqual(check.status_code, 200)
+        self.assertIn("no-store", check["Cache-Control"])
+        self.assertEqual(self.b.head(url).status_code, 404)
+        self.assertEqual(self.client.head(url).status_code, 404)
         post(self.m, "account", id=a.pk, active=False)
+        self.assertEqual(self.a.head(url).status_code, 404)
         self.assertIsNone(self.a.get(ROOT + "state/").json()["state"])
         self.assertEqual(
             self.client.get("/api/v1/galleries/test-a/snapshot/").status_code, 200
         )
+
+    def test_copy_only_architecture(self):
+        self.publish(self.a, self.ga, 1)
+        source = Studio.objects.get(gallery_id=self.ga)
+        source.draft["rooms"][0].update(number="42", title="Owner marker")
+        source.save()
+        clone = post(self.m, "create", title="New", copy=self.ga, template=True, style="custom")
+        self.assertEqual(clone.status_code, 200)
+        row = Studio.objects.get(gallery_id=clone.json()["id"])
+        self.assertIsNone(row.owner_id)
+        self.assertFalse(row.invite or row.quote or hasattr(row.gallery, "exhibition"))
+        self.assertFalse(any(row.draft[k] for k in ("description", "works", "cover", "poster")))
+        room = row.draft["rooms"][0]
+        self.assertNotEqual(room["id"], source.draft["rooms"][0]["id"])
+        self.assertNotEqual(room["title"], "Owner marker")
+        self.assertNotEqual(room["number"], "42")
+        self.assertEqual(len(row.draft["slots"]), 5)
 
     def test_custom_layout_and_geometry(self):
         gid = post(
@@ -593,9 +627,21 @@ class StudioFlow(TestCase):
         child = Studio.objects.get(gallery_id=res.json()["id"])
         self.assertNotEqual(child.draft["slots"][0]["id"], "first")
         self.publish(self.a, child.gallery_id, 1)
+        url = "/api/v1/galleries/art-show/snapshot/"
+        before = self.client.get(url)
+        self.assertEqual(before.status_code, 200)
+        row.refresh_from_db()
+        updated = deepcopy(row.draft)
+        updated["slots"][0]["offset"] = 0.6
         self.assertEqual(
-            self.client.get("/api/v1/galleries/art-show/snapshot/").status_code, 200
+            post(self.m, "save", gallery=gid, revision=row.revision, **updated).status_code, 200
         )
+        self.assertEqual(
+            post(self.m, "publish", gallery=gid, revision=row.revision + 1).status_code, 200
+        )
+        row.refresh_from_db()
+        self.assertEqual(row.live["slots"][0]["offset"], 0.6)
+        self.assertEqual(self.client.get(url).json(), before.json())
 
     def test_claim_requires_invited_mailbox(self):
         data = order(self.plan, "a@example.org", "invited")

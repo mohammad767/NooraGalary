@@ -244,6 +244,9 @@ def create_gallery(data, file):
         source = Gallery.objects.get(pk=data["copy"])
         old = getattr(source, "studio", None)
         d = fork(old.draft if old else initial(source))
+        # Room numbers and labels are free text, potentially specific to the customer.
+        for index, room in enumerate(d["rooms"], 1):
+            room.update(number=str(index), title=f"تالار {index}")
         d.update(title=g.title, slug=g.slug, description=g.description, x=0, z=0)
     d["style"] = field(data, "style")
     if not data.get("copy"):
@@ -495,7 +498,15 @@ def run(request, artist, action, data, file):
             token, values = parse_submission(dict(data, name=artist.name, contact=artist.email))
         except ValueError:
             raise Problem("طرح یا اطلاعات درخواست معتبر نیست. صفحه را تازه و طرح فعال را انتخاب کنید.") from None
-        inquiry = RentalRequest.objects.create(submission=token, **values)
+        inquiry, created = RentalRequest.objects.get_or_create(submission=token, defaults=values)
+        if not created:
+            require(
+                RequestAccess.objects.filter(inquiry=inquiry, artist=artist).exists()
+                and all(getattr(inquiry, key) == value for key, value in values.items()),
+                "شناسهٔ درخواست با این اطلاعات سازگار نیست.",
+                409,
+            )
+            return inquiry.pk
         RequestAccess.objects.create(inquiry=inquiry, artist=artist)
         notify(None, "درخواست اجاره جدید • " + inquiry.style)
         return inquiry.pk

@@ -189,26 +189,17 @@ export function RequestPage({ ctx, name, id }: { ctx: Context; name: string; id:
   )
 }
 
-export function Basic({ copy, saved }: { copy?: Gallery; saved?: State['steps'][string] }) {
+export function Basic({ saved }: { saved?: State['steps'][string] }) {
   return (
     <>
       <label>
         عنوان
-        <input
-          name="title"
-          required
-          defaultValue={copy ? copy.title + ' • نسخه تازه' : saved?.title}
-          maxLength={255}
-        />
+        <input name="title" required defaultValue={saved?.title} maxLength={255} />
       </label>
       <small>نشانی اختصاصی و یکتا هنگام ساخت به‌صورت خودکار ایجاد می‌شود.</small>
       <label>
         توضیحات
-        <textarea
-          name="description"
-          maxLength={2000}
-          defaultValue={copy?.description ?? saved?.description}
-        />
+        <textarea name="description" maxLength={2000} defaultValue={saved?.description} />
       </label>
     </>
   )
@@ -230,7 +221,7 @@ export function Create({ ctx, copy }: { ctx: Context; copy?: Gallery }) {
           می‌ماند.
         </p>
       )}
-      <Basic copy={copy} />
+      <Basic />
       <label>
         سبک معماری
         <select name="style">

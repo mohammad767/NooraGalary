@@ -94,13 +94,15 @@ class PlacedArtworkSerializer(serializers.ModelSerializer):
         return artist_id_for_name(obj.artwork.artist_name)
 
     def get_image_url(self, obj):
-        url = obj.artwork.image.url
+        url = obj.artwork.display_url
         request = self.context.get("request")
         return request.build_absolute_uri(url) if request is not None else url
 
     @staticmethod
     def get_placement(obj):
+        slot = getattr(obj, "mini_spec", None)
         return {
+            **({"slot_id": slot["id"], "mount": [slot["width"], slot["height"]]} if slot else {}),
             "room_id": obj.room.slug,
             "position": [obj.position_x, obj.position_y, obj.position_z],
             "rotation": [obj.rotation_x, obj.rotation_y, obj.rotation_z],
@@ -109,6 +111,7 @@ class PlacedArtworkSerializer(serializers.ModelSerializer):
 
 
 class GallerySnapshotSerializer(serializers.Serializer):
+    mini = serializers.DictField(read_only=True)
     schema_version = serializers.IntegerField(read_only=True)
     gallery = GallerySerializer(read_only=True)
     rooms = RoomSerializer(many=True, read_only=True)

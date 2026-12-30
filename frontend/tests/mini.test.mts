@@ -1,4 +1,5 @@
-import { miniCatalog } from '../src/mini/catalog.ts'
+import { definition, validateSlots, capacity, fitMount, bySlot } from '../src/mini/definition.ts'
+import { composeMini, demoAssignments, demoWorks, miniCatalog } from '../src/mini/catalog.ts'
 import { directVisit, sampleId, titles, miniFov, type MiniId } from '../src/mini/samples.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -128,7 +129,7 @@ for (const id of Object.keys(titles) as MiniId[]) {
     const first = miniCatalog(id)
     assert.deepEqual(
       [first.mini, first.gallery.id, first.gallery.rooms[0].id, first.gallery.spawnRoomId],
-      [id, id, id, id],
+      [id, id, definition.room.id, definition.room.id],
     )
     assert.equal(first.gallery.rooms.length, 1)
     assert.equal(first.gallery.passages.length, 0)
@@ -136,12 +137,13 @@ for (const id of Object.keys(titles) as MiniId[]) {
       first.artworks.map((a) => a.id),
       ['solstice', 'amber', 'mist', 'tide', 'olive'],
     )
-    for (const [i, a] of first.artworks.entries()) {
-      assert.equal(a.placement.roomId, id)
-      assert.deepEqual(a.placement.position, slots[i].position)
-      assert.deepEqual(a.placement.mount, [slots[i].width, slots[i].height])
+    for (const a of first.artworks) {
+      const slot = bySlot[a.placement.slotId!]
+      assert.equal(a.placement.roomId, definition.room.id)
+      assert.deepEqual(a.placement.position, slot.position)
+      assert.deepEqual(a.placement.mount, [slot.width, slot.height])
       assert.ok(a.imageUrl.endsWith('/' + a.id + '.webp'))
-      assert.ok(colliders.find((p) => p.id === 'frame-' + i))
+      assert.ok(colliders.find((p) => p.id === 'frame-' + slot.id))
     }
     const a = createSeat(),
       b = createSeat()
@@ -154,4 +156,63 @@ for (const id of Object.keys(titles) as MiniId[]) {
     a.reset()
     assert.equal(a.origin, null)
   })
+  test(id + ' reorders, replaces and removes a slot without affecting another composition', () => {
+    const base = miniCatalog(id)
+    const layout = structuredClone(definition)
+    layout.slots.reverse()
+    const binding = demoAssignments.toReversed()
+    const works = demoWorks.toReversed()
+    const expected = structuredClone({ layout, binding, works })
+    assert.deepEqual(composeMini(layout, id, works, binding), base)
+    const substitute = { ...demoWorks[1], id: 'portrait', title: 'Portrait' }
+    const changed = composeMini(
+      layout,
+      id,
+      [...works, substitute],
+      binding.map((b) => (b.slotId === 'front-center' ? { ...b, artworkId: substitute.id } : b)),
+    )
+    const empty = composeMini(
+      layout,
+      id,
+      works,
+      binding.filter((b) => b.slotId !== 'front-center'),
+    )
+    assert.deepEqual(changed.artworks.slice(1), base.artworks.slice(1))
+    assert.deepEqual(empty.artworks, base.artworks.slice(1))
+    assert.deepEqual(changed.artworks[0].placement, base.artworks[0].placement)
+    assert.equal(changed.artworks[0].id, 'portrait')
+    changed.artworks[1].placement.position[0] = 200
+    assert.deepEqual(empty.artworks, miniCatalog(id).artworks.slice(1))
+    assert.deepEqual({ layout, binding, works }, expected)
+  })
 }
+test('slot constraints, assignment errors and unstretched dimensions', () => {
+  assert.equal(capacity, 5)
+  const make = (a: typeof demoAssignments) => composeMini(definition, 'mini-luxury', demoWorks, a)
+  assert.throws(() => make([...demoAssignments, demoAssignments[0]]), /capacity/)
+  assert.throws(() => make([demoAssignments[0], demoAssignments[0]]), /Duplicate/)
+  assert.throws(
+    () => make([{ slotId: 'left-near', artworkId: 'solstice' }, demoAssignments[0]]),
+    /Duplicate/,
+  )
+  assert.throws(() => make([{ slotId: 'front-center', artworkId: 'missing' }]), /Unknown/)
+  assert.throws(() => make([{ slotId: 'missing', artworkId: 'amber' }]), /Unknown/)
+  for (const [prop, value, pattern] of [
+    ['width', 0, /dimensions/],
+    ['height', NaN, /dimensions/],
+    ['id', 'bad', /Unknown/],
+    ['position', [-2.98, 1.72, 4], /outside/],
+    ['position', [-2.98, 1.72, -2.3], /Overlapping/],
+  ] as const) {
+    const copy = structuredClone(definition)
+    Object.assign(
+      copy.slots.find((s) => s.id === 'left-near')!,
+      { [prop]: value },
+    )
+    assert.throws(() => validateSlots(copy), pattern)
+  }
+  for (const ratio of [0.55, 1, 2.1]) {
+    const { imageWidth: w, imageHeight: h } = fitMount(2.01, 1.34, ratio)
+    assert.ok(w <= 2.01 && h <= 1.34 && Math.abs(w / h - ratio) < 1e-8)
+  }
+})

@@ -10,7 +10,7 @@ from .admin_forms import (
     ArtworkAdminForm, GalleryAdminForm, PassageAdminForm, PlacementAdminForm,
     PlacementInlineFormSet, RoomAdminForm,
 )
-from .models import Artwork, ArtworkPlacement, Gallery, Passage, Room
+from .models import Artwork, ArtworkPlacement, Gallery, Passage, RentalRequest, Room
 
 
 admin.site.site_header = "Noora Gallery Studio"
@@ -18,6 +18,35 @@ admin.site.site_title = "Noora Studio"
 admin.site.index_title = "Gallery management"
 admin.site.site_url = "/"
 admin.site.index_template = "gallery/admin_index.html"
+
+
+@admin.register(RentalRequest)
+class RequestAdmin(admin.ModelAdmin):
+    list_display = ("reference", "style", "artwork_count", "duration_days", "status", "linked_order", "created_at")
+    list_filter = ("status", "style")
+    ordering = ("-created_at",)
+    readonly_fields = ("reference", "name", "contact", "style", "artwork_count", "duration_days",
+                       "proposed_start", "notes", "created_at", "linked_order")
+    list_select_related = ("exhibition__gallery",)
+
+    @admin.display(description="Order")
+    def linked_order(self, obj):
+        return f"#{obj.exhibition_id} / {obj.exhibition.gallery.slug}" if obj.exhibition_id else "—"
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs.select_for_update() if request.method == "POST" else qs
+
+    def get_readonly_fields(self, request, obj=None):
+        if obj and obj.exhibition_id:
+            return (*self.readonly_fields, "status")
+        return self.readonly_fields
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 class SafeAdmin(admin.ModelAdmin):
@@ -162,7 +191,7 @@ class ArtworkAdmin(SafeAdmin):
             return "—"
         return format_html(
             '<img src="{}" alt="" width="68" height="52" style="object-fit:contain; border-radius:4px" loading="lazy">',
-            obj.image.url,
+            obj.display_url,
         )
 
     @admin.display(description="Current image")
@@ -171,7 +200,7 @@ class ArtworkAdmin(SafeAdmin):
             return "Upload an image first."
         return format_html(
             '<a href="{}" target="_blank" rel="noopener"><img src="{}" alt="{}" style="max-width: min(100%, 360px); max-height: 300px; object-fit:contain"></a>',
-            obj.image.url, obj.image.url, obj.title,
+            obj.display_url, obj.display_url, obj.title,
         )
 
     @admin.display(description="Room", ordering="placement__room__number")

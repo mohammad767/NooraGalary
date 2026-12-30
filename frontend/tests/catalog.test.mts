@@ -1,3 +1,4 @@
+import { mainFrames } from '../src/features/artworks/utils/mainFrames.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -6,8 +7,13 @@ import { mockArtworks } from '../src/features/artworks/data/mockArtworks.ts'
 import { buildGalleryParts, getGallerySpawn } from '../src/features/gallery/galleryLayout.ts'
 import { getJson } from '../src/services/catalog/apiClient.ts'
 import { decodeGallerySnapshot } from '../src/services/catalog/galleryService.ts'
-import { createCatalogProvider, readCatalogConfig } from '../src/services/catalog/provider.ts'
+import {
+  createCatalogProvider,
+  readCatalogConfig,
+  studioOrigin,
+} from '../src/services/catalog/provider.ts'
 import { CatalogError } from '../src/services/catalog/types.ts'
+import { definition } from '../src/mini/definition.ts'
 
 const raw = readFileSync(
   new URL('../../docs/api/gallery-snapshot.example.json', import.meta.url),
@@ -17,6 +23,84 @@ const fixture = () => JSON.parse(raw)
 const origin = 'http://localhost:8000'
 const galleryId = 'noora-gallery'
 const decode = (payload: unknown) => decodeGallerySnapshot(payload, origin, galleryId)
+
+test('open forms on the secure API host only for a separate frontend', () => {
+  const api = {
+    VITE_GALLERY_DATA_SOURCE: 'api',
+    VITE_GALLERY_API_BASE_URL: 'https://studio.example.org/api/v1/',
+  }
+  assert.equal(studioOrigin(api, 'https://gallery.example.org'), 'https://studio.example.org')
+  assert.equal(studioOrigin(api, 'https://studio.example.org'), '')
+  for (const base of ['/api/v1/', 'bad', 'http://studio.example.org/api/v1/']) {
+    assert.equal(
+      studioOrigin({ ...api, VITE_GALLERY_API_BASE_URL: base }, 'https://gallery.example.org'),
+      '',
+    )
+  }
+})
+test('studio snapshots retain default main mounts and respect a resized frame', () => {
+  const raw = fixture()
+  const placement = raw.artworks[0].placement
+  Object.assign(placement, { slot_id: 'place-42', frame: 'classic', mount: [1.4, 1.25] })
+  const room = gallery.rooms.find((r) => r.id === placement.room_id)!
+  const work = decode(raw).artworks[0]
+  assert.equal(work.placement.slotId, 'place-42')
+  assert.ok(mainFrames(gallery, room, [work])[0].placement.mount![0] > 1.4)
+  placement.mount = [1.6, 1.3]
+  assert.deepEqual(
+    mainFrames(gallery, room, [decode(raw).artworks[0]])[0].placement.mount,
+    placement.mount,
+  )
+})
+
+test('Mini accepts only a known entrance and a unique correctly mounted assignment per runtime slot', () => {
+  const demo = fixture()
+  const room = { ...definition.room, id: 'runtime-room', title: 'Private' }
+  const value = {
+    ...demo,
+    mini: { template: 'mini', version: 1, style: 'mini-industrial' },
+    gallery: {
+      ...demo.gallery,
+      spawn_room_id: room.id,
+      spawn_local_xz: definition.spawn,
+      spawn_yaw: 0,
+    },
+    rooms: [room],
+    passages: [],
+    artworks: definition.slots
+      .map((slot, i) => ({
+        ...demo.artworks[i],
+        placement: {
+          slot_id: slot.id,
+          mount: [slot.width, slot.height],
+          room_id: room.id,
+          position: slot.position,
+          rotation: slot.rotation,
+          scale: 1,
+        },
+      }))
+      .reverse(),
+  }
+  assert.equal(decode(value).mini, 'mini-industrial')
+  assert.equal(decode(value).artworks[0].placement.roomId, 'runtime-room')
+  assert.equal(decode(value).artworks[0].placement.slotId, value.artworks[0].placement.slot_id)
+  assert.throws(() => decode({ ...value, mini: undefined }))
+  assert.throws(() => decode({ ...value, mini: { ...value.mini, version: 2 } }))
+  assert.throws(() => decode({ ...value, mini: { ...value.mini, style: 'other' } }))
+  assert.throws(() => decode({ ...value, gallery: { ...value.gallery, spawn_local_xz: [0, 0] } }))
+  for (const change of [
+    { slot_id: 'missing' },
+    { scale: 2 },
+    { mount: [0, 0] },
+    { position: [0, 1, 1] },
+    { rotation: [0, 2, 0] },
+    value.artworks[1].placement,
+  ]) {
+    const copy = structuredClone(value)
+    Object.assign(copy.artworks[0].placement, change)
+    assert.throws(() => decode(copy))
+  }
+})
 const isCatalogError = (code: string) => (error: unknown) =>
   error instanceof CatalogError && error.code === code
 

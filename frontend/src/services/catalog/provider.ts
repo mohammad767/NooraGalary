@@ -63,6 +63,21 @@ export function readCatalogConfig(
   return { source, baseUrl: url.href, galleryId, ...(timeoutMs === undefined ? {} : { timeoutMs }) }
 }
 
+// The static site has no authenticated API. Open forms on the combined
+// HTTPS service, keeping session cookies and CSRF requests same-origin.
+export function studioOrigin(env: GalleryEnv, origin: string) {
+  try {
+    const config = readCatalogConfig(env, origin)
+    if (config.source === 'api') {
+      const api = new URL(config.baseUrl)
+      if (api.protocol === 'https:' && api.origin !== origin) return api.origin
+    }
+  } catch {
+    // Configuration errors are shown by the catalog gate.
+  }
+  return ''
+}
+
 export function createCatalogProvider(
   config: CatalogConfig,
   fetcher?: typeof fetch,

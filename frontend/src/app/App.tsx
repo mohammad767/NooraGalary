@@ -1,3 +1,4 @@
+import { studioOrigin } from '../services/catalog/provider'
 import {
   lazy,
   Suspense,
@@ -10,7 +11,8 @@ import {
 } from 'react'
 import ArtworkInfoPanel from '../features/artworks/components/ArtworkInfoPanel'
 import { useGalleryCatalog } from '../hooks/useGalleryCatalog'
-import { directVisit } from '../mini/samples'
+import { useExhibitions } from '../hooks/useExhibitions'
+import { directVisit, galleryLinkActive, homeUrl } from '../mini/samples'
 import type { GalleryCatalog } from '../services/catalog/types'
 import CatalogGate from './components/CatalogGate'
 import { getMountedRoomIds } from '../features/gallery/galleryLayout'
@@ -31,8 +33,8 @@ import { loadGalleryEngine } from '../scenes/galleryEngineLoad'
 import { prepareEngineDelivery, downloadEngineAssets } from '../scenes/engineDelivery'
 import './App.css'
 
-// The large 3D chunk remains deferred, but desktop visitors can warm its HTTP cache
-// on explicit hover/focus before choosing to enter. Failed prefetches are retryable.
+// Only a requested visit may start downloading the engine.
+const RentalPage = lazy(() => import('../mini/RentalPage'))
 function loadGalleryCanvas() {
   return loadGalleryEngine(async () => {
     await prepareEngineDelivery()
@@ -41,11 +43,39 @@ function loadGalleryCanvas() {
 }
 
 const GalleryCanvas = lazy(loadGalleryCanvas)
-function prepareGalleryCanvas() {
-  void prepareEngineDelivery()
+const Studio = lazy(() => import('../studio/Studio'))
+function RentalEntry({ style }: { style: string }) {
+  const origin = studioOrigin(import.meta.env, location.origin)
+  useEffect(() => {
+    if (origin) location.replace(origin + '/?rent=' + encodeURIComponent(style))
+  }, [origin, style])
+  return origin ? <p role="status">در حال باز کردن فرم اجاره…</p> : <RentalPage initial={style} />
 }
 function App() {
+  if (/^\/dashboard\/(admin|artist)\/?$/.test(location.pathname))
+    return (
+      <Suspense fallback={<p role="status">در حال دریافت پنل…</p>}>
+        <Studio />
+      </Suspense>
+    )
+  const params = new URLSearchParams(location.search)
+  if (params.has('rent') && !params.has('exhibition'))
+    return (
+      <Suspense fallback={null}>
+        <RentalEntry style={params.get('rent') ?? ''} />
+      </Suspense>
+    )
+  return <CatalogApp />
+}
+function CatalogApp() {
   const { state, retry, preview, previewEnabled, openPreview, returnToLive } = useGalleryCatalog()
+  if (state.status === 'loading' && new URLSearchParams(location.search).has('exhibition')) {
+    return (
+      <main className="catalog-gate">
+        <p role="status">Checking exhibition availability…</p>
+      </main>
+    )
+  }
   if (state.status !== 'ready') {
     return (
       <CatalogGate
@@ -104,6 +134,32 @@ function GalleryApplication({ catalog, onLive }: { catalog: GalleryCatalog; onLi
   const [engineReady, setEngineReady] = useState(false)
   const [downloadPaused, setDownloadPaused] = useState(false)
   const [downloadAttempt, setDownloadAttempt] = useState(0)
+  const counted = useRef(false)
+  useEffect(() => {
+    const p = new URLSearchParams(location.search)
+    if (
+      state.mode !== 'exploring' ||
+      counted.current ||
+      onLive ||
+      p.has('preview') ||
+      (!p.has('exhibition') && import.meta.env.VITE_GALLERY_DATA_SOURCE !== 'api')
+    )
+      return
+    counted.current = true
+    void fetch('/api/v1/rental-requests/token/', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then(({ token }) =>
+        fetch(
+          '/api/v1/studio/visit/' +
+            (p.has('sample') ? 'sample-' + catalog.mini + '/?demo=1' : gallery.id + '/'),
+          {
+            method: 'POST',
+            headers: { 'X-CSRFToken': token },
+          },
+        ),
+      )
+      .catch(() => {})
+  }, [state.mode, gallery.id, onLive, catalog.mini])
 
   useEffect(() => {
     if (state.mode !== 'loading' || engineReady) return
@@ -166,10 +222,36 @@ function GalleryApplication({ catalog, onLive }: { catalog: GalleryCatalog; onLi
     }
   }, [downloadPaused, state.mode, engineReady, downloadAttempt, continueDownload])
   const requestLockRef = useRef<(() => Promise<void>) | null>(null)
-  const selectedArtwork = artworks.find((artwork) => artwork.id === state.selectedId)
+  const showingCollection = state.mode === 'collection' || state.mode === 'collection-details'
+  const directory = useExhibitions(
+    (state.mode === 'landing' || showingCollection) &&
+      !onLive &&
+      import.meta.env.VITE_GALLERY_DATA_SOURCE === 'api' &&
+      !['sample', 'exhibition', 'preview'].some((key) =>
+        new URLSearchParams(location.search).has(key),
+      ),
+  )
+  const openGalleries = directory?.program?.current
+  const selectedCatalog =
+    openGalleries?.find((c) => c.artworks.some((a) => a.id === state.selectedId)) ?? catalog
+  const selectedArtwork = selectedCatalog.artworks.find(
+    (artwork) => artwork.id === state.selectedId,
+  )
+  useEffect(() => {
+    if (state.mode === 'collection-details' && !selectedArtwork) dispatch({ type: 'close-details' })
+  }, [state.mode, selectedArtwork])
   const sceneMounted = isSceneMounted(state.mode)
-  const home = useCallback(() => dispatch({ type: 'home' }), [])
-  const browse = useCallback(() => dispatch({ type: 'collection' }), [])
+  const home = useCallback(() => {
+    if (galleryLinkActive()) return location.assign(homeUrl())
+    window.scrollTo(0, 0)
+    dispatch({ type: 'home' })
+  }, [])
+  const browse = useCallback(() => {
+    if (location.hash === '#exhibitions' || location.hash === '#galleries')
+      history.replaceState(history.state, '', location.pathname + location.search)
+    window.scrollTo(0, 0)
+    dispatch({ type: 'collection' })
+  }, [])
   const enter = useCallback(() => {
     setEngineStatus('')
     setEngineProgress(0)
@@ -185,9 +267,13 @@ function GalleryApplication({ catalog, onLive }: { catalog: GalleryCatalog; onLi
   }, [artworks, initialArtworkIds, spawnLocation])
   const handleSelect = useCallback(
     (id: string) => {
-      if (artworks.some((artwork) => artwork.id === id)) dispatch({ type: 'inspect', id })
+      if (
+        artworks.some((artwork) => artwork.id === id) ||
+        openGalleries?.some((c) => c.artworks.some((a) => a.id === id))
+      )
+        dispatch({ type: 'inspect', id })
     },
-    [artworks],
+    [artworks, openGalleries],
   )
   const handlePointerLockChange = useCallback(
     (locked: boolean) => dispatch({ type: 'pointer-change', locked }),
@@ -283,16 +369,15 @@ function GalleryApplication({ catalog, onLive }: { catalog: GalleryCatalog; onLi
     return () => window.clearTimeout(timeout)
   }, [state.mode, state.controllerReady])
 
-  const showingCollection = state.mode === 'collection' || state.mode === 'collection-details'
   const showingDetails = state.mode === 'inspecting' || state.mode === 'collection-details'
 
   if (state.mode === 'landing')
     return (
       <LandingPage
+        directory={directory}
         gallery={gallery}
         artworks={artworks}
         onEnter={enter}
-        onPrepareVisit={prepareGalleryCanvas}
         onBrowse={browse}
         onSelect={handleSelect}
         onLive={onLive}
@@ -304,6 +389,7 @@ function GalleryApplication({ catalog, onLive }: { catalog: GalleryCatalog; onLi
       <>
         <div inert={showingDetails}>
           <CollectionPage
+            directory={directory}
             gallery={gallery}
             artworks={artworks}
             onHome={home}
@@ -316,7 +402,7 @@ function GalleryApplication({ catalog, onLive }: { catalog: GalleryCatalog; onLi
           <ArtworkInfoPanel
             key={selectedArtwork.id}
             artwork={selectedArtwork}
-            gallery={gallery}
+            gallery={selectedCatalog.gallery}
             onClose={closeDetails}
             onDismiss={dismissDetails}
             closeLabel="Back to collection"

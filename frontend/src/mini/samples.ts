@@ -3,6 +3,19 @@ export const titles = {
   'mini-luxury': 'Mini Luxury',
   'mini-industrial': 'Mini Industrial',
 } as const
+export const galleries = { main: 'Main Gallery', ...titles }
+export function galleryLinkActive() {
+  const params = new URLSearchParams(location.search)
+  return ['exhibition', 'sample', 'visit', 'preview'].some((key) => params.has(key))
+}
+export function homeUrl() {
+  const url = new URL('/', location.href)
+  if (url.hostname === '127.0.0.1' && url.port === '8193') url.hostname = 'localhost'
+  return url.href
+}
+export function visitLink(id: string) {
+  return id === 'main' ? '?visit=1' : '?sample=' + id + '&visit=1'
+}
 export type MiniId = keyof typeof titles
 export function sampleId(search: string): MiniId | undefined {
   const id = new URLSearchParams(search).get('sample')

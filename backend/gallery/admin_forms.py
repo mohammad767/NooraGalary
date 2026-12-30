@@ -85,6 +85,8 @@ class ArtworkAdminForm(forms.ModelForm):
     def clean_image(self):
         image = self.cleaned_data["image"]
         if isinstance(image, UploadedFile):
+            if self.instance.pk and hasattr(self.instance, "private_image"):
+                raise ValidationError("Private images cannot be replaced with a public upload.")
             return normalize_artwork_image(image)
         return image
 

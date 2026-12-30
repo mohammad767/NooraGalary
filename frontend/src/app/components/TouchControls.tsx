@@ -13,24 +13,52 @@ const directions: { direction: MoveDirection; label: string; glyph: string }[] =
 const suppressNativeMenu = (event: SyntheticEvent) => event.preventDefault()
 
 export default function TouchControls({ input }: { input: TouchInput }) {
+  type Tap = { x: number; y: number; time: number }
+  const previous = useRef<Tap | null>(null)
+  const start = useRef<Tap | null>(null)
   const look = useRef<{ id: number; x: number; y: number } | null>(null)
 
   useEffect(() => () => input.reset(), [input])
 
   const beginLook = (event: PointerEvent<HTMLDivElement>) => {
-    if (look.current || (event.pointerType === 'mouse' && event.button !== 0)) return
+    if (look.current || !event.isPrimary) {
+      previous.current = start.current = null
+      return
+    }
+    if (event.pointerType === 'mouse' && event.button !== 0) return
     event.preventDefault()
     event.currentTarget.setPointerCapture(event.pointerId)
+    start.current = { x: event.clientX, y: event.clientY, time: event.timeStamp }
     look.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
   }
   const moveLook = (event: PointerEvent<HTMLDivElement>) => {
     const last = look.current
     if (!last || last.id !== event.pointerId) return
+    const first = start.current
+    if (first) {
+      if (Math.hypot(event.clientX - first.x, event.clientY - first.y) < 9) return
+      start.current = previous.current = null
+    }
     input.addLook(event.clientX - last.x, event.clientY - last.y)
     look.current = { id: last.id, x: event.clientX, y: event.clientY }
   }
   const endLook = (event: PointerEvent<HTMLDivElement>) => {
-    if (look.current?.id === event.pointerId) look.current = null
+    if (look.current?.id !== event.pointerId) return
+    look.current = null
+    const down = start.current
+    const last = previous.current
+    start.current = previous.current = null
+    const { clientX: x, clientY: y, timeStamp: time } = event
+    if (
+      event.type !== 'pointerup' ||
+      !down ||
+      time - down.time > 300 ||
+      Math.hypot(x - down.x, y - down.y) > 10
+    )
+      return
+    if (last && time - last.time <= 420 && Math.hypot(x - last.x, y - last.y) < 28)
+      input.inspect({ x, y })
+    else previous.current = { x, y, time }
   }
   const release = (event: PointerEvent<HTMLButtonElement>) => input.release(event.pointerId)
 
@@ -96,8 +124,8 @@ export default function TouchControls({ input }: { input: TouchInput }) {
         onContextMenu={suppressNativeMenu}
         onDragStart={suppressNativeMenu}
       >
-        <p>Drag to look · aim at art</p>
-        <button type="button" className="touch-inspect" onClick={input.inspect}>
+        <p>Drag to look · double-tap art</p>
+        <button type="button" className="touch-inspect" onClick={() => input.inspect()}>
           Inspect artwork
         </button>
       </div>

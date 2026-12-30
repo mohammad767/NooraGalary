@@ -1,0 +1,85 @@
+{
+  "template": "mini",
+  "version": 1,
+  "styles": ["mini-modern", "mini-luxury", "mini-industrial"],
+  "room": {
+    "id": "mini-hall",
+    "number": "1",
+    "center": [0, 0, 0],
+    "width": 6,
+    "length": 8,
+    "height": 3.7,
+    "theme": {
+      "wall": "#f6efe8",
+      "floor": "#dfd1c5",
+      "ceiling": "#eee6db",
+      "light": "#fff7ed"
+    }
+  },
+  "spawn": [0, 3.98],
+  "yaw": 0,
+  "bench": {
+    "width": 2.1,
+    "depth": 0.48,
+    "height": 0.45,
+    "top": 0.095,
+    "eye": 1.2
+  },
+  "door": {
+    "width": 1.86,
+    "height": 2.55,
+    "depth": 1.55
+  },
+  "slots": [
+    {
+      "id": "front-center",
+      "roomId": "mini-hall",
+      "wall": "front",
+      "order": 1,
+      "position": [0, 1.75, -3.98],
+      "rotation": [0, 0, 0],
+      "width": 4.22,
+      "height": 2.11
+    },
+    {
+      "id": "left-near",
+      "roomId": "mini-hall",
+      "wall": "left",
+      "order": 2,
+      "position": [-2.98, 1.72, 0.08],
+      "rotation": [0, 1.5707963267948966, 0],
+      "width": 2.01,
+      "height": 1.34
+    },
+    {
+      "id": "left-far",
+      "roomId": "mini-hall",
+      "wall": "left",
+      "order": 3,
+      "position": [-2.98, 1.72, -2.42],
+      "rotation": [0, 1.5707963267948966, 0],
+      "width": 2.01,
+      "height": 1.34
+    },
+    {
+      "id": "right-near",
+      "roomId": "mini-hall",
+      "wall": "right",
+      "order": 4,
+      "position": [2.98, 1.72, 0.08],
+      "rotation": [0, -1.5707963267948966, 0],
+      "width": 2.01,
+      "height": 1.34
+    },
+    {
+      "id": "right-far",
+      "roomId": "mini-hall",
+      "wall": "right",
+      "order": 5,
+      "position": [2.98, 1.72, -2.42],
+      "rotation": [0, -1.5707963267948966, 0],
+      "width": 2.01,
+      "height": 1.34
+    }
+  ]
+}

@@ -28,7 +28,21 @@ export function decodeRooms(value: unknown): RoomDefinition[] {
       const path = `rooms[${index}]`
       const room = record(entry, path)
       const theme = record(room.theme, path + '.theme')
+      const finish =
+        room.finish && typeof room.finish === 'object'
+          ? record(room.finish, path + '.finish')
+          : undefined
       return {
+        ...(finish
+          ? {
+              finish: {
+                wall: string(finish.wall, path),
+                ceiling: string(finish.ceiling, path),
+                floor: string(finish.floor, path),
+                light: string(finish.light, path),
+              },
+            }
+          : {}),
         id: identifier(room.id, path + '.id'),
         number: string(room.number, path + '.number'),
         title: string(room.title, path + '.title'),
@@ -71,12 +85,15 @@ export function decodePassages(value: unknown): PassageDefinition[] {
 }
 
 /** Reject a scene that would be disconnected, contradictory or physically invalid before it mounts. */
-export function validateLayout(gallery: GalleryDefinition): void {
+export function validateLayout(gallery: GalleryDefinition, miniDoor = false): void {
   const spawn = gallery.rooms.find((room) => room.id === gallery.spawnRoomId)
   if (!spawn) return invalid('gallery.spawn_room_id', 'unknown room')
   const [x, z] = gallery.spawnLocalXZ
   const margin = PLAYER_RADIUS + 0.12
-  if (Math.abs(x) >= spawn.width / 2 - margin || Math.abs(z) >= spawn.length / 2 - margin) {
+  if (
+    !miniDoor &&
+    (Math.abs(x) >= spawn.width / 2 - margin || Math.abs(z) >= spawn.length / 2 - margin)
+  ) {
     invalid('gallery.spawn_local_xz', 'spawn is too close to a wall')
   }
   for (const [index, a] of gallery.rooms.entries()) {

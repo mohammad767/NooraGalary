@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir -r requirements-production.txt \
 
 COPY --chown=noora:noora backend/ ./
 # The demo seed is explicit; include its approved inputs, not local DB/media.
+COPY --chown=noora:noora frontend/src/mini/mini-v1.json /app/frontend/src/mini/mini-v1.json
 COPY --chown=noora:noora docs/api/gallery-snapshot.example.json /app/docs/api/gallery-snapshot.example.json
 COPY --chown=noora:noora frontend/public/assets/artworks/ /app/frontend/public/assets/artworks/
 RUN install -d -o noora -g noora /app/backend/media /app/backend/staticfiles

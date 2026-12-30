@@ -162,6 +162,21 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Opt in explicitly to delivery. Local labs always override this with locmem.
+EMAIL_BACKEND = 'django.core.mail.backends.dummy.EmailBackend'
+OTP_HOURLY_IP = int(os.getenv("NOORA_OTP_HOURLY_IP", "30"))
+OTP_HOURLY_EMAIL = int(os.getenv("NOORA_OTP_HOURLY_EMAIL", "6"))
+if os.getenv('NOORA_SMTP_HOST'):
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    EMAIL_HOST = os.environ['NOORA_SMTP_HOST']
+    EMAIL_PORT = int(os.getenv('NOORA_SMTP_PORT', '587'))
+    EMAIL_HOST_USER = os.getenv('NOORA_SMTP_USER', '')
+    EMAIL_HOST_PASSWORD = os.getenv('NOORA_SMTP_PASSWORD', '')
+    EMAIL_USE_SSL = os.getenv('NOORA_SMTP_SSL') == '1'
+    EMAIL_USE_TLS = not EMAIL_USE_SSL
+    EMAIL_TIMEOUT = 8
+    DEFAULT_FROM_EMAIL = os.environ['NOORA_SMTP_FROM']
+
 CORS_ALLOWED_ORIGINS = [
     'http://localhost:5173',
     'http://127.0.0.1:5173',

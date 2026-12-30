@@ -45,6 +45,7 @@ function GalleryArtworks({
       {artworks.map((artwork) => (
         <group
           key={artwork.id}
+          userData={{ artworkId: artwork.id }}
           position={artwork.placement.position}
           rotation={artwork.placement.rotation}
         >

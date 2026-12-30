@@ -6,6 +6,7 @@ import { canvas, random, surface, texture, type Interior } from './finishes'
 import { X, Z, H } from './layout'
 import type { BoxTransform } from '../scenes/utils/boxBatches'
 import InstancedBoxes from '../scenes/objects/InstancedBoxes'
+import { nearZ, farZ } from './definition'
 import Tracks from './Tracks'
 
 const box = (center: BoxTransform['center'], size: BoxTransform['size']) => ({ center, size })
@@ -148,7 +149,7 @@ function industrial(): Interior {
  vec2 grid=abs(cos(lattice*vec2(4.7,3.8)));
  float sun=(1.-smoothstep(1.05,1.92,abs(lattice.x)))*(1.-smoothstep(2.5,3.83,abs(lattice.y)));
  outgoingLight+=vec3(.065,.062,.054)*sun*smoothstep(.04,.81,grid.x)*smoothstep(.06,.84,grid.y);
- outgoingLight+=vec3(.12,.068,.035)*exp(-edge.x*2.6-min(abs(p.z-.08),abs(p.z+2.42))*2.);
+ outgoingLight+=vec3(.12,.068,.035)*exp(-edge.x*2.6-min(abs(p.z-${nearZ}),abs(p.z+${-farZ}))*2.);
  reflection+=vec3(.42,.27,.15)*exp(-min(nearWork,farWork)*3.-abs(dist-2.27))*onSide;
  `,
     },
@@ -187,6 +188,10 @@ function Ceiling({ interior }: { interior: Interior }) {
     </>
   )
 }
-export default function Industrial(props: { children: ReactNode; adaptive: boolean }) {
+export default function Industrial(props: {
+  children: ReactNode
+  occupied: string[]
+  adaptive: boolean
+}) {
   return <InteriorRoom {...props} create={industrial} ceiling={Ceiling} />
 }

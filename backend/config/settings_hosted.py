@@ -24,6 +24,7 @@ SECURE_REDIRECT_EXEMPT = [r"^healthz/$"]
 MIDDLEWARE = [
     MIDDLEWARE[0], "whitenoise.middleware.WhiteNoiseMiddleware", *MIDDLEWARE[1:],
 ]
+ROOT_URLCONF = "config.hosted_urls"
 WHITENOISE_ROOT = BASE_DIR.parent / "frontend" / "dist"
 WHITENOISE_INDEX_FILE = True
 WHITENOISE_ADD_HEADERS_FUNCTION = None
@@ -31,6 +32,8 @@ WHITENOISE_ADD_HEADERS_FUNCTION = None
 # and unhashed public artwork paths must keep their short cache policies.
 WHITENOISE_IMMUTABLE_FILE_TEST = is_hashed_frontend_asset
 CORS_URLS_REGEX = r"^/api/v1/"
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
 
 
 bucket = os.getenv("NOORA_S3_BUCKET", "").strip()

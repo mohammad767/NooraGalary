@@ -30,6 +30,19 @@ const server = createServer(async (req, res) => {
     return res.end()
   }
   if (path.startsWith('/assets/startup-segment-')) startupParts++
+  if (path === '/api/v1/exhibitions/') {
+    const preview = JSON.parse(fixture.toString())
+    const count = preview.artworks.length
+    preview.artworks = preview.artworks.slice(0, 3)
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    return res.end(
+      JSON.stringify({
+        current: [{ id: preview.gallery.id, count, closes: null, preview }],
+        upcoming: [],
+        now: new Date().toISOString(),
+      }),
+    )
+  }
   if (path === endpoint) {
     requests++
     if (sleeping) {
@@ -113,7 +126,7 @@ try {
   const timeOrigin = await page.evaluate(() => performance.timeOrigin)
   await page.getByText('Connecting to the gallery server.', { exact: false }).waitFor()
   await page.getByRole('button', { name: 'Browse collection' }).click({ timeout: 15000 })
-  await page.getByText('24 works', { exact: true }).waitFor()
+  await page.getByText('3 works', { exact: true }).waitFor()
   assert.equal(requests, 3)
   assert.equal(await page.evaluate(() => performance.timeOrigin), timeOrigin)
   unpublished = true
@@ -130,7 +143,7 @@ try {
   unpublished = false
   await page.getByRole('button', { name: 'Try again' }).click()
   await page.getByRole('button', { name: 'Browse collection' }).click()
-  await page.getByText('24 works', { exact: true }).waitFor()
+  await page.getByText('3 works', { exact: true }).waitFor()
   sleeping = true
   await page.reload()
   const previewButton = page.getByRole('button', { name: 'Explore the sample exhibition now' })
@@ -160,7 +173,7 @@ try {
   sleeping = false
   await page.getByRole('button', { name: 'Return to live gallery' }).click()
   await page.getByRole('button', { name: 'Browse collection' }).click()
-  await page.getByText('24 works', { exact: true }).waitFor()
+  await page.getByText('3 works', { exact: true }).waitFor()
   assert.equal(await page.getByText('Sample exhibition · not live gallery content').count(), 0)
   assert.equal(errors.length, 0, errors.join('\n'))
   console.log(

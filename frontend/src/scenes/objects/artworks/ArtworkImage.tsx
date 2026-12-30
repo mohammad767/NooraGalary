@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { SRGBColorSpace, TextureLoader, type Texture } from 'three'
 
 interface ArtworkImageProps {
+  lamp?: boolean
   artworkId: string
   imageUrl: string
   width: number
@@ -15,6 +16,7 @@ type ImageState =
   { status: 'loading' } | { status: 'loaded'; texture: Texture } | { status: 'failed' }
 
 function ArtworkImage({
+  lamp,
   artworkId,
   imageUrl,
   width,
@@ -74,7 +76,7 @@ function ArtworkImage({
         <meshBasicMaterial
           key={image.texture.uuid}
           map={image.texture}
-          color="#ffffff"
+          color={lamp === false ? '#d9d4cd' : '#ffffff'}
           toneMapped={false}
         />
       ) : (

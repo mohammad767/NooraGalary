@@ -1,5 +1,7 @@
+import { galleryLinkActive, homeUrl } from '../../mini/samples'
 import type { CatalogError } from '../../services/catalog/types'
 import GalleryMenu from './GalleryMenu'
+import { ArtistLink } from './Exhibitions'
 import LandingPage, { Brand } from './LandingPage'
 
 export default function CatalogGate({
@@ -28,8 +30,10 @@ export default function CatalogGate({
     )
   }
 
-  const message =
-    error?.code === 'invalid-data'
+  const exhibition = new URLSearchParams(location.search).has('exhibition')
+  const message = exhibition
+    ? 'This exhibition is unavailable. Check the link or try again later.'
+    : error?.code === 'invalid-data'
       ? 'The server returned gallery information that could not be used. Please try again later.'
       : error?.code === 'configuration'
         ? 'The gallery API address or data source is not configured correctly.'
@@ -41,6 +45,7 @@ export default function CatalogGate({
     <main className="catalog-gate" id="main-content" aria-labelledby="catalog-gate-title">
       <div className="catalog-gate__brand">
         <Brand />
+        <ArtistLink />
         <GalleryMenu />
       </div>
       <section className="visit-dialog catalog-gate__panel">
@@ -48,7 +53,12 @@ export default function CatalogGate({
         <h1 id="catalog-gate-title">Gallery unavailable.</h1>
         <>
           <p role="alert">{message}</p>
-          <p className="visit-dialog__subtle">{error.message}</p>
+          {galleryLinkActive() && (
+            <a className="button button--outline" href={homeUrl()}>
+              بازگشت به خانه و همهٔ گالری‌ها
+            </a>
+          )}
+          {!exhibition && <p className="visit-dialog__subtle">{error.message}</p>}
           <button type="button" className="button button--primary" onClick={onRetry}>
             Try again
           </button>

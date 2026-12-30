@@ -1,4 +1,5 @@
 import math
+from uuid import uuid4
 from datetime import date, datetime, timedelta
 from urllib.parse import urlsplit
 
@@ -123,6 +124,10 @@ class Gallery(TimeStampedModel):
                 abs(self.spawn_x) >= room.width / 2 - margin
                 or abs(self.spawn_z) >= room.length / 2 - margin
             ):
+                if self.role != self.Role.LEGACY:
+                    from .mini_layout import at_mini_door
+                    if at_mini_door(self, room):
+                        return
                 raise ValidationError("The spawn position must be safely inside the starting room.")
 
     def __str__(self):
@@ -297,7 +302,14 @@ class Artwork(TimeStampedModel):
         blank=True, validators=[MaxLengthValidator(CATALOG_TEXT_LIMIT), validate_catalog_text_length]
     )
 
-    # Django stores the storage path in the database, not the image bytes.
+    @property
+    def display_url(self):
+        if self.image.name.startswith("mini-private/"):
+            from django.urls import reverse
+            return reverse("gallery:mini_image", args=[self.slug])
+        return self.image.url
+
+    # Private Mini images use a logical key. Only the gated view serves the bytes.
     image = models.ImageField(upload_to="artworks/", max_length=255)
     is_on_display = models.BooleanField(
         default=True, help_text="Hide an artwork without deleting its image or placement."
@@ -486,3 +498,72 @@ class Rental(TimeStampedModel):
                 name="valid_rental_capacity",
             ),
         ]
+
+
+class MiniLayout(models.Model):
+    """Frozen installation data. Contract terms remain on Rental."""
+    gallery = models.OneToOneField(Gallery, on_delete=models.CASCADE, related_name="mini_layout")
+    order_key = models.UUIDField(default=uuid4, unique=True, editable=False)
+    style = models.SlugField(max_length=32)
+    definition = models.JSONField()
+
+
+class MiniSlot(models.Model):
+    layout = models.ForeignKey(MiniLayout, on_delete=models.CASCADE, related_name="slots")
+    code = models.SlugField(max_length=32)
+    room = models.ForeignKey(Room, on_delete=models.CASCADE)
+    placement = models.OneToOneField(ArtworkPlacement, on_delete=models.SET_NULL, null=True,
+                                     related_name="mini_slot")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["layout", "code"], name="unique_mini_slot"),
+        ]
+
+
+class MiniImage(models.Model):
+    # Small, normalized private assets participate in the same DB transaction as the order.
+    artwork = models.OneToOneField(Artwork, on_delete=models.CASCADE, related_name="private_image")
+    content = models.BinaryField()
+
+
+class RentalRequest(TimeStampedModel):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    reference = models.UUIDField(default=uuid4, unique=True, editable=False)
+    submission = models.UUIDField(unique=True, editable=False)
+    name = models.CharField(max_length=100)
+    contact = models.CharField(max_length=254)
+    style = models.SlugField(max_length=32)
+    artwork_count = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
+    duration_days = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(3650)])
+    plan = models.ForeignKey(RentalPlan, null=True, blank=True, editable=False, on_delete=models.PROTECT)
+    offered_price = models.PositiveBigIntegerField(null=True, blank=True, editable=False)
+    proposed_start = models.DateField(null=True, blank=True)
+    notes = models.TextField(blank=True, validators=[MaxLengthValidator(1000)])
+    status = models.CharField(max_length=12, choices=Status, default=Status.PENDING)
+    exhibition = models.OneToOneField(Exhibition, null=True, blank=True, editable=False,
+                                      related_name="rental_request", on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(artwork_count__range=(1, 5), duration_days__range=(1, 3650)),
+                                   name="request_terms_range"),
+            models.CheckConstraint(condition=Q(status="approved") | Q(exhibition__isnull=True),
+                                   name="approved_before_link"),
+        ]
+
+    def __str__(self):
+        return str(self.reference)
+
+
+class RequestLimit(models.Model):
+    source = models.CharField(max_length=64, primary_key=True)
+    since = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+
+from . import studio_models  # noqa: E402,F401

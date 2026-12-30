@@ -41,6 +41,13 @@ services:
     rootDir: frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
+    routes:
+      - type: redirect
+        source: /dashboard/artist
+        destination: https://noora-gallery.onrender.com/dashboard/artist
+      - type: redirect
+        source: /dashboard/admin
+        destination: https://noora-gallery.onrender.com/dashboard/admin
     envVars:
       - key: NODE_VERSION
         value: 26.14.0

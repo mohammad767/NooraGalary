@@ -1,0 +1,287 @@
+@import '@fontsource-variable/vazirmatn';
+
+.artist-entry,
+.program,
+.landing-links,
+.selection-title,
+.program-message,
+.shuffle-works {
+  font-family: 'Vazirmatn Variable', Tahoma, sans-serif;
+}
+.site-nav .artist-entry,
+.catalog-gate .artist-entry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-size: 0.94rem;
+  font-weight: 600;
+  white-space: nowrap;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  background: #354d3e;
+  color: #fffaf0;
+  border-radius: 4px;
+}
+.artist-entry:hover {
+  background: #233c2c;
+}
+.landing-links {
+  display: flex;
+  justify-content: center;
+  gap: 1.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0.35rem 1rem;
+}
+.landing-links .gallery-index {
+  font-size: 0.98rem;
+  text-decoration: none;
+}
+.landing-links a:hover,
+.selection-title a:hover {
+  text-decoration: underline;
+}
+.program {
+  max-width: 1440px;
+  margin: auto;
+  padding: 3rem clamp(1.25rem, 6vw, 5.5rem) 4rem;
+  border-top: 1px solid var(--rule);
+  scroll-margin-top: 0.5rem;
+}
+.program-head,
+.selection-title,
+.show-info > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.program-head .eyebrow {
+  margin-bottom: 0.65rem;
+  display: block;
+  text-align: right;
+  font-family: system-ui, sans-serif;
+}
+.program h2,
+.selection-title h2 {
+  margin: 0;
+  color: var(--green);
+  font-size: clamp(1.65rem, 3vw, 2.4rem);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.program-tabs {
+  display: flex;
+  gap: 0.35rem;
+  border-bottom: 1px solid var(--rule);
+  flex-wrap: wrap;
+}
+.program-tabs button {
+  font: inherit;
+  font-size: 0.95rem;
+  background: none;
+  min-height: 44px;
+  padding: 0.65rem 0.85rem;
+  color: var(--muted);
+  border: 0;
+  border-bottom: 2px solid transparent;
+}
+.program-tabs span {
+  font-size: 0.82rem;
+  margin-right: 0.25rem;
+}
+.program-tabs button[aria-pressed='true'],
+.program-tabs button:hover {
+  border-color: var(--green);
+  color: var(--green);
+  font-weight: 650;
+}
+.program-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.65rem;
+  margin-top: 1.7rem;
+}
+.show-card {
+  display: flex;
+  flex-direction: column;
+  background: #fffaf1;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.show-card[href]:hover {
+  border-color: var(--green);
+}
+.show-image {
+  display: grid;
+  position: relative;
+  place-items: center;
+  aspect-ratio: 1.6;
+  background: #e6ded0;
+  overflow: hidden;
+}
+.show-image img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.show-image span {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  border-radius: 3px;
+  padding: 0.33rem 0.8rem;
+  background: #203d30;
+  color: #fffaf2;
+  font-size: 0.86rem;
+}
+.show-image span:before {
+  content: '';
+  display: inline-block;
+  width: 0.44rem;
+  height: 0.44rem;
+  border-radius: 50%;
+  background: #c9d8a2;
+  margin-left: 0.5rem;
+}
+.show-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 1.3rem 1.35rem;
+}
+.show-info h3 {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-size: 1.35rem;
+}
+.show-info h3[dir='auto']:dir(ltr),
+.selection-title h2:dir(ltr) {
+  font-family: Georgia, serif;
+  font-weight: normal;
+  font-size: 1.6rem;
+}
+.show-info p {
+  color: var(--muted);
+  margin: 0.3rem 0 1rem;
+  font-size: 0.92rem;
+}
+.show-info > div {
+  border-top: 1px solid var(--rule);
+  padding-top: 0.95rem;
+  margin-top: auto;
+  color: var(--green);
+  font-size: 0.91rem;
+  gap: 0.5rem;
+}
+.future-card .show-image {
+  background: radial-gradient(ellipse at center bottom, #456353, #142e26);
+  color: #e2c283;
+}
+.future-card strong {
+  display: grid;
+  place-items: center;
+  border: 4px double currentColor;
+  border-radius: 50% 50% 0 0;
+  font:
+    normal 3.4rem/1.1 Georgia,
+    serif;
+  padding: 1rem 1rem 0.5rem;
+}
+.future-card .show-image span {
+  color: #2c352d;
+  background: #f6e5bb;
+}
+.future-card .show-image span:before {
+  background: #946a2b;
+}
+.program-message {
+  grid-column: 1/-1;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.selection-title {
+  border-bottom: 1px solid var(--rule);
+  margin: 2.1rem 0 1.4rem;
+  padding-bottom: 0.85rem;
+}
+.selection-title a {
+  color: var(--green);
+  font-weight: 650;
+}
+.selection-title h2 {
+  font-size: 1.55rem;
+}
+.selection-group .collection-card {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.collection .collection__toolbar {
+  flex-wrap: wrap;
+}
+.collection .shuffle-works {
+  min-height: 44px;
+  padding: 0.56rem 1rem;
+  font-size: 0.95rem;
+}
+@media (max-width: 950px) {
+  .program-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .site-nav:has(.artist-entry) {
+    flex-wrap: wrap;
+    position: relative;
+    padding: 1rem 1.2rem;
+    gap: 0.75rem;
+  }
+  .site-nav:has(.artist-entry) .brand {
+    margin-block: 0.45rem;
+  }
+  .site-nav:has(.artist-entry) nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .site-nav:has(.artist-entry) .artist-entry {
+    position: absolute;
+    right: 1.2rem;
+    top: 1rem;
+    padding: 0.45rem 0.7rem;
+    font-size: 0.875rem;
+  }
+  .site-page .site-nav:has(.artist-entry) .nav-visit {
+    display: block;
+  }
+  .landing-links {
+    gap: 0 1.2rem;
+  }
+  .landing-links .gallery-index {
+    font-size: 0.85rem;
+    min-height: 38px;
+  }
+  .program {
+    padding-block: 2rem;
+  }
+  .program-grid {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 1.2rem;
+  }
+  .program-tabs {
+    gap: 0.1rem;
+  }
+  .program-tabs button {
+    font-size: 0.84rem;
+    padding: 0.5rem 0.35rem;
+  }
+  .collection .collection__search,
+  .collection .collection__search :is(input, select) {
+    width: 100%;
+  }
+}

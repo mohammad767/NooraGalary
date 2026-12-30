@@ -1,6 +1,7 @@
 export type Position3 = [number, number, number]
 
 export interface RoomDefinition {
+  finish?: { floor: string; wall: string; ceiling: string; light: string }
   id: string
   number: string
   title: string

@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Raycaster, Vector2, type Group, type Object3D } from 'three'
 import type { TouchInput } from '../../touch/touchInput'
 
-const MAX_ARTWORK_INTERACTION_DISTANCE = 6
+const MAX_ARTWORK_INTERACTION_DISTANCE = 20
 
 interface UseArtworkRaycastOptions {
   deferInspect?: boolean
@@ -37,7 +37,8 @@ function useArtworkRaycast({
   onSelect,
 }: UseArtworkRaycastOptions) {
   const { camera, gl } = useThree()
-  const pending = useRef(false)
+  const pending = useRef<boolean | Vector2 | string>(false)
+  const click = useRef<{ time: number; id: string } | null>(null)
   const raycaster = useMemo(() => new Raycaster(), [])
   const screenCenter = useMemo(() => new Vector2(0, 0), [])
   const hoveredArtworkRef = useRef<string | null>(null)
@@ -52,7 +53,10 @@ function useArtworkRaycast({
       (touchInput || document.pointerLockElement === gl.domElement) &&
       targetGroup.current
     ) {
-      raycaster.setFromCamera(screenCenter, camera)
+      raycaster.setFromCamera(
+        pending.current instanceof Vector2 ? pending.current : screenCenter,
+        camera,
+      )
 
       const intersections = raycaster.intersectObjects(targetGroup.current.children, true)
       const nearestArtwork = intersections.find(
@@ -67,8 +71,9 @@ function useArtworkRaycast({
     }
 
     if (pending.current) {
+      const expected = typeof pending.current === 'string' ? pending.current : null
       pending.current = false
-      if (nextArtworkId) onSelect(nextArtworkId)
+      if (nextArtworkId && (!expected || expected === nextArtworkId)) onSelect(nextArtworkId)
     }
     if (hoveredArtworkRef.current !== nextArtworkId) {
       hoveredArtworkRef.current = nextArtworkId
@@ -78,9 +83,20 @@ function useArtworkRaycast({
 
   useEffect(() => {
     pending.current = false
-    if (!enabled) return
+    if (!enabled) {
+      click.current = null
+      return
+    }
     if (touchInput) {
-      return touchInput.subscribeInspect(() => {
+      return touchInput.subscribeInspect((point) => {
+        if (point) {
+          const rect = gl.domElement.getBoundingClientRect()
+          pending.current = new Vector2(
+            (2 * (point.x - rect.left)) / rect.width - 1,
+            1 - (2 * (point.y - rect.top)) / rect.height,
+          )
+          return
+        }
         if (deferInspect) pending.current = true
         else if (hoveredArtworkRef.current) onSelect(hoveredArtworkRef.current)
       })
@@ -105,9 +121,21 @@ function useArtworkRaycast({
       onSelect(artworkId)
     }
 
+    // Pointer lock does not reliably emit native dblclick events.
+    const handleClick = (event: MouseEvent) => {
+      if (event.button !== 0 || document.pointerLockElement !== gl.domElement) return
+      const id = hoveredArtworkRef.current
+      const previous = click.current
+      if (id && previous?.id === id && event.timeStamp - previous.time <= 450) {
+        click.current = null
+        pending.current = id
+      } else click.current = id ? { id, time: event.timeStamp } : null
+    }
+    window.addEventListener('mousedown', handleClick)
     window.addEventListener('keydown', handleKeyDown)
 
     return () => {
+      window.removeEventListener('mousedown', handleClick)
       window.removeEventListener('keydown', handleKeyDown)
     }
   }, [deferInspect, enabled, gl.domElement, onSelect, touchInput])

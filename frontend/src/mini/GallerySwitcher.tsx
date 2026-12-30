@@ -1,10 +1,10 @@
-import { sampleId, titles } from './samples'
+import { sampleId, galleries, visitLink } from './samples'
 import './switcher.css'
 
-const galleries = { main: 'Main Gallery', ...titles }
-
 export default function GallerySwitcher() {
-  const current = sampleId(location.search) ?? 'main'
+  const current = new URLSearchParams(location.search).has('exhibition')
+    ? undefined
+    : (sampleId(location.search) ?? 'main')
   return (
     <nav className="gallery-switcher" aria-label="Switch gallery">
       <strong>Switch gallery</strong>
@@ -15,7 +15,7 @@ export default function GallerySwitcher() {
               {title}
             </span>
           ) : (
-            <a key={id} href={id === 'main' ? '?visit=1' : `?sample=${id}&visit=1`}>
+            <a key={id} href={visitLink(id)}>
               {title}
             </a>
           ),

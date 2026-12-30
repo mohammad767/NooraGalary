@@ -1,13 +1,17 @@
+import { galleryLinkActive, homeUrl } from '../../mini/samples'
+import GalleryChoices from '../../mini/GalleryChoices'
+import { ArtistLink, Exhibitions } from './Exhibitions'
+import type { Directory } from '../../hooks/useExhibitions'
 import { useState } from 'react'
 import GalleryMenu from './GalleryMenu'
 import type { GalleryDefinition } from '../../features/gallery/gallery.types'
 import type { Artwork } from '../../features/artworks/types/artwork.types'
 
 interface LandingPageProps {
+  directory?: Directory
   gallery?: GalleryDefinition
   artworks: Artwork[]
   onEnter: () => void
-  onPrepareVisit?: () => void
   onBrowse: () => void
   onSelect: (id: string) => void
   onPreview?: () => void
@@ -75,10 +79,10 @@ export function ArtworkThumbnail({
 }
 
 function LandingPage({
+  directory,
   gallery,
   artworks,
   onEnter,
-  onPrepareVisit,
   onBrowse,
   onSelect,
   onPreview,
@@ -87,6 +91,13 @@ function LandingPage({
 }: LandingPageProps) {
   const loading = !gallery
   const featured = artworks[0]
+  const highlights = directory?.program?.current.flatMap((item) => item.artworks.slice(0, 1)) ?? []
+  const preview = directory
+    ? [
+        ...highlights,
+        ...(directory.program?.current.flatMap((item) => item.artworks.slice(1)) ?? []),
+      ].slice(0, 3)
+    : artworks.slice(1, 4)
   return (
     <div className="site-page landing">
       <header className="site-nav">
@@ -95,19 +106,28 @@ function LandingPage({
           <button className="text-link" onClick={onBrowse} type="button" disabled={loading}>
             Collection
           </button>
-          <button
-            className="nav-visit"
-            onClick={onEnter}
-            onPointerEnter={onPrepareVisit}
-            onFocus={onPrepareVisit}
-            disabled={loading}
-            type="button"
-          >
+          <button className="nav-visit" onClick={onEnter} disabled={loading} type="button">
             Visit the gallery <span aria-hidden="true">↗</span>
           </button>
+          <ArtistLink />
         </nav>
       </header>
       <GalleryMenu />
+      <div className="landing-links" lang="fa" dir="rtl">
+        {galleryLinkActive() && (
+          <a className="gallery-index" href={homeUrl()}>
+            بازگشت به خانه و همهٔ گالری‌ها
+          </a>
+        )}
+        {directory && (
+          <a className="gallery-index" href="#exhibitions">
+            نمایشگاه‌های فعال و آینده ↓
+          </a>
+        )}
+        <a className="gallery-index" href="#galleries">
+          انتخاب گالری و درخواست اجاره ↓
+        </a>
+      </div>
       {onLive && <PreviewNotice onLive={onLive} />}
       <main id="main-content">
         <section className="landing__hero" aria-labelledby="landing-title">
@@ -129,8 +149,6 @@ function LandingPage({
               <button
                 className="button button--primary"
                 onClick={onEnter}
-                onPointerEnter={onPrepareVisit}
-                onFocus={onPrepareVisit}
                 disabled={loading}
                 type="button"
               >
@@ -205,17 +223,19 @@ function LandingPage({
             )}
           </figure>
         </section>
-        {!loading && (
+        {directory && <Exhibitions directory={directory} />}
+        <GalleryChoices />
+        {!loading && preview.length > 0 && (
           <section className="landing__collection" aria-labelledby="collection-preview">
             <div>
               <p className="eyebrow">A MOMENT OF DISCOVERY</p>
               <h2 id="collection-preview">From the collection.</h2>
             </div>
             <button className="text-link" onClick={onBrowse} type="button" disabled={loading}>
-              View all works <span aria-hidden="true">→</span>
+              {directory ? 'Browse highlights' : 'View all works'} <span aria-hidden="true">→</span>
             </button>
             <div className="landing__artworks">
-              {artworks.slice(1, 4).map((artwork) => (
+              {preview.map((artwork) => (
                 <button
                   className="preview-card"
                   type="button"

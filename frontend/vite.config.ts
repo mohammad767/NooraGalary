@@ -5,6 +5,17 @@ import { resilientEngine } from './build/resilientEngine.ts'
 // Keep the largest independent 3D dependencies in separately cacheable,
 // parallel downloads rather than one oversized lazy entry chunk.
 export default defineConfig({
+  server: {
+    proxy:
+      process.env.NOORA_STUDIO_PROXY === '1'
+        ? Object.fromEntries(
+            ['/api/v1/', '/static/', '/admin/', '/lab-mail/', '/media/'].map((route) => [
+              route,
+              'http://127.0.0.1:8193',
+            ]),
+          )
+        : undefined,
+  },
   plugins: [
     react(),
     resilientEngine(),

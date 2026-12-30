@@ -5,6 +5,10 @@ export interface ArtworkPlacement {
   position: ArtworkVector3
   rotation: ArtworkVector3
   scale: number
+  slotId?: string
+  frame?: string
+  tint?: string
+  lamp?: boolean
   mount?: [number, number]
 }
 

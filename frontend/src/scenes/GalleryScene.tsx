@@ -1,3 +1,4 @@
+import { mainFrames } from '../features/artworks/utils/mainFrames'
 import { lazy, useCallback, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { getArtworksForRoom } from '../features/artworks/utils/artworkPlacement'
@@ -82,7 +83,7 @@ function GalleryScene({
       gallery.rooms.map((room) => ({
         room,
         parts: buildRoomParts(gallery, room),
-        artworks: getArtworksForRoom(artworks, room.id),
+        artworks: mainFrames(gallery, room, getArtworksForRoom(artworks, room.id)),
       })),
     [gallery, artworks],
   )
@@ -107,6 +108,7 @@ function GalleryScene({
     },
     [onLocationChange],
   )
+  const occupied = useMemo(() => artworks.flatMap((a) => a.placement.slotId ?? []), [artworks])
   const mountedRooms = getMountedRoomIds(gallery, location)
   const pictures = roomParts
     .filter(({ room }) => mountedRooms.includes(room.id))
@@ -162,6 +164,7 @@ function GalleryScene({
           <MiniRoom
             key={catalog.mini}
             id={catalog.mini}
+            occupied={occupied}
             adaptive={!!touchInput && controllerEnabled}
           >
             {pictures}

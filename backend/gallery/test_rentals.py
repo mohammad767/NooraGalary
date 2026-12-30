@@ -624,7 +624,10 @@ class RentalMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         latest = executor.loader.graph.leaf_nodes()
         try:
-            executor.migrate([("gallery", "0005_rental_guards")])
+            previous = [("gallery", "0005_rental_guards")]
+            executor.migrate(previous)
+            # Use that schema's cascade graph. Mini slots do not exist at 0005.
+            historical_rooms = executor.loader.project_state(previous).apps.get_model("gallery", "Room").objects
             plan = make_plan()
             show = make_exhibition(plan.template, "old")
             unsigned(show, plan).save()
@@ -634,12 +637,12 @@ class RentalMigrationTests(TransactionTestCase):
             unsigned(show, plan, START + TERM).save()
             # The next period matches, but today's agreement must still fail.
             second = make_exhibition(plan.template, "inverse")
-            second.gallery.rooms.last().delete()
-            plan.template.layout.rooms.last().delete()
+            historical_rooms.get(pk=second.gallery.rooms.last().pk).delete()
+            historical_rooms.get(pk=plan.template.layout.rooms.last().pk).delete()
             unsigned(second, plan).save()
             place(second.gallery.spawn_room, "private-work")
             publish(second.gallery)
-            plan.template.layout.rooms.last().delete()
+            historical_rooms.get(pk=plan.template.layout.rooms.last().pk).delete()
             unsigned(second, plan, START + TERM).save()
         finally:
             MigrationExecutor(connection).migrate(latest)

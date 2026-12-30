@@ -1,5 +1,6 @@
 import type { MeshStandardMaterial } from 'three'
-import { bench, X, Z, H, slots } from './layout'
+import { nearZ, farZ, bySlot } from './definition'
+import { bench, X, Z, H } from './layout'
 
 // The footprint of a reflected box is a rectangle swept along the reflected
 // ray. Test its two axes and the sweep normal. This includes the vertical
@@ -24,8 +25,12 @@ export function lighting(
   profile: Lighting,
   floor: boolean,
   top = bench.top,
+  occupied = Object.keys(bySlot),
 ): MeshStandardMaterial['onBeforeCompile'] {
   const { warmth, wash, polish, sky } = profile
+  const frontSlot = bySlot['front-center'],
+    sideSlot = bySlot['left-near']
+  const visible = (id: string) => (occupied.includes(id) ? '1.' : '0.')
   const code =
     `
  vec3 p=hall;
@@ -57,10 +62,13 @@ export function lighting(
  vec2 hit=p.xz+ray*dist;
  float onSide=step(travel.x,travel.y);
  float front=1.-step(3.99,hit.y);
- float nearWork=abs(hit.y-${slots[1].position[2]});
- float farWork=abs(hit.y+${-slots[2].position[2]});
- vec2 frame=mix(vec2(abs(hit.x)-2.11,abs(dist-1.75)-1.055),vec2(min(nearWork,farWork)-1.,abs(dist-1.72)-.67),onSide);
+ float nearWork=abs(hit.y-${nearZ});
+ float farWork=abs(hit.y+${-farZ});
+ vec2 frame=mix(vec2(abs(hit.x)-${frontSlot.width / 2},abs(dist-${frontSlot.position[1]})-${frontSlot.height / 2}),vec2(min(nearWork,farWork)-${(sideSlot.width / 2).toFixed(2)},abs(dist-${sideSlot.position[1]})-${sideSlot.height / 2}),onSide);
  float art=(1.-smoothstep(-blur*3.,blur*3.,max(frame.x,frame.y)))*front;
+ float leftArt=mix(${visible('left-near')},${visible('left-far')},step(farWork,nearWork));
+ float rightArt=mix(${visible('right-near')},${visible('right-far')},step(farWork,nearWork));
+ art*=mix(${visible('front-center')},mix(leftArt,rightArt,step(0.,hit.x)),onSide);
  vec3 tint=mix(vec3(.16,.08,.05),mix(vec3(.05,.08,.13),vec3(.1,.14,.08),step(farWork,nearWork)*step(0.,hit.x)),onSide);
  if(hit.x<0. && nearWork<farWork && onSide>.5)tint=vec3(.29,.145,.045);
  vec3 reflection=mix(outgoingLight,tint,art)+vec3(.32,.33,.36)*glow*${sky.toFixed(2)};
@@ -78,7 +86,7 @@ export function lighting(
       : `
  float corner=mix(edge.x,edge.y,side);
  float ao=1.-.38*exp(-corner*3.)-.38*exp(-p.y*7.)-.40*exp(-abs(h)*4.);
- float u=mix(abs(p.x)-1.24,min(abs(p.z-${slots[1].position[2]}),abs(p.z+${-slots[2].position[2]})),side);
+ float u=mix(abs(p.x)-1.24,min(abs(p.z-${nearZ}),abs(p.z+${-farZ})),side);
  float pool=exp(-u*u*(1.4+p.y*.56)-(p.y-2.67)*(p.y-2.67)*.88);
  if(p.z>3.999)pool=.24*exp(-p.x*p.x);
  if(p.z>4.001){

@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import type { Artwork } from '../../../features/artworks/types/artwork.types'
 import ArtworkErrorBoundary from './ArtworkErrorBoundary'
 import ArtworkImage from './ArtworkImage'
+import { fitMount } from '../../../mini/definition'
 import OakFrame from '../../../mini/OakFrame'
 import InstancedBoxes from '../InstancedBoxes'
 import { createFrameBars } from '../../utils/boxBatches'
@@ -43,8 +44,13 @@ function ArtworkFrame({
 
   const mount = artwork.placement.mount
   const [maxWidth, maxHeight] = mount ?? [1.3, 1.55]
-  const imageHeight = Math.min(maxHeight, maxWidth / aspectRatio)
-  const imageWidth = imageHeight * aspectRatio
+  const { frame, tint, lamp } = artwork.placement
+  const border = frame === 'classic' ? 0.045 : frame === 'thin' ? 0.018 : 0
+  const { imageHeight, imageWidth } = fitMount(
+    maxWidth - border * 2,
+    maxHeight - border * 2,
+    aspectRatio,
+  )
   const frameBorder = 0.075
   const outerWidth = imageWidth + frameBorder * 2
   const outerHeight = imageHeight + frameBorder * 2
@@ -53,7 +59,26 @@ function ArtworkFrame({
 
   return (
     <group scale={artwork.placement.scale}>
-      {mount ? (
+      {frame ? (
+        <>
+          {border > 0 && (
+            <mesh position={[0, 0, 0.026]}>
+              <boxGeometry args={[imageWidth + border * 2, imageHeight + border * 2, 0.071]} />
+              <meshStandardMaterial
+                color={isTargeted ? '#e4be75' : tint}
+                metalness={0.24}
+                roughness={0.48}
+              />
+            </mesh>
+          )}
+          {lamp && (
+            <mesh position={[0, imageHeight / 2 + border * 0.5, 0.074]}>
+              <boxGeometry args={[imageWidth * 0.56, 0.018, 0.05]} />
+              <meshBasicMaterial color="#fff4cc" />
+            </mesh>
+          )}
+        </>
+      ) : mount ? (
         <OakFrame width={imageWidth} height={imageHeight} artwork={artwork} active={isTargeted} />
       ) : (
         <>
@@ -87,6 +112,7 @@ function ArtworkFrame({
         }
       >
         <ArtworkImage
+          lamp={lamp}
           key={artwork.imageUrl}
           artworkId={artwork.id}
           height={imageHeight}

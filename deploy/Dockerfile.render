@@ -16,6 +16,7 @@ RUN pip install --no-cache-dir -r requirements-hosted.txt \
     && groupadd --system --gid 10001 noora \
     && useradd --system --uid 10001 --gid noora noora
 COPY --chown=noora:noora backend/ ./
+COPY --chown=noora:noora frontend/src/mini/mini-v1.json /app/frontend/src/mini/mini-v1.json
 COPY --chown=noora:noora docs/api/gallery-snapshot.example.json /app/docs/api/gallery-snapshot.example.json
 COPY --chown=noora:noora frontend/public/assets/artworks/ /app/frontend/public/assets/artworks/
 COPY --chown=noora:noora --from=build /app/frontend/dist/ /app/frontend/dist/

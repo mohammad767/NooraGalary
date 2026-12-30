@@ -12,6 +12,7 @@ export default function MiniRoom({
 }: {
   id: MiniId
   children: ReactNode
+  occupied: string[]
   adaptive: boolean
 }) {
   const Room = rooms[id]

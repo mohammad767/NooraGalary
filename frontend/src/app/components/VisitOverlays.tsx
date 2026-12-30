@@ -18,8 +18,8 @@ export function ControlsGuide({ touchMode = false }: { touchMode?: boolean } = {
           <dd>Look around</dd>
         </div>
         <div>
-          <dt>Inspect</dt>
-          <dd>Aim at a work</dd>
+          <dt>Double-tap</dt>
+          <dd>Inspect a work</dd>
         </div>
         <div>
           <dt>Pause</dt>
@@ -44,7 +44,7 @@ export function ControlsGuide({ touchMode = false }: { touchMode?: boolean } = {
       </div>
       <div>
         <dt>
-          <kbd>E</kbd>
+          Double-click / <kbd>E</kbd>
         </dt>
         <dd>Inspect a work</dd>
       </div>
@@ -173,9 +173,9 @@ export function VisitOverlay({
                 ? mini
                   ? touchMode
                     ? 'Walk up to either long side of the bench and face it. Tap Sit down, drag to look around and tap Stand up to walk again.'
-                    : 'Face the bench from either long side and press F to sit. Look around with the mouse, use E to inspect a work and press F to stand.'
+                    : 'Face the bench from either long side and press F to sit. Look around with the mouse, double-click to inspect a work and press F to stand.'
                   : touchMode
-                    ? 'Use the arrows to walk, drag the gallery to look around, and aim at a work before tapping Inspect artwork.'
+                    ? 'Use the arrows to walk, drag the gallery to look around, and double-tap a work to inspect it.'
                     : 'Select Start exploring to capture the mouse. Explore the connected rooms, and use the HUD to see adjacent rooms and changes in level. Press Esc or P to take a break.'
                 : 'Your place is saved while this visit remains open. Resume when you’re ready.'}
             </p>
@@ -229,11 +229,23 @@ export function VisitOverlay({
               Reload page
             </button>
           )}
-          <button className="text-link" onClick={onHome} type="button">
-            {loading ? 'Cancel and return home' : 'Exit to home'}
+          <button
+            className="text-link"
+            aria-label={loading ? 'Cancel and return home' : 'Exit to home'}
+            onClick={onHome}
+            type="button"
+          >
+            {loading ? 'Cancel and return home' : 'بازگشت به خانه و همهٔ گالری‌ها'}
           </button>
         </div>
-        {!loading && <GalleryMenu />}
+        {!loading && (
+          <>
+            <GalleryMenu />
+            <a href="/#galleries" className="text-link" lang="fa" dir="rtl">
+              انتخاب گالری و درخواست اجاره
+            </a>
+          </>
+        )}
       </div>
     </div>
   )
@@ -346,7 +358,7 @@ export function VisitHUD({
                   )
                 ) : roomArtworks.length > 0 ? (
                   <>
-                    Aim at a work · press <kbd>E</kbd> to inspect
+                    Double-click a work or press <kbd>E</kbd> to inspect
                   </>
                 ) : (
                   'There are no works on display.'

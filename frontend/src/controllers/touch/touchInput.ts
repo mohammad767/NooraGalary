@@ -2,21 +2,22 @@ import type { MovementInput } from '../first-person/hooks/useFirstPersonInput.ts
 
 export type MoveDirection = keyof MovementInput
 
+type Inspect = (point?: { x: number; y: number }) => void
 export interface TouchInput {
   press: (pointerId: number, direction: MoveDirection) => void
   release: (pointerId: number) => void
   movement: () => MovementInput
   addLook: (x: number, y: number) => void
   consumeLook: () => { x: number; y: number }
-  inspect: () => void
-  subscribeInspect: (listener: () => void) => () => void
+  inspect: Inspect
+  subscribeInspect: (listener: Inspect) => () => void
   reset: () => void
 }
 
 /** A visit-scoped input bridge between DOM touch controls and the 3D renderer. */
 export function createTouchInput(): TouchInput {
   const pressed = new Map<number, MoveDirection>()
-  const listeners = new Set<() => void>()
+  const listeners = new Set<Inspect>()
   let lookX = 0
   let lookY = 0
   return {
@@ -43,9 +44,9 @@ export function createTouchInput(): TouchInput {
       lookY = 0
       return delta
     },
-    inspect() {
+    inspect(point) {
       // Do not queue an inspection request while no room is targeted.
-      for (const listener of [...listeners]) listener()
+      for (const listener of [...listeners]) listener(point)
     },
     subscribeInspect(listener) {
       listeners.add(listener)

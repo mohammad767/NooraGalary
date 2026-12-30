@@ -172,10 +172,15 @@ def validate_capacity(placements, capacity):
 
 def build_gallery_snapshot(gallery, *, skip_invalid_artworks=False, capacity=None,
                            expected_rooms=None, for_publication=False):
-    """The view fetches gallery + spawn; this service executes three list queries."""
-    rooms = list(
-        Room.objects.filter(gallery=gallery).order_by("number", "pk")
-    )
+    """Three list queries plus bindings and image IDs only for Mini."""
+    query = Room.objects.filter(gallery=gallery)
+    if gallery.role != Gallery.Role.LEGACY:
+        query = query.select_related("gallery__mini_layout")
+    rooms = list(query.order_by("number", "pk"))
+    mini = None
+    if rooms and gallery.role != Gallery.Role.LEGACY:
+        mini = getattr(rooms[0].gallery, "mini_layout", None)
+        gallery.mini_layout = mini
     if expected_rooms is not None:
         validate_room_count(expected_rooms, len(rooms))
     if for_publication and gallery.role == Gallery.Role.COMMERCIAL:
@@ -195,6 +200,9 @@ def build_gallery_snapshot(gallery, *, skip_invalid_artworks=False, capacity=Non
 
     validate_capacity(placements, capacity)
     validate_snapshot_layout(gallery, rooms, passages, placements)
+    if mini:
+        from .mini_layout import validate_mini
+        metadata = validate_mini(gallery, rooms, passages, placements)
 
     # Keep publication checks strict. A corrupted legacy/imported artwork in
     # an already published gallery must not make its entire layout unavailable.
@@ -218,6 +226,7 @@ def build_gallery_snapshot(gallery, *, skip_invalid_artworks=False, capacity=Non
 
     return {
         "schema_version": 1,
+        **({"mini": metadata} if mini else {}),
         "gallery": gallery,
         "rooms": rooms,
         "passages": passages,

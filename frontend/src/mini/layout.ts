@@ -5,49 +5,25 @@ import type {
 } from '../features/gallery/gallery.types.ts'
 
 import { titles, type MiniId } from './samples.ts'
-const room = {
-  number: '1',
-  center: [0, 0, 0] as Position3,
-  width: 6,
-  length: 8,
-  height: 3.7,
-  theme: { wall: '#f6efe8', floor: '#dfd1c5', ceiling: '#eee6db', light: '#fff7ed' },
-}
-export function galleryFor(id: MiniId): GalleryDefinition {
+import { definition } from './definition.ts'
+const { room } = definition
+export function galleryFor(id: MiniId, layout = definition): GalleryDefinition {
   const title = titles[id]
+  const hall = layout.room
   return {
     id,
     title,
-    spawnRoomId: id,
-    spawnLocalXZ: [0, 3.98],
-    spawnYaw: 0,
-    rooms: [{ ...room, center: [...room.center], theme: { ...room.theme }, id, title }],
+    spawnRoomId: hall.id,
+    spawnLocalXZ: [layout.spawn[0], layout.spawn[1]],
+    spawnYaw: layout.yaw,
+    rooms: [{ ...hall, center: [...hall.center] as Position3, theme: { ...hall.theme }, title }],
     passages: [],
   }
 }
-export const bench = { width: 2.1, depth: 0.48, height: 0.45, top: 0.095, eye: 1.2 }
-export const door = { width: 1.86, height: 2.55, depth: 1.55 }
+export const { bench, door, slots } = definition
 export const X = room.width / 2,
   Z = room.length / 2,
   H = room.height
-const side = (sign: number, z: number) => ({
-  position: [sign * (X - 0.02), 1.72, z] as Position3,
-  rotation: [0, (-sign * Math.PI) / 2, 0] as Position3,
-  width: 2.01,
-  height: 1.34,
-})
-export const slots = [
-  {
-    position: [0, 1.75, -Z + 0.02] as Position3,
-    rotation: [0, 0, 0] as Position3,
-    width: 4.22,
-    height: 2.11,
-  },
-  side(-1, 0.08),
-  side(-1, -2.42),
-  side(1, 0.08),
-  side(1, -2.42),
-]
 export const part = (
   id: string,
   center: Position3,
@@ -73,9 +49,9 @@ export const shell = [
   ]),
 ]
 export const colliders = [
-  ...slots.map(({ position: [x, y, z], width, height }, i) =>
+  ...slots.map(({ id, position: [x, y, z], width, height }) =>
     part(
-      'frame-' + i,
+      'frame-' + id,
       x ? [x - Math.sign(x) * 0.035, y, z] : [x, y, z + 0.035],
       x ? [0.11, height + 0.064, width + 0.064] : [width + 0.064, height + 0.064, 0.11],
     ),

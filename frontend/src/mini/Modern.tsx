@@ -68,6 +68,10 @@ function Ceiling({ interior }: { interior: Interior }) {
     </>
   )
 }
-export default function Modern(props: { children: ReactNode; adaptive: boolean }) {
+export default function Modern(props: {
+  children: ReactNode
+  occupied: string[]
+  adaptive: boolean
+}) {
   return <InteriorRoom {...props} create={modern} ceiling={Ceiling} />
 }

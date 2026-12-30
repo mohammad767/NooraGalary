@@ -1,7 +1,7 @@
 """Commercial agreement creation and time-dependent access decisions."""
 
 from dataclasses import dataclass
-from datetime import UTC
+from datetime import UTC, timedelta
 from enum import StrEnum
 
 from django.core.exceptions import ValidationError
@@ -56,6 +56,16 @@ def rental_state(exhibition, *, at):
     return RentalState(Status.EXPIRED if exhibition.rentals.exists() else Status.DRAFT)
 
 
+def matches_requested_plan(request, plan):
+    """Older requests do not identify an offer. Renewals have their own terms."""
+    return not request or not request.plan_id or (
+        plan.pk == request.plan_id
+        and plan.capacity == request.artwork_count
+        and plan.price_toman == request.offered_price
+        and plan.duration == timedelta(days=request.duration_days)
+    )
+
+
 @transaction.atomic
 def create_rental(*, exhibition, plan, starts_at):
     """Freeze the current offer under lock. PostgreSQL also guards bulk writes."""
@@ -69,6 +79,10 @@ def create_rental(*, exhibition, plan, starts_at):
         raise ValidationError("Choose an active plan for this orderable template.")
     if plan.capacity > template.capacity:
         raise ValidationError("Plan capacity exceeds the template limit.")
+    if not exhibition.rentals.exists() and not matches_requested_plan(
+        getattr(exhibition, "rental_request", None), plan
+    ):
+        raise ValidationError("The initial agreement must match the requested plan.")
     ends_at = starts_at + plan.duration
     if exhibition.rentals.filter(starts_at__lt=ends_at, ends_at__gt=starts_at).exists():
         raise ValidationError("Rental periods for one exhibition cannot overlap.", code="rental_no_overlap")

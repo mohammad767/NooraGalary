@@ -91,12 +91,14 @@ function ShellBox({ part }: { part: (typeof shell)[number] }) {
 }
 export function InteriorRoom({
   create,
+  occupied,
   ceiling: Ceiling,
   children,
   adaptive,
   trimDetails: TrimDetails,
 }: {
   trimDetails?: React.ComponentType<{ interior: Interior }>
+  occupied: string[]
   create: () => Interior
   ceiling: React.ComponentType<{ interior: Interior }>
   children: ReactNode
@@ -108,8 +110,14 @@ export function InteriorRoom({
   const { maps, light, cushion = 0 } = interior
   const top = bench.top + cushion * 0.72
   const shared = useMemo(() => fittings(interior), [interior])
-  const parts = useMemo(() => [...colliders, ...(interior.details ?? [])], [interior])
-  const floorShader = useMemo(() => lighting(light, true, top), [light, top])
+  const parts = useMemo(
+    () => [
+      ...colliders.filter((p) => !p.id.startsWith('frame-') || occupied.includes(p.id.slice(6))),
+      ...(interior.details ?? []),
+    ],
+    [interior, occupied],
+  )
+  const floorShader = useMemo(() => lighting(light, true, top, occupied), [light, top, occupied])
   const wallShader = useMemo(() => lighting(light, false), [light])
   useEffect(
     () => () => {
@@ -140,10 +148,11 @@ export function InteriorRoom({
               <meshStandardMaterial
                 map={floor ? maps.floor : wall}
                 normalMap={p.id.startsWith('side') ? maps.relief : undefined}
-
                 roughness={floor ? interior.roughness : 0.92}
                 onBeforeCompile={floor ? floorShader : wallShader}
-                customProgramCacheKey={() => create.name + (floor ? 'mini-floor' : 'mini-wall')}
+                customProgramCacheKey={() =>
+                  create.name + (floor ? 'mini-floor' + occupied.join(',') : 'mini-wall')
+                }
               />
             </mesh>
           )

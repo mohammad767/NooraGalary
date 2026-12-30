@@ -687,6 +687,80 @@ kbd {
   max-height: 34vh;
   object-fit: contain;
 }
+.art-expand {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.art-expand span {
+  position: absolute;
+  bottom: 0.4rem;
+  background: #101510d9;
+  color: white;
+  border: 1px solid #fff5;
+  border-radius: 2rem;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.86rem;
+}
+.artwork-panel.artwork-panel--zoom {
+  width: 100%;
+  border: 0;
+  overflow: hidden;
+  background: #090a09;
+  animation: none;
+}
+.art-zoom {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.art-zoom:active {
+  cursor: grabbing;
+}
+.art-zoom img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.art-zoom-controls {
+  position: absolute;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  background: #141612e0;
+  border: 1px solid #fff4;
+  border-radius: 2rem;
+  padding: 0.2rem;
+}
+.art-zoom-controls button {
+  min-width: 46px;
+  min-height: 46px;
+  background: none;
+  border: 0;
+  color: white;
+  font-size: 1.55rem;
+  border-radius: 2rem;
+}
+.art-zoom-controls button:nth-child(2) {
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+.art-zoom-controls button:hover {
+  background: #ffffff20;
+}
+.art-zoom-controls button:disabled {
+  opacity: 0.42;
+}
 .artwork-panel__image-error {
   color: #d4ccbb;
 }

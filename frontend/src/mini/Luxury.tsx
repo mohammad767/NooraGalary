@@ -1,3 +1,4 @@
+import { nearZ, farZ } from './definition'
 import Fittings from './Fittings'
 import { Matrix4, Vector3 } from 'three'
 import { useContext, useEffect, useMemo, type ReactNode } from 'react'
@@ -142,8 +143,8 @@ const columns = posts.map(({ center, size: [w, h, d] }) =>
 )
 const sockets = sides.flatMap((s) =>
   [
-    [s * 2.8, -2.42],
-    [s * 2.8, 0.08],
+    [s * 2.8, farZ],
+    [s * 2.8, nearZ],
     [s * 1.24, -3.81],
     [s * 1.24, 3.81],
     [s * 2.8, 2.38],
@@ -209,6 +210,10 @@ function Ceiling() {
     </>
   )
 }
-export default function Luxury(props: { children: ReactNode; adaptive: boolean }) {
+export default function Luxury(props: {
+  children: ReactNode
+  occupied: string[]
+  adaptive: boolean
+}) {
   return <InteriorRoom {...props} create={luxury} ceiling={Ceiling} trimDetails={Accents} />
 }

@@ -1,4 +1,5 @@
 /* global document, MouseEvent, requestAnimationFrame */
+import { doubleClickWork } from './double-click-work.mjs'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -149,7 +150,7 @@ async function walk() {
   assert.equal(sitting.y, 1.2)
   assert.equal(sitting.z, 0)
   console.log('seated', sitting)
-  await key.press('e')
+  await doubleClickWork(page)
   await page.getByRole('heading', { name: 'Red Solstice' }).waitFor()
   await button(page, 'Close artwork information').click()
   await wait('seated')
@@ -167,14 +168,14 @@ async function walk() {
     [-0.88, 'Olive Valley'],
   ]) {
     await turn(page, yaw, 0.14)
-    await key.press('e')
+    await doubleClickWork(page)
     await page.getByRole('heading', { name }).waitFor({ timeout: 5000 })
     await key.press('f')
     assert.equal((await pose(page)).status, 'seated', name)
     await button(page, 'Close artwork information').click()
     await page.locator('.gallery-crosshair').waitFor({ timeout: 6000 })
     await wait('seated')
-    console.log('keyboard inspected', name)
+    console.log('double-click inspected', name)
   }
   await turn(page, 0)
   await key.press('p')

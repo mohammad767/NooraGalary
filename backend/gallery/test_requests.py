@@ -62,13 +62,13 @@ class RequestTests(TestCase):
         self.assertFalse(Exhibition.objects.exists())
         self.assertFalse(Rental.objects.exists())
         self.assertEqual(client.get(ENDPOINT).status_code, 405)
-        self.assertEqual(client.get(ADMIN).status_code, 302)
+        self.assertEqual(client.get(ADMIN).status_code, 404)
         member = get_user_model().objects.create(username="member")
         client.force_login(member)
-        self.assertEqual(client.get(ADMIN).status_code, 302)
+        self.assertEqual(client.get(ADMIN).status_code, 404)
         member.is_staff = True
         member.save()
-        self.assertEqual(client.get(ADMIN).status_code, 403)
+        self.assertEqual(client.get(ADMIN).status_code, 404)
         member.is_superuser = True
         member.save()
         self.assertContains(client.get(ADMIN), first.json()["reference"])

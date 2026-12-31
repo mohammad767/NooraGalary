@@ -515,7 +515,7 @@ async function timing() {
   await p.addInitScript(() => {
     window.firstSeen = {}
     new MutationObserver(() => {
-      for (const selector of ['.gallery-switcher', '.show-card', '.gallery-crosshair']) {
+      for (const selector of ['.home-header', '.show-card', '.gallery-crosshair']) {
         if (
           !window.firstSeen[selector] &&
           document.querySelector(selector)?.getBoundingClientRect().width
@@ -529,9 +529,9 @@ async function timing() {
     const watch = (req) => requests.push(req.url())
     p.on('request', watch)
     await p.goto(base)
-    await p.locator('.gallery-switcher').first().waitFor()
+    await p.locator('.home-header').first().waitFor()
     await p.locator('.show-card').first().waitFor()
-    await p.getByText('24', { exact: true }).waitFor()
+    await p.locator('[data-gallery="main"]').getByText('۶ اتاق و ۲۴ اثر').waitFor()
     await focusCheck(p)
     await shot(p, 'home')
     p.off('request', watch)
@@ -544,16 +544,25 @@ async function timing() {
           .responseEnd,
       ),
     }))
-    const start = await p.evaluate(() => performance.now())
-    await btn(p, 'Enter gallery').click()
+    const [origin, start] = await p.evaluate(() => [
+      performance.timeOrigin,
+      performance.timeOrigin + performance.now(),
+    ])
+    await p.locator('[data-gallery="main"] a').first().click()
     await btn(p, 'Start exploring').click({ timeout: 90000 })
     await p.locator('.gallery-crosshair').waitFor({ timeout: 60000 })
     await wait(400)
-    const controls = await p.evaluate(() => window.firstSeen['.gallery-crosshair'])
+    const controls = await p.evaluate(
+      () => performance.timeOrigin + window.firstSeen['.gallery-crosshair'],
+    )
     assert(controls > start)
     console.log(
       tag,
-      JSON.stringify({ ...metrics, controls, enterToControls: Math.round(controls - start) }),
+      JSON.stringify({
+        ...metrics,
+        controls: Math.round(controls - origin),
+        enterToControls: Math.round(controls - start),
+      }),
     )
     await p.goto('about:blank')
   }

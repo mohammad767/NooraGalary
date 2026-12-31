@@ -1,7 +1,7 @@
 import type { State } from './types'
 export const api = '/api/v1/studio/'
 let csrf = ''
-type Session = { csrf: string; state: State | null; lab: boolean }
+type Session = { csrf: string; state: State | null }
 export async function get<T>(path: string): Promise<T> {
   const res = await fetch(api + path + '/', { cache: 'no-store' })
   if (!res.ok) throw Error('دریافت اطلاعات ممکن نشد. دسترسی و اتصال را بررسی کنید.')

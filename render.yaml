@@ -64,6 +64,21 @@ services:
       - key: VITE_GALLERY_ENGINE_MIRROR_BASE_URL
         value: https://ftroomoyedaknanqixac.supabase.co/storage/v1/object/public/engine-assets
     headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: "nosniff"
+      - path: /*
+        name: Referrer-Policy
+        value: "strict-origin-when-cross-origin"
+      - path: /*
+        name: X-Frame-Options
+        value: "DENY"
+      - path: /*
+        name: Permissions-Policy
+        value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+      - path: /*
+        name: Content-Security-Policy-Report-Only
+        value: "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'sha256-vOyBb5dm+UMkxsoD2jL2as5/TEVEwdENoHVmDoHBEUY=' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; worker-src 'self'; img-src 'self' data: blob: https://noora-gallery.onrender.com https://ftroomoyedaknanqixac.supabase.co; connect-src 'self' https://noora-gallery.onrender.com https://ftroomoyedaknanqixac.supabase.co; form-action 'self'; report-to noora-csp"
       - path: /assets/*.js
         name: Cache-Control
         value: public, max-age=31536000, immutable

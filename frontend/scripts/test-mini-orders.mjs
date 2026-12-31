@@ -1,3 +1,4 @@
+import { doubleClickWork } from './double-click-work.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
@@ -49,7 +50,7 @@ try {
     await page.keyboard.up('w')
     await page.keyboard.press('f')
     await page.locator('[data-seat=seated]').waitFor()
-    await page.keyboard.press('e')
+    await doubleClickWork(page)
     await page.getByRole('heading', { name: titles[0] }).waitFor()
     console.log('PASS', phase, name, titles.length, titles[0])
   }

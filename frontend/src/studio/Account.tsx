@@ -2,17 +2,7 @@ import { useState } from 'react'
 import { Brand } from './Shell'
 import { digits, type Context, type Role, type Run } from './types'
 
-export function OTP({
-  run,
-  busy,
-  change = false,
-  lab,
-}: {
-  run: Run
-  busy: boolean
-  change?: boolean
-  lab: boolean
-}) {
+export function OTP({ run, busy, change = false }: { run: Run; busy: boolean; change?: boolean }) {
   const [email, setEmail] = useState(''),
     [code, setCode] = useState(''),
     [sent, setSent] = useState(false)
@@ -79,24 +69,17 @@ export function OTP({
           </button>
         </div>
       )}
-      {lab && (
-        <a href="/lab-mail/" target="_blank" rel="noreferrer">
-          صندوق ایمیل آزمایشی
-        </a>
-      )}
     </form>
   )
 }
 export function Gate({
   role,
   other,
-  lab,
   run,
   busy,
 }: {
   role: Role
   other: boolean
-  lab: boolean
   run: Run
   busy: boolean
 }) {
@@ -117,14 +100,14 @@ export function Gate({
             ورود امن مدیر
           </a>
         ) : (
-          <OTP run={run} busy={busy} lab={lab} />
+          <OTP run={run} busy={busy} />
         )}
         <a href="/">بازگشت به سایت</a>
       </section>
     </div>
   )
 }
-export function Settings({ ctx, lab }: { ctx: Context; lab: boolean }) {
+export function Settings({ ctx }: { ctx: Context }) {
   const { s, run, busy } = ctx,
     p = s.me
   return s.role === 'admin' ? (
@@ -210,7 +193,7 @@ export function Settings({ ctx, lab }: { ctx: Context; lab: boolean }) {
       <section className="n-box n-stack">
         <h3>ایمیل تأییدشده</h3>
         <bdi>{p.email}</bdi>
-        <OTP run={run} busy={busy} change lab={lab} />
+        <OTP run={run} busy={busy} change />
         <button className="n-danger" onClick={() => void run('logout-all')}>
           خروج از تمام دستگاه‌ها
         </button>

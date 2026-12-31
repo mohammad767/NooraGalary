@@ -43,9 +43,7 @@ export function ControlsGuide({ touchMode = false }: { touchMode?: boolean } = {
         <dd>Look around</dd>
       </div>
       <div>
-        <dt>
-          Double-click / <kbd>E</kbd>
-        </dt>
+        <dt>Double-click</dt>
         <dd>Inspect a work</dd>
       </div>
       <div>
@@ -350,19 +348,13 @@ export function VisitHUD({
           {!touchMode && (
             <>
               <div className="visit-hint">
-                {passage ? (
-                  passage.steps ? (
-                    'Walk up or down the stairs to change levels'
-                  ) : (
-                    'Walk through the passage to the next room'
-                  )
-                ) : roomArtworks.length > 0 ? (
-                  <>
-                    Double-click a work or press <kbd>E</kbd> to inspect
-                  </>
-                ) : (
-                  'There are no works on display.'
-                )}
+                {passage
+                  ? passage.steps
+                    ? 'Walk up or down the stairs to change levels'
+                    : 'Walk through the passage to the next room'
+                  : roomArtworks.length > 0
+                    ? 'Double-click a work to inspect'
+                    : 'There are no works on display.'}
               </div>
               <div className="visit-controls-strip">
                 <span>

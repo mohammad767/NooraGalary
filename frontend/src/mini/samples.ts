@@ -6,7 +6,7 @@ export const titles = {
 export const galleries = { main: 'Main Gallery', ...titles }
 export function galleryLinkActive() {
   const params = new URLSearchParams(location.search)
-  return ['exhibition', 'sample', 'visit', 'preview'].some((key) => params.has(key))
+  return ['exhibition', 'sample', 'visit', 'preview', 'collection'].some((key) => params.has(key))
 }
 export function homeUrl() {
   const url = new URL('/', location.href)

@@ -4,7 +4,10 @@
         X-Content-Type-Options nosniff
         Referrer-Policy strict-origin-when-cross-origin
         X-Frame-Options DENY
+        Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
     }
+    @frontend not path /admin /admin/* /api/* /static/* /media/* /healthz/
+    header @frontend Content-Security-Policy-Report-Only "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'sha256-vOyBb5dm+UMkxsoD2jL2as5/TEVEwdENoHVmDoHBEUY=' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; worker-src 'self'; img-src 'self' data: blob:; connect-src 'self'; form-action 'self'; report-to noora-csp"
 
     @tls protocol https
     header @tls Strict-Transport-Security "max-age={$DJANGO_HSTS_SECONDS}"

@@ -227,12 +227,16 @@ try {
     await v.goto(base)
     const { current } = await (await response).json()
     await v.locator('a.show-card').first().waitFor()
-    assert.equal(await v.locator('a.show-card').count(), current.length)
+    assert.equal(
+      await v.locator('a.show-card').count(),
+      current.filter((row) => row.id !== 'noora-gallery').length,
+    )
     await picture(v, 'homepage')
-    await v.locator('.landing-links a').first().click()
+    await v.locator('.home-header nav a').first().click()
     await picture(v, 'program')
-    await btn(v, 'Collection').click()
+    await v.locator('footer a[href="/?collection=1"]').click()
     const groups = v.locator('.selection-group')
+    await groups.first().waitFor()
     const selected = current.filter((x) => x.count)
     assert.equal(await groups.count(), selected.length)
     for (const [i, row] of selected.entries()) {

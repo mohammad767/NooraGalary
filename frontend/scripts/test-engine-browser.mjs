@@ -1,5 +1,6 @@
 // Integration test against the actual production build, in a disposable browser
 // and localhost server (no user session, account, API or external traffic).
+import { readHeaders, watchPolicy } from './report-headers.mjs'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
@@ -44,7 +45,9 @@ const mime = {
   '.ico': 'image/x-icon',
 }
 
+const headers = readHeaders(dist)
 const server = createServer(async (req, res) => {
+  for (const [name, value] of Object.entries(headers)) res.setHeader(name, value)
   const path = new URL(req.url, 'http://localhost').pathname
   requests.push(path)
   if (path === '/api/v1/test' || path === '/admin/test') {
@@ -154,10 +157,11 @@ try {
     viewport: { width: 1280, height: 900 },
   })
   const page = await context.newPage()
+  const checkDesktop = await watchPolicy(page)
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   async function enter(target) {
-    await target.getByRole('button', { name: 'Enter gallery' }).click({ timeout: 30000 })
+    await target.locator('.home-hero a[data-enter]').click({ timeout: 30000 })
   }
   async function ready(target) {
     await target.getByRole('button', { name: 'Start exploring' }).waitFor({ timeout: 90000 })
@@ -171,7 +175,7 @@ try {
 
   await page.goto(origin)
   assert.equal(attempts.size, 0, 'Landing must not fetch any engine pieces')
-  await page.getByRole('button', { name: 'Enter gallery' }).first().waitFor()
+  await page.locator('.home-hero a[data-enter]').first().waitFor()
   assert.equal(
     await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL),
     origin + '/' + workerName,
@@ -212,8 +216,7 @@ try {
 
   const before = [...attempts.values()].reduce((sum, n) => sum + n, 0)
   denyAllPieces = true
-  await page.reload()
-  await enter(page)
+  await page.reload() // explicit visit URL repeats the same visit
   await ready(page)
   assert.equal(
     [...attempts.values()].reduce((sum, n) => sum + n, 0),
@@ -231,9 +234,11 @@ try {
   }
   console.log('PASS: API and admin requests are not intercepted')
 
+  await checkDesktop?.()
   await context.close()
   const second = await browser.newContext({ serviceWorkers: 'allow' })
   const page2 = await second.newPage()
+  const checkPage2 = await watchPolicy(page2)
   denyAllPieces = false
   injectTransientErrors = false
   failPersistently = true
@@ -276,11 +281,13 @@ try {
   console.log(
     'PASS: persistent interruption pauses, previous-version pieces migrate, continue resumes in the SAME document',
   )
+  await checkPage2?.()
   await second.close()
 
   simulateMissingPieces = true
   const third = await browser.newContext({ serviceWorkers: 'allow' })
   const page3 = await third.newPage()
+  const checkPage3 = await watchPolicy(page3)
   await page3.goto(origin)
   await enter(page3)
   await ready(page3)
@@ -288,6 +295,7 @@ try {
   console.log(
     'PASS: stale worker with missing release fragments recovers via verified original files',
   )
+  await checkPage3?.()
   await third.close()
 
   simulateMissingPieces = false
@@ -296,6 +304,7 @@ try {
   directRequests = 0
   const fourth = await browser.newContext({ serviceWorkers: 'allow' })
   const page4 = await fourth.newPage()
+  const checkPage4 = await watchPolicy(page4)
   await page4.goto(origin)
   await enter(page4)
   await ready(page4)
@@ -305,6 +314,7 @@ try {
   console.log(
     'PASS: permanently unavailable piece on origin recovered via independent cross-origin verified mirror',
   )
+  await checkPage4?.()
   await fourth.close()
 
   // Real touch input against the same production WebGL build. Neither keyboard
@@ -318,6 +328,7 @@ try {
     isMobile: true,
   })
   const phone = await mobile.newPage()
+  const checkTouch = await watchPolicy(phone)
   const mobileErrors = []
   phone.on('pageerror', (error) => mobileErrors.push(error.message))
   const cdp = await mobile.newCDPSession(phone)
@@ -453,6 +464,7 @@ try {
   console.log(
     'PASS: emulated mobile WebGL touch drag, artwork inspect/resume, held movement through room and stairs, pause/resume without Pointer Lock',
   )
+  await checkTouch?.()
   await mobile.close()
 } finally {
   await browser?.close()

@@ -388,6 +388,23 @@ class CommercialTests(TestCase):
         self.show.is_suspended = True
         self.assertEqual(rental_state(self.show, at=START).status, Status.SUSPENDED)
 
+    def test_commercial_rechecks_suspension_and_reactivation_between_reads(self):
+        self.book()
+        publish(self.gallery)
+        first = self.request_at(START)
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first["Cache-Control"], "no-store")
+        show = Exhibition.objects.filter(pk=self.show.pk)
+        show.update(is_suspended=True)
+        for validator in (None, first["ETag"]):
+            denied = self.request_at(START, validator)
+            self.assertEqual(denied.status_code, 404)
+            self.assertEqual(denied["Cache-Control"], "no-store")
+        show.update(is_suspended=False)
+        restored = self.request_at(START)
+        self.assertEqual(restored.status_code, 200)
+        self.assertEqual(restored["Cache-Control"], "no-store")
+
     def test_authorize_before_304_and_no_store(self):
         self.book()
         self.assertEqual(self.request_at(START).status_code, 404)

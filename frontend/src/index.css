@@ -50,3 +50,26 @@ a {
 button:disabled {
   cursor: not-allowed;
 }
+.startup-shell {
+  background: #f5f1e8;
+  color: #26251f;
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  text-align: right;
+  font:
+    16px system-ui,
+    sans-serif;
+}
+.startup-shell strong {
+  font:
+    36px Georgia,
+    serif;
+}
+.startup-shell span {
+  color: #9d5d36;
+}
+.startup-shell a {
+  color: #354d3e;
+  text-decoration: underline;
+}

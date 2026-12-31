@@ -1,3 +1,4 @@
+import { doubleClickWork } from './double-click-work.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -66,7 +67,7 @@ try {
       await page.keyboard.up('w')
       await page.keyboard.press('f')
       await page.locator('[data-seat=seated]').waitFor()
-      await page.keyboard.press('e')
+      await doubleClickWork(page)
       if (scenario === 'removed') {
         await page.waitForTimeout(800)
         assert.equal(await page.getByRole('dialog').count(), 0)

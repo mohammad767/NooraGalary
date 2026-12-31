@@ -1,8 +1,15 @@
 import { studioOrigin } from '../services/catalog/provider'
 import { useEffect, useState } from 'react'
+import PublicImage from '../app/components/PublicImage'
 import { galleries, visitLink } from './samples'
 import './choices.css'
 
+const names: Record<keyof typeof galleries, string> = {
+  main: 'گالری اصلی',
+  'mini-modern': 'مینی مدرن',
+  'mini-luxury': 'مینی لوکس',
+  'mini-industrial': 'مینی صنعتی',
+}
 function Share({ href, title }: { href: string; title: string }) {
   const [notice, setNotice] = useState('')
   const url = new URL(href, location.href).href
@@ -36,20 +43,20 @@ export default function GalleryChoices() {
       lang="fa"
       aria-labelledby="gallery-options"
     >
-      <h2 id="gallery-options">انتخاب گالری</h2>
+      <h2 id="gallery-options">نمونه گالری‌ها</h2>
       <p>بازدید از همهٔ گالری‌ها رایگان است.</p>
       <div>
-        {Object.entries(galleries).map(([id, title]) => {
+        {Object.entries(names).map(([id, title]) => {
           const main = id === 'main'
           const href = visitLink(id)
           return (
             <article key={id} data-gallery={id}>
-              <img src={'/previews/' + id + '.jpg'} width="480" height="320" alt={title} />
-              <h3 dir="ltr">{title}</h3>
-              <p>{main ? 'گالری مرجع · ۶ اتاق و ۲۴ اثر' : '۱ اتاق و ۵ اثر'}</p>
+              <PublicImage src={'/previews/' + id + '.jpg'} alt={title} />
+              <h3>{title}</h3>
+              <p>{main ? '۶ اتاق و ۲۴ اثر' : '۱ اتاق و ۵ جایگاه'}</p>
               <div>
                 <a href={href} aria-label={'بازدید ' + title}>
-                  بازدید ↗
+                  بازدید از نمونه
                 </a>
                 <Share title={title} href={href} />
               </div>
@@ -58,7 +65,7 @@ export default function GalleryChoices() {
                   className="rent-link"
                   href={studioOrigin(import.meta.env, location.origin) + '/?rent=' + id}
                 >
-                  درخواست اجاره
+                  درخواست اجاره این سبک
                 </a>
               )}
             </article>

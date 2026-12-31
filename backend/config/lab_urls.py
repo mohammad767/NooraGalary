@@ -7,6 +7,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 from django.views.static import serve
 
+from .lab_gmail import gmail_enabled
 from .urls import urlpatterns as project_urls
 
 DIST = settings.BASE_DIR.parent / "frontend" / "dist"
@@ -16,7 +17,8 @@ DIST = settings.BASE_DIR.parent / "frontend" / "dist"
 @require_GET
 def mailbox(request):
     if (
-        request.META.get("REMOTE_ADDR") != "127.0.0.1"
+        gmail_enabled()
+        or request.META.get("REMOTE_ADDR") != "127.0.0.1"
         or request.get_host().split(":")[0] not in {"127.0.0.1", "localhost"}
         or request.headers.get("Sec-Fetch-Site") not in {None, "none", "same-origin"}
     ):

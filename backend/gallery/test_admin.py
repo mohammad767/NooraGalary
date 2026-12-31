@@ -59,7 +59,7 @@ class AdminContentTests(IsolatedMediaTestCase):
         artwork = Artwork.objects.first()
         self.assertEqual(self.client.get(reverse("admin:gallery_artwork_delete", args=[artwork.pk])).status_code, 403)
         self.client.force_login(self.visitor)
-        self.assertEqual(self.client.get(reverse("admin:gallery_artwork_changelist")).status_code, 302)
+        self.assertEqual(self.client.get(reverse("admin:gallery_artwork_changelist")).status_code, 404)
 
     def test_curator_group_idempotent_and_does_not_remove_existing_permissions(self):
         call_command("setup_curator_group", stdout=StringIO())

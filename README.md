@@ -78,7 +78,7 @@ The hosted profile uses a persistent PostgreSQL database and S3-compatible artwo
 - Six independently defined gallery rooms on three levels, joined by five passages including two staircases, with geometry and fixed colliders generated from one layout.
 - First-person WASD movement, Pointer Lock, and Rapier-based collision handling.
 - Sample artwork data from The Met Open Access collection, local WebP textures and 3D frames.
-- Center-screen artwork targeting and selection with the `E` key.
+- Double-click the artwork under the crosshair or double-tap the artwork on a touchscreen.
 - Artwork information panel and controller pause/resume flow.
 - Per-artwork image error isolation: a failed artwork image does not take down the rest of the gallery.
 - Responsive landing page and searchable collection, with a WebGL-free artwork detail experience.
@@ -260,7 +260,7 @@ http://localhost:5173
 
 ### Visit the gallery
 
-From the landing page, choose **Enter gallery**, wait for the room and artwork images, then click **Start exploring**. Use WASD to move, the mouse to look, **E** to inspect an artwork, **P** or **Esc** to pause, and **Exit to home** to leave. Room 02 is the junction: take the forward staircase to Room 03 (Colour & form) and turn into Room 04 (Van Gogh salon), or use the side staircase to descend to Room 05 (Heritage vault) and walk to Room 06 (Works on paper). Six rooms on three levels contain 24 works, four per room. The HUD identifies the level and connected rooms. The HUD reports the current room or passage and keeps the total inspected artwork count. Closing an artwork panel attempts to recapture the mouse in the click gesture; if that fails, the pause screen offers a retry.
+From the home page, choose a 3D visit, wait for the room and artwork images, then click **Start exploring**. Use WASD to move, the mouse to look, a double-click to inspect an artwork, **P** or **Esc** to pause, and **Exit to home** to leave. Room 02 is the junction: take the forward staircase to Room 03 (Colour & form) and turn into Room 04 (Van Gogh salon), or use the side staircase to descend to Room 05 (Heritage vault) and walk to Room 06 (Works on paper). Six rooms on three levels contain 24 works, four per room. The HUD identifies the level and connected rooms. The HUD reports the current room or passage and keeps the total inspected artwork count. Closing an artwork panel attempts to recapture the mouse in the click gesture; if that fails, the pause screen offers a retry.
 
 The responsive **Browse collection** path works without WebGL, a mouse, or a keyboard. Phase 5 originally required a mouse and keyboard. PR #16 adds a touch-only D-pad, drag-to-look, Inspect and Pause to the same 3D scene, without requesting Pointer Lock; mouse/keyboard remain unchanged. The collection is still the fallback for devices without WebGL.
 

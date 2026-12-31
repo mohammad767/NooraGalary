@@ -1,5 +1,6 @@
-/* global document, MouseEvent, KeyboardEvent, window */
+/* global document, MouseEvent */
 // Reuse a single tab, returning home from a reduced-motion seated visit each time.
+import { doubleClickWork } from './double-click-work.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 const browser = await chromium.launch({
@@ -21,7 +22,7 @@ try {
   for (const style of ['modern', 'luxury', 'industrial', 'modern', '']) {
     const url = style ? base + '?sample=mini-' + style + '&stats=1&visit=1' : base
     await page.goto(url)
-    if (!style) await button('Enter gallery').click()
+    if (!style) await page.locator('[data-gallery=main] a').first().click()
     await button('Start exploring').click()
     await page.locator('.gallery-crosshair').waitFor()
     const loaded = await page.evaluate(() =>
@@ -49,8 +50,8 @@ try {
       assert.equal((await pose()).y, 1.2)
       await page.evaluate(() => {
         document.dispatchEvent(new MouseEvent('mousemove', { movementX: -799, movementY: -70 }))
-        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' }))
       })
+      await doubleClickWork(page)
       await page.getByRole('heading', { name: 'Fields of Ochre' }).waitFor({ timeout: 5000 })
       await button('Close artwork information').click()
       await page.locator('[data-seat=seated]').waitFor()
@@ -61,10 +62,14 @@ try {
     const context = await page.locator('canvas').evaluateHandle((c) => c.getContext('webgl2'))
     assert.equal(await context.evaluate((gl) => gl.isContextLost()), false)
     await page.keyboard.press('p')
-    await button('Exit to home').click()
+    // A Home navigation destroys the JS handle. Check disposal in the same document first.
+    await button('Browse collection').click()
     await page.locator('canvas').waitFor({ state: 'detached' })
     await page.waitForFunction((gl) => gl.isContextLost(), context, { timeout: 5000 })
     await context.dispose()
+    await page.getByRole('button', { name: 'Home', exact: true }).click()
+    await page.locator('#galleries').waitFor()
+    assert.equal(await page.locator('canvas').count(), 0)
     console.log(
       'PASS',
       style || 'original',

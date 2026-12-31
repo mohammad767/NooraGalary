@@ -1,5 +1,7 @@
 import { studioOrigin } from '../../services/catalog/provider'
-import { useEffect, useState } from 'react'
+import { ArrowLeft, CalendarDays, Images, Sparkle } from 'lucide-react'
+import PublicImage from './PublicImage'
+import { useState } from 'react'
 import type { Directory } from '../../hooks/useExhibitions'
 import { date, fa, visitPath } from '../../studio/types'
 import './exhibitions.css'
@@ -7,11 +9,10 @@ import './exhibitions.css'
 export function ArtistLink() {
   // Match the local launcher's separate artist and administrator sessions.
   const href =
-    location.hostname === '127.0.0.1'
-      ? `${location.protocol}//localhost:${location.port}/dashboard/artist`
-      : studioOrigin(import.meta.env, location.origin) + '/dashboard/artist'
+    studioOrigin(import.meta.env, location.origin) ||
+    (location.hostname === '127.0.0.1' ? `${location.protocol}//localhost:${location.port}` : '')
   return (
-    <a className="artist-entry" lang="fa" dir="rtl" href={href}>
+    <a className="artist-entry" lang="fa" dir="rtl" href={href + '/dashboard/artist'}>
       <svg
         aria-hidden="true"
         width="18"
@@ -34,7 +35,7 @@ export function ProgramStatus({ directory }: { directory: Directory }) {
   if (directory.failed)
     return (
       <div className="program-message" role="alert" dir="rtl">
-        فهرست نمایشگاه‌ها دریافت نشد.{' '}
+        {directory.offline ? 'اتصال اینترنت قطع است.' : 'فهرست نمایشگاه‌ها دریافت نشد.'}{' '}
         <button className="text-link" type="button" onClick={directory.reload}>
           تلاش دوباره
         </button>
@@ -49,13 +50,144 @@ export function ProgramStatus({ directory }: { directory: Directory }) {
   return null
 }
 
-export function Exhibitions({ directory }: { directory: Directory }) {
-  useEffect(() => {
-    if (location.hash === '#exhibitions') document.getElementById('exhibitions')?.scrollIntoView()
-  }, [])
-  const [filter, choose] = useState('all')
-  const current = directory.program?.current ?? []
-  const upcoming = directory.program?.upcoming ?? []
+type Show = NonNullable<Directory['program']>['current'][number]
+
+function Closing({ show }: { show: Show }) {
+  return (
+    show.closes && (
+      <time dateTime={show.closes}>
+        <CalendarDays aria-hidden="true" size={17} /> تا {date(show.closes, true)} به وقت تهران
+      </time>
+    )
+  )
+}
+
+function collectionLink(show?: Show) {
+  return show
+    ? '/?exhibition=' + encodeURIComponent(show.gallery.id) + '&collection=1'
+    : '/?collection=1'
+}
+
+export function Featured({ directory }: { directory?: Directory }) {
+  const program = directory?.program
+  const show = program?.current.find((row) => row.gallery.id === program.featuredId)
+  const waiting = directory && !program
+  const work = show?.artworks[0]
+  return (
+    <section className="home-hero" aria-labelledby="featured-title">
+      <div className="hero-text">
+        <div className="kicker">
+          <Sparkle size={19} aria-hidden="true" fill="currentColor" />
+          {waiting ? 'گالری مجازی نورا' : show ? 'نمایشگاه منتخب' : 'نمونه'}
+        </div>
+        <h1 id="featured-title">
+          <bdi>
+            {waiting ? 'بازدید از گالری‌های نورا' : (show?.gallery.title ?? 'گالری اصلی نورا')}
+          </bdi>
+        </h1>
+        {waiting ? (
+          <>
+            <p>بازدید از نمونه‌ها رایگان است. برای دیدن فضاها، یکی از چهار گالری را انتخاب کنید.</p>
+            <a className="home-primary" href="#galleries">
+              دیدن نمونه گالری‌ها <ArrowLeft aria-hidden="true" size={20} />
+            </a>
+          </>
+        ) : (
+          <>
+            <div className="hero-meta">
+              <span>{show ? fa(show.count) + ' اثر' : '۶ اتاق و ۲۴ اثر'}</span>بازدید رایگان
+            </div>
+            {show && <Closing show={show} />}
+            <div className="hero-actions">
+              <a
+                data-enter
+                className="home-primary"
+                href={show ? visitPath(show.gallery.id) : '/?visit=1'}
+              >
+                {show ? 'مشاهده نمایشگاه' : 'بازدید از نمونه'}{' '}
+                <ArrowLeft aria-hidden="true" size={20} />
+              </a>
+              <a href={collectionLink(show)}>
+                <Images aria-hidden="true" size={18} />
+                {show ? 'مجموعهٔ دوبعدی' : 'گزیدهٔ آثار'}
+              </a>
+            </div>
+          </>
+        )}
+      </div>
+      <figure>
+        <div className="hero-image">
+          <PublicImage
+            priority
+            src={!waiting && !show ? '/previews/main.jpg' : work?.imageUrl}
+            alt={work?.title ?? 'نمای گالری اصلی'}
+          />
+        </div>
+        {work && (
+          <figcaption>
+            <bdi>{work.title}</bdi>
+            {work.artistName && <bdi>{work.artistName}</bdi>}
+          </figcaption>
+        )}
+      </figure>
+    </section>
+  )
+}
+
+function ActiveCard({ show, featured }: { show: Show; featured: boolean }) {
+  const { gallery, artworks, count } = show
+  const art = artworks[featured && artworks.length > 1 ? 1 : 0]
+  return (
+    <article className="program-item">
+      <a href={visitPath(gallery.id)} className="show-card">
+        <div className="show-image">
+          <PublicImage src={art?.imageUrl} alt={art?.title ?? ''} />
+        </div>
+        <div className="show-info">
+          <div>
+            <span className="show-status">در حال برگزاری</span>
+            {fa(count)} اثر
+          </div>
+          <h3>
+            <bdi>{gallery.title}</bdi>
+          </h3>
+          {art?.artistName && (
+            <p>
+              اثر از <bdi>{art.artistName}</bdi>
+            </p>
+          )}
+          <Closing show={show} />
+          <strong>
+            ورود به سالن <ArrowLeft size={17} aria-hidden="true" />
+          </strong>
+        </div>
+      </a>
+      <a
+        href={collectionLink(show)}
+        className="card-collection"
+        aria-label={'مجموعهٔ دوبعدی ' + gallery.title}
+      >
+        مجموعهٔ دوبعدی
+      </a>
+    </article>
+  )
+}
+
+const filterKey = 'noora.program.filter'
+function initialFilter() {
+  try {
+    const key = sessionStorage.getItem(filterKey)
+    if (key === 'future' || key === 'open') return key
+  } catch {
+    /* Storage is optional. */
+  }
+  return 'all'
+}
+export function Exhibitions({ directory }: { directory?: Directory }) {
+  const [filter, choose] = useState(initialFilter)
+  const current =
+    directory?.program?.current.filter((show) => show.gallery.id !== 'noora-gallery') ?? []
+  const upcoming = directory?.program?.upcoming ?? []
   const tabs = [
     ['all', 'همه', current.length + upcoming.length],
     ['open', 'در حال برگزاری', current.length],
@@ -70,60 +202,57 @@ export function Exhibitions({ directory }: { directory: Directory }) {
       aria-labelledby="program-title"
     >
       <div className="program-head">
-        <div>
-          <span className="eyebrow" dir="ltr">
-            NOORA / EXHIBITIONS
-          </span>
-          <h2 id="program-title">نمایشگاه‌های نورا</h2>
-        </div>
-        <div className="program-tabs" role="group" aria-label="زمان نمایشگاه">
-          {tabs.map(([key, label, count]) => (
-            <button
-              type="button"
-              key={key}
-              aria-pressed={key === filter}
-              onClick={() => choose(key)}
-            >
-              {label} <span>{fa(count)}</span>
-            </button>
-          ))}
-        </div>
+        <h2 id="program-title">نمایشگاه‌های نورا</h2>
+        {directory?.program && (
+          <div className="program-tabs" role="group" aria-label="زمان نمایشگاه">
+            {tabs.map(([key, label, count]) => (
+              <button
+                type="button"
+                key={key}
+                aria-pressed={key === filter}
+                onClick={() => {
+                  choose(key)
+                  try {
+                    sessionStorage.setItem(filterKey, key)
+                  } catch {
+                    /* Private browsing. */
+                  }
+                }}
+              >
+                {label} <span>{fa(count)}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-      <ProgramStatus directory={directory} />
-      {directory.program && (
+      {directory && <ProgramStatus directory={directory} />}
+      {(!directory || directory.program) && (
         <div className="program-grid">
           {filter !== 'future' &&
-            current.map(({ gallery, artworks, count, closes }) => (
-              <a key={gallery.id} href={visitPath(gallery.id)} className="show-card">
-                <div className="show-image">
-                  {artworks[0] && <img loading="lazy" src={artworks[0].imageUrl} alt="" />}
-                  <span>در حال برگزاری</span>
-                </div>
-                <div className="show-info">
-                  <h3 dir="auto">{gallery.title}</h3>
-                  <p>
-                    {fa(count)} اثر · {fa(gallery.rooms.length)} اتاق
-                  </p>
-                  <div>
-                    <span>{closes ? 'تا ' + date(closes, true) : 'نمایشگاه دائمی'}</span>
-                    <b>بازدید ↖</b>
-                  </div>
-                </div>
-              </a>
+            current.map((show) => (
+              <ActiveCard
+                key={show.gallery.id}
+                show={show}
+                featured={show.gallery.id === directory?.program?.featuredId}
+              />
             ))}
           {filter !== 'open' &&
             upcoming.map(({ title, opens }, i) => (
-              <article className="show-card future-card" key={title + opens + i}>
+              <article className="program-item show-card future-card" key={title + opens + i}>
                 <div className="show-image">
-                  <strong aria-hidden="true">N</strong>
-                  <span>به‌زودی</span>
+                  <PublicImage alt="" />
                 </div>
                 <div className="show-info">
-                  <h3 dir="auto">{title}</h3>
-                  <p>افتتاح به وقت تهران</p>
                   <div>
-                    <time dateTime={opens}>{date(opens, true)}</time>
+                    <span className="show-status">به‌زودی</span>
                   </div>
+                  <h3>
+                    <bdi>{title}</bdi>
+                  </h3>
+                  <time dateTime={opens}>
+                    <CalendarDays aria-hidden="true" size={17} /> افتتاح {date(opens, true)} به وقت
+                    تهران
+                  </time>
                 </div>
               </article>
             ))}

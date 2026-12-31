@@ -23,7 +23,7 @@ import {
   isSceneMounted,
   visitReducer,
 } from '../features/visit/visitState'
-import LandingPage from './components/LandingPage'
+import LandingPage, { PublicHome } from './components/LandingPage'
 import CollectionPage from './components/CollectionPage'
 import { VisitHUD, VisitOverlay } from './components/VisitOverlays'
 import TouchControls from './components/TouchControls'
@@ -65,7 +65,7 @@ function App() {
         <RentalEntry style={params.get('rent') ?? ''} />
       </Suspense>
     )
-  return <CatalogApp />
+  return galleryLinkActive() ? <CatalogApp /> : <PublicHome />
 }
 function CatalogApp() {
   const { state, retry, preview, previewEnabled, openPreview, returnToLive } = useGalleryCatalog()
@@ -110,6 +110,8 @@ function GalleryApplication({ catalog, onLive }: { catalog: GalleryCatalog; onLi
   }, [gallery, artworks, spawnLocation])
   const [state, dispatch] = useReducer(visitReducer, initialVisitState, (initial) => {
     // A direct visit link skips the landing page. Pointer lock still needs a click.
+    if (new URLSearchParams(location.search).get('collection') === '1')
+      return visitReducer(initial, { type: 'collection' })
     if (directVisit(location.search)) {
       return visitReducer(initial, {
         type: 'start',

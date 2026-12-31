@@ -48,7 +48,7 @@ Render automatically supplies its hostname and HTTPS proxy information. Do not s
 
 For an approved demo launch, optionally set `NOORA_BOOTSTRAP_DEMO=true` to seed six rooms/24 demo artworks only if the remote gallery is absent. Existing records are not overwritten. If real content should be migrated, leave this off.
 
-The optional one-time first-admin setup uses `NOORA_BOOTSTRAP_ADMIN_USERNAME` and `NOORA_BOOTSTRAP_ADMIN_PASSWORD` as private dashboard environment values. Choose your own strong password (at least 12 chars); bootstrap never resets an existing admin account. Remove **both** bootstrap credentials after the first successful login. Alternatively create the admin from your own machine against the remote database using the local helper below, so the password is never stored in Render's environment.
+The optional one-time first-admin setup uses `NOORA_BOOTSTRAP_ADMIN_USERNAME` and `NOORA_BOOTSTRAP_ADMIN_PASSWORD` as private dashboard environment values. Choose your own strong password (at least 12 chars); bootstrap never resets an existing admin account. After the first successful login, remove both `NOORA_BOOTSTRAP_ADMIN_USERNAME` and `NOORA_BOOTSTRAP_ADMIN_PASSWORD` from the Render environment. Save the change and verify the existing login still works after the service restarts. Alternatively create the admin from your own machine against the remote database using the local helper below, so the password is never stored in Render's environment.
 
 Startup applies migrations in the isolated schema, optionally bootstraps, collects Django Admin static assets and starts Gunicorn with one worker and two threads. WhiteNoise serves built Vite and admin assets; the browser loads approved images directly over HTTPS from object storage.
 
@@ -65,7 +65,7 @@ python deploy/hosted_manage.py createsuperuser
 python deploy/hosted_manage.py seed_gallery --publish
 ```
 
-The commands target the **hosted** database and storage, not the local Compose volumes. Django Admin is reachable at the service URL + `/admin/` after Render publishes it. Do not seed over already edited data. Transfer approved real artwork by uploading it in the new online admin, or plan an explicit catalog/media migration. Local content is never copied automatically.
+The commands target the **hosted** database and storage, not the local Compose volumes. Sign in through `/dashboard/admin` or `/admin/login/` first. The technical `/admin/` pages return 404 until an authorised manager signs in. Do not seed over already edited data. Transfer approved real artwork by uploading it in the new online admin, or plan an explicit catalog/media migration. Local content is never copied automatically.
 
 ## 4. Verify before announcing the site
 

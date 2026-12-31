@@ -18,6 +18,8 @@ if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS:
 # It replaces client-supplied forwarding headers.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 USE_X_FORWARDED_HOST = False
+# The container port is internal. Caddy replaces X-Forwarded-For with one address.
+NOORA_LOGIN_PROXY = "caddy"
 https_value = os.getenv("DJANGO_HTTPS", "true").strip().lower()
 if https_value not in {"true", "false"}:
     raise ImproperlyConfigured("DJANGO_HTTPS must be true or false.")

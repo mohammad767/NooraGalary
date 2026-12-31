@@ -3,6 +3,7 @@ from botocore.config import Config
 from boto3.s3.transfer import TransferConfig
 
 from .settings_production import *
+from .frontend_headers import add_frontend_headers
 from .hosted_config import require_https_url, is_hashed_frontend_asset
 
 if not os.getenv("NOORA_DATABASE_URL"):
@@ -25,9 +26,10 @@ MIDDLEWARE = [
     MIDDLEWARE[0], "whitenoise.middleware.WhiteNoiseMiddleware", *MIDDLEWARE[1:],
 ]
 ROOT_URLCONF = "config.hosted_urls"
+NOORA_LOGIN_PROXY = "render"
 WHITENOISE_ROOT = BASE_DIR.parent / "frontend" / "dist"
 WHITENOISE_INDEX_FILE = True
-WHITENOISE_ADD_HEADERS_FUNCTION = None
+WHITENOISE_ADD_HEADERS_FUNCTION = add_frontend_headers
 # Only content-addressed Vite bundles may be cached for a year. The HTML
 # and unhashed public artwork paths must keep their short cache policies.
 WHITENOISE_IMMUTABLE_FILE_TEST = is_hashed_frontend_asset
@@ -43,7 +45,7 @@ region = os.getenv("NOORA_S3_REGION", "").strip()
 if not all((bucket, access_key, secret_key, region)):
     raise ImproperlyConfigured("Configure the hosted S3 bucket, region and server-only access keys.")
 endpoint = require_https_url(os.getenv("NOORA_S3_ENDPOINT_URL", ""), "NOORA_S3_ENDPOINT_URL")
-public_base_url = require_https_url(os.getenv("NOORA_MEDIA_PUBLIC_BASE_URL", ""), "NOORA_MEDIA_PUBLIC_BASE_URL")
+NOORA_MEDIA_PUBLIC_BASE_URL = require_https_url(os.getenv("NOORA_MEDIA_PUBLIC_BASE_URL", ""), "NOORA_MEDIA_PUBLIC_BASE_URL")
 
 STORAGES = {
     "default": {
@@ -70,7 +72,7 @@ STORAGES = {
             "querystring_auth": False,
             "file_overwrite": False,
             # django-storages appends the safely quoted object key to this base.
-            "custom_domain": public_base_url.removeprefix("https://"),
+            "custom_domain": NOORA_MEDIA_PUBLIC_BASE_URL.removeprefix("https://"),
             "url_protocol": "https:",
             "object_parameters": {"CacheControl": "public, max-age=3600"},
         },

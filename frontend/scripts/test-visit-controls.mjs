@@ -74,11 +74,21 @@ try {
       await press('Start exploring')
       await page.locator('.gallery-crosshair').waitFor()
       const hud = page.locator('.visit-hud')
+      if (!touch) {
+        assert.match(await page.locator('.visit-hint').innerText(), /Double-click/)
+        assert.equal(await page.locator('kbd').filter({ hasText: /^E$/ }).count(), 0)
+      }
       assert.ok((await hud.innerText()).includes('0 / ' + (id === 'main' ? 24 : 5) + ' viewed'))
       assert.equal(await page.locator('canvas[data-pose]').count(), 0)
       if (id === 'main') {
         // The touch target is intentionally to the right of the crosshair.
         await turn(touch ? 198 : 709, touch ? -16 : -48)
+        if (!touch) {
+          await page.keyboard.press('e')
+          await page.waitForTimeout(500)
+          assert.equal(await page.locator('.artwork-panel').count(), 0)
+          await page.locator('.gallery-crosshair').waitFor()
+        }
         await page.screenshot({ path: folder + '/main-' + touch + '.png' })
         for (let i = 0; i < 2; i++) {
           if (touch) await page.touchscreen.tap(335, 425)
@@ -136,10 +146,14 @@ try {
             await page.waitForTimeout(500)
             assert.equal(await page.locator('.artwork-panel').count(), 0)
           }
-          if (index === 4) {
-            if (touch) await press('Inspect artwork')
-            else await page.keyboard.press('e')
-          } else {
+          if (index === 4 && !touch) {
+            await page.keyboard.press('e')
+            await page.waitForTimeout(500)
+            assert.equal(await page.locator('.artwork-panel').count(), 0)
+            await page.locator('.gallery-crosshair').waitFor()
+          }
+          if (index === 4 && touch) await press('Inspect artwork')
+          else {
             await inspect()
             await inspect()
           }

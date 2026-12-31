@@ -23,15 +23,16 @@ try {
   })
   await page.goto(base)
   const cards = page.locator('#galleries article')
-  await page.getByText('24', { exact: true }).waitFor()
+  await page.getByText('۶ اتاق و ۲۴ اثر', { exact: true }).first().waitFor()
   assert.equal(await cards.count(), 4)
   assert.equal(await cards.locator('.rent-link').count(), 3)
   for (const card of await cards.all()) {
+    await card.scrollIntoViewIfNeeded()
     await card.locator('img').evaluate((el) => el.decode())
     assert.ok(await card.locator('a').first().getAttribute('href'))
   }
-  await page.getByRole('button', { name: 'Enter gallery' }).focus()
-  await page.getByRole('button', { name: 'Enter gallery' }).hover()
+  await page.locator('[data-gallery="main"] a').first().focus()
+  await page.locator('[data-gallery="main"] a').first().hover()
   await page.locator('[data-gallery="mini-luxury"] .rent-link').tap()
   const field = (name) => page.locator('[name="' + name + '"]')
   const submit = page.getByRole('button', { name: 'ثبت درخواست' })
@@ -90,7 +91,9 @@ try {
   console.log('PASS form, offline, 503, lost response, retry, no 3D')
   const admin = await browser.newPage()
   admin.setDefaultTimeout(9000)
-  await admin.goto(base + 'admin/gallery/rentalrequest/')
+  const protectedPage = 'admin/gallery/rentalrequest/'
+  assert.equal((await admin.goto(base + protectedPage)).status(), 404)
+  await admin.goto(base + 'admin/login/?next=/' + protectedPage)
   await admin.locator('#id_username').fill('lab-manager')
   await admin
     .locator('#id_password')

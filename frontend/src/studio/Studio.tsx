@@ -14,7 +14,7 @@ const go = (route: string) => {
 }
 const current = () => location.hash.slice(1) || 'home'
 
-function Page({ ctx, route, lab }: { ctx: Context; route: string; lab: boolean }) {
+function Page({ ctx, route }: { ctx: Context; route: string }) {
   const { s, run } = ctx,
     admin = s.role === 'admin'
   const [name, id, tab] = route.split('/'),
@@ -24,7 +24,7 @@ function Page({ ctx, route, lab }: { ctx: Context; route: string; lab: boolean }
     case 'edit':
       return g ? <Editor key={g.id} ctx={ctx} gallery={g} initial={tab} /> : <Empty />
     case 'settings':
-      return <Settings ctx={ctx} lab={lab} />
+      return <Settings ctx={ctx} />
     case 'applicant':
     case 'requests':
     case 'request':
@@ -179,7 +179,7 @@ export default function Studio() {
   if (!s || s.role !== role)
     return (
       <>
-        <Gate lab={data.lab} role={role} other={!!s} run={run} busy={busy} />
+        <Gate role={role} other={!!s} run={run} busy={busy} />
         {(busy || msg) && (
           <div className="n-toast" role="status" dir="rtl">
             {busy ? 'در حال ثبت…' : msg}
@@ -206,7 +206,7 @@ export default function Studio() {
             </button>
           </div>
         ))}
-        <Page key={page + '-' + s.me.id} ctx={ctx} route={page} lab={data.lab} />
+        <Page key={page + '-' + s.me.id} ctx={ctx} route={page} />
       </Shell>
       {(busy || msg) && (
         <div className="n-toast" role="status" dir="rtl">

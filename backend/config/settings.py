@@ -1,4 +1,3 @@
-
 """
 Django settings for config project.
 
@@ -52,6 +51,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'config.admin_security.TechnicalAdminGate',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'axes.middleware.AxesMiddleware',
@@ -98,17 +98,17 @@ else:
     }
 
 
-# Public Admin: per-account protection survives process restarts and multiple
-# Gunicorn workers. Do not trust client-supplied forwarding headers or use the
-# common reverse proxy address as a shared lockout key.
+# Direct development servers never trust client-supplied forwarding headers.
+NOORA_LOGIN_PROXY = 'direct'
+AXES_CLIENT_IP_CALLABLE = 'config.admin_security.client_ip'
 AUTHENTICATION_BACKENDS = [
     'axes.backends.AxesStandaloneBackend',
     'django.contrib.auth.backends.ModelBackend',
 ]
-AXES_HANDLER = 'axes.handlers.database.AxesDatabaseHandler'
+AXES_HANDLER = 'config.admin_security.AdminAttempts'
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = 0.25  # hours (15 minutes)
-AXES_LOCKOUT_PARAMETERS = ['username']
+AXES_LOCKOUT_PARAMETERS = ['ip_address']
 AXES_RESET_ON_SUCCESS = True
 AXES_RESET_COOL_OFF_ON_FAILURE_DURING_LOCKOUT = False
 AXES_LOCKOUT_CALLABLE = 'config.admin_security.lockout_response'
@@ -162,7 +162,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-# Opt in explicitly to delivery. Local labs always override this with locmem.
+# Opt in explicitly to delivery. Local labs have separate per-lab settings.
 EMAIL_BACKEND = 'django.core.mail.backends.dummy.EmailBackend'
 OTP_HOURLY_IP = int(os.getenv("NOORA_OTP_HOURLY_IP", "30"))
 OTP_HOURLY_EMAIL = int(os.getenv("NOORA_OTP_HOURLY_EMAIL", "6"))

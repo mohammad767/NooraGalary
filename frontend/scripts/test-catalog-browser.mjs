@@ -1,4 +1,5 @@
 // Exercise production API mode against a disposable simulated cold backend.
+import { readHeaders, watchPolicy } from './report-headers.mjs'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
@@ -23,7 +24,9 @@ const mime = {
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
 }
+const headers = readHeaders(dist)
 const server = createServer(async (req, res) => {
+  for (const [name, value] of Object.entries(headers)) res.setHeader(name, value)
   const path = new URL(req.url, 'http://localhost').pathname
   if (blockEntry && path.startsWith('/assets/index-') && path.endsWith('.js')) {
     res.writeHead(503)
@@ -98,23 +101,30 @@ try {
   const shell = await browser.newPage({ serviceWorkers: 'block' })
   await shell.route('**/*.js', (route) => route.abort())
   await shell.goto('http://127.0.0.1:' + server.address().port)
-  await shell.getByText('Connection interrupted.', { exact: false }).waitFor({ timeout: 15000 })
-  assert.equal(await shell.getByRole('link', { name: 'Reload gallery' }).getAttribute('href'), './')
+  await shell.getByText('ارتباط قطع شد.', { exact: false }).waitFor({ timeout: 15000 })
+  assert.equal(
+    await shell.getByRole('link', { name: 'بارگذاری دوباره' }).getAttribute('href'),
+    './',
+  )
   await shell.close()
   const direct = await browser.newPage({ serviceWorkers: 'block' })
   sleeping = true
-  await direct.goto('http://127.0.0.1:' + server.address().port)
+  await direct.goto('http://127.0.0.1:' + server.address().port + '/?collection=1')
   await direct.getByRole('button', { name: 'Explore the sample exhibition now' }).waitFor()
   await direct.close()
   assert.equal(startupParts, 0)
   blockEntry = true
   sleeping = true
   const recovery = await browser.newPage()
-  await recovery.goto('http://127.0.0.1:' + server.address().port, { waitUntil: 'commit' })
+  const checkRecovery = await watchPolicy(recovery)
+  await recovery.goto('http://127.0.0.1:' + server.address().port + '/?collection=1', {
+    waitUntil: 'commit',
+  })
   await recovery
     .getByRole('button', { name: 'Explore the sample exhibition now' })
     .waitFor({ timeout: 20000 })
   assert.ok(startupParts > 0)
+  await checkRecovery?.()
   await recovery.close()
   blockEntry = false
   sleeping = false
@@ -122,10 +132,9 @@ try {
   const page = await browser.newPage()
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('http://127.0.0.1:' + server.address().port)
+  await page.goto('http://127.0.0.1:' + server.address().port + '/?collection=1')
   const timeOrigin = await page.evaluate(() => performance.timeOrigin)
   await page.getByText('Connecting to the gallery server.', { exact: false }).waitFor()
-  await page.getByRole('button', { name: 'Browse collection' }).click({ timeout: 15000 })
   await page.getByText('3 works', { exact: true }).waitFor()
   assert.equal(requests, 3)
   assert.equal(await page.evaluate(() => performance.timeOrigin), timeOrigin)
@@ -142,14 +151,12 @@ try {
   assert.equal(requests, before, 'Permanent 404 must not be automatically retried')
   unpublished = false
   await page.getByRole('button', { name: 'Try again' }).click()
-  await page.getByRole('button', { name: 'Browse collection' }).click()
   await page.getByText('3 works', { exact: true }).waitFor()
   sleeping = true
   await page.reload()
   const previewButton = page.getByRole('button', { name: 'Explore the sample exhibition now' })
   await previewButton.click()
   await page.getByText('Sample exhibition · not live gallery content', { exact: true }).waitFor()
-  await page.getByRole('button', { name: 'Browse collection' }).click()
   await page.getByText('24 works', { exact: true }).waitFor()
   const firstImage = page.locator('.collection-card img').first()
   await firstImage.waitFor()
@@ -172,7 +179,6 @@ try {
   await page.getByText('Sample exhibition · not live gallery content', { exact: true }).waitFor()
   sleeping = false
   await page.getByRole('button', { name: 'Return to live gallery' }).click()
-  await page.getByRole('button', { name: 'Browse collection' }).click()
   await page.getByText('3 works', { exact: true }).waitFor()
   assert.equal(await page.getByText('Sample exhibition · not live gallery content').count(), 0)
   assert.equal(errors.length, 0, errors.join('\n'))

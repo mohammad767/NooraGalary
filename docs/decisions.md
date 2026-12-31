@@ -438,3 +438,83 @@ Date:
 **Reason:** Avoid implying unrun checks or pending code were already deployed.
 **Consequences:** F-05 extension of existing Playwright remains a proposal; F-06/F-07 remain optional pending owner approval.
 **Date:** 2026-12-23.
+
+## Decision — Restrict the technical Django administration interface
+
+**Decision:** Require explicit technical access for every admin view except sign-in.
+**Context:** The studio uses the Django login form. Previously anonymous visits to model URLs advertised that form.
+**Options:** Hide links, restrict all staff to superusers, or guard the resolved namespace and retain the existing curator role.
+**Chosen Option:** Return a non-cacheable 404 to guests, artists and unassigned staff. Require active staff with superuser status or membership in Gallery Curators. Preserve Django model permissions and the login form.
+**Reason:** The same check protects the index, nested views and direct links without removing the existing restricted editing workflow.
+**Consequences:** Sign in through the studio or the dedicated login form first. A browser already signed in as an authorised administrator can still access the technical interface.
+**Date:** 2026-12-30.
+
+## Decision — Remove the E shortcut from artwork inspection
+
+**Decision:** Inspect works with a double-click or double-tap. Keep the existing touch Inspect control.
+**Context:** The desktop shortcut duplicated the pointer gesture and appeared in both the help and the HUD.
+**Options:** Hide the hint only or remove the shortcut and update all interaction tests.
+**Chosen Option:** Remove the keyboard listener and its labels. Check that E does nothing before a successful double-click in both the main gallery and Mini rooms.
+**Reason:** The guide should match the interactions requested by the owner.
+**Consequences:** No change to movement, Pointer Lock, collision, seating, touch inspection or the accessible 2D collection.
+**Date:** 2026-12-30.
+
+## Decision — IP lockout for password sign-in
+
+**Decision:** Supersede the username-only rule. Five failures in fifteen minutes from one verified client address trigger a 429.
+**Context:** A name-only lockout combines unrelated clients and misses changing usernames. django-ipware is absent in this installation.
+**Options:** Username and address as a pair, address only, or an external limiter.
+**Chosen Option:** Owner-approved address limit with the Axes client IP callable. Ignore forwarded headers locally. Accept a single address replaced by Caddy on the internal network. On Render require a private proxy peer and a global CF-Connecting-IP confirmed in X-Forwarded-For. Reject ambiguous login submissions with 503. Artist sign-in cannot reset the counter.
+**Reason:** Rotating names or browser identifiers on one address should not avoid the limit. The Render documentation does not guarantee a fixed hop count.
+**Consequences:** Shared networks share the budget. Distributed sources still have separate budgets. Verify the ingress assumptions before deployment, including Cloudflare header replacement and isolation of the origin. A missing required header blocks sign-in. Use axes_reset_ip for an operator reset.
+**Date:** 2026-12-30.
+
+## Decision — Local Gmail delivery for artist codes
+
+**Decision:** Opt one Windows lab into Gmail SMTP using a Google application password.
+**Context:** The generic lab mailbox simulates delivery and shared hosting has separate outbound restrictions.
+**Options:** Enable SMTP globally, use a hosted delivery API, or configure a local sender per lab.
+**Chosen Option:** Use Django SMTP with implicit TLS on port 465. PowerShell stores a per-user Windows-protected credential outside Git. Disable the mailbox route for Gmail labs and refuse to claim success on credential or transport failures.
+**Reason:** The owner chose Gmail on this machine. Automated tests should never send real email.
+**Consequences:** Google two-step verification and an application password are required. The credential belongs to one Windows user and device. Rotate or revoke it in Google when needed. Hosted settings are unchanged.
+**Date:** 2026-12-30.
+
+## Decision — Monitor frontend resource policy before enforcement
+
+**Decision:** Add nosniff, strict-origin-when-cross-origin, DENY and a permissions policy. Ship CSP in report-only mode only.
+**Context:** The supplied static response already contained HSTS and nosniff. Vite startup includes a recovery script and Rapier uses WebAssembly.
+**Options:** Externalise the script, hash the production script, or permit arbitrary inline code.
+**Chosen Option:** Hash the startup block and move its inline CSS into the compiled stylesheet. Include only the configured origins and keep JavaScript eval disabled. Check the built hash, desktop, touch and worker recovery with real policy headers in the local browser harness.
+**Reason:** Startup recovery must remain available even when the ordinary entry download fails.
+**Consequences:** Script edits require synchronized hashes. Review the public media host, production console and actual response headers before considering enforcement. No external reporting collector was configured.
+**Date:** 2026-12-31.
+
+## Decision — Keep commercial snapshot reads current
+
+**Decision:** Retain no-store for commercial snapshots, including conditional responses and denials.
+**Context:** The current API already evaluates the ETag after building the snapshot and rechecking eligibility. The public legacy gallery has a separate cache policy.
+**Options:** Short server cache with explicit invalidation, client revalidation, rate limits, or measuring the existing path first.
+**Chosen Option:** Measure the existing path locally at concurrency one and two. Add a regression test for immediate suspension and reactivation.
+**Reason:** The owner prioritised immediate access changes. An ETag alone does not remove assembly cost.
+**Consequences:** Reads still pay for assembly. These lab timings cannot predict hosted throughput or cold starts.
+**Date:** 2026-12-31.
+
+## Decision — Document first-admin credential removal
+
+**Decision:** Explicitly remove both bootstrap variables after the first successful administrator sign-in.
+**Context:** The deployment guide mentioned removal but the environment example omitted the step.
+**Options:** Change startup or provide the same instruction beside both configuration references.
+**Chosen Option:** Document the procedure in the hosted guide and the example without adding credential values.
+**Reason:** Bootstrap already preserves existing accounts. The operator controls the Render environment.
+**Consequences:** Verify sign-in again after saving the removal. No remote variables were changed.
+**Date:** 2026-12-31.
+
+## Decision — Enlarge mobile controls on exhibition landing pages
+
+**Decision:** Use a 44 CSS pixel minimum height for three action buttons and two navigation links at widths up to 700 pixels.
+**Context:** The current home already has 44 pixel controls. On a public exhibition landing page the corresponding controls measured 33 or 38 pixels at widths of 320 and 390.
+**Options:** Adjust all layouts or scope the change to the existing narrow layout.
+**Chosen Option:** Update only the narrow layout and add a Playwright measurement for both pages, including a 1280 pixel desktop baseline.
+**Reason:** Preserve the desktop design and make mobile actions easier to select.
+**Consequences:** The mobile layout can use more vertical space. The regression checks horizontal overflow and the desktop control heights.
+**Date:** 2026-12-31.

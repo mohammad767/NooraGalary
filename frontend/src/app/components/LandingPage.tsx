@@ -1,8 +1,10 @@
 import { galleryLinkActive, homeUrl } from '../../mini/samples'
 import GalleryChoices from '../../mini/GalleryChoices'
-import { ArtistLink, Exhibitions } from './Exhibitions'
+import { useExhibitions } from '../../hooks/useExhibitions'
+import { ArrowLeft } from 'lucide-react'
+import { ArtistLink, Exhibitions, Featured } from './Exhibitions'
 import type { Directory } from '../../hooks/useExhibitions'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import GalleryMenu from './GalleryMenu'
 import type { GalleryDefinition } from '../../features/gallery/gallery.types'
 import type { Artwork } from '../../features/artworks/types/artwork.types'
@@ -40,6 +42,122 @@ function Brand({ onHome }: { onHome?: () => void }) {
 }
 
 export { Brand }
+
+const scrollKey = 'noora.program.scroll'
+function useReturnPosition(ready: boolean) {
+  const restored = useRef(false)
+  const returning = useRef(false)
+  useEffect(() => {
+    function remember() {
+      try {
+        sessionStorage.setItem(scrollKey, String(window.scrollY))
+      } catch {
+        /* Navigation still works without storage. */
+      }
+    }
+    function resume(e: PageTransitionEvent) {
+      if (e.persisted) {
+        restored.current = false
+        returning.current = true
+      }
+    }
+    function leavingTab() {
+      if (document.hidden && restored.current) {
+        remember()
+        returning.current = true
+        restored.current = false
+      }
+    }
+    document.addEventListener('visibilitychange', leavingTab)
+    window.addEventListener('pagehide', remember)
+    window.addEventListener('pageshow', resume)
+    return () => {
+      document.removeEventListener('visibilitychange', leavingTab)
+      window.removeEventListener('pagehide', remember)
+      window.removeEventListener('pageshow', resume)
+    }
+  }, [])
+  useEffect(() => {
+    if (!ready || restored.current) return
+    restored.current = true
+    let y = null
+    try {
+      y = sessionStorage.getItem(scrollKey)
+      sessionStorage.removeItem(scrollKey)
+    } catch {
+      /* Use the section instead. */
+    }
+    const nav = performance.getEntriesByType('navigation')[0] as
+      PerformanceNavigationTiming | undefined
+    const anchor = document.getElementById(location.hash.slice(1))
+    if (anchor && nav?.type === 'navigate' && !returning.current) anchor.scrollIntoView()
+    else if (y !== null) window.scrollTo(0, Number(y))
+    else anchor?.scrollIntoView()
+  }, [ready])
+}
+
+export function PublicHome() {
+  const directory = useExhibitions(import.meta.env.VITE_GALLERY_DATA_SOURCE === 'api')
+  useReturnPosition(!directory || Boolean(directory.program) || directory.failed)
+  return (
+    <div className="public-home" lang="fa" dir="rtl" id="home">
+      <header className="home-header">
+        <a href="#home" aria-label="خانهٔ نورا" dir="ltr">
+          <Brand />
+        </a>
+        <nav aria-label="منوی اصلی">
+          <a href="#exhibitions">نمایشگاه‌ها</a>
+          <a href="#galleries">نمونه گالری‌ها</a>
+          <a href="#rent">اجاره گالری</a>
+        </nav>
+        <ArtistLink />
+      </header>
+      <main id="main-content">
+        <Featured directory={directory} />
+        <Exhibitions directory={directory} />
+        <GalleryChoices />
+        <section id="rent" aria-labelledby="rent-title">
+          <div>
+            <h2 id="rent-title">اجاره گالری برای هنرمندان</h2>
+            <ol>
+              <li>
+                <h3>سبک خود را انتخاب کنید</h3>در سه گالری مینی قدم بزنید و نور و فضای هر سالن را
+                مقایسه کنید.
+              </li>
+              <li>
+                <h3>درخواست بدهید</h3>زیر نمونهٔ دلخواه، درخواست اجاره را بزنید و یکی از طرح‌ها را
+                انتخاب کنید.
+              </li>
+              <li>
+                <h3>آثار را آماده کنید</h3>پس از بررسی و تأیید مدیر و آماده شدن گالری، آثار را در
+                پنل هنرمند بارگذاری کنید.
+              </li>
+            </ol>
+            <a className="home-primary" href="#galleries">
+              انتخاب سبک و درخواست اجاره <ArrowLeft size={18} aria-hidden="true" />
+            </a>
+          </div>
+        </section>
+      </main>
+      <footer>
+        <section>
+          <h2>راهنمای بازدید</h2>
+          <p>در مجموعهٔ دوبعدی، روی هر اثر بزنید تا تصویر و مشخصات آن را ببینید.</p>
+          <p>
+            برای بازدید سه‌بعدی وارد سالن شوید. با ماوس و صفحه‌کلید یا لمس حرکت کنید و برای دیدن
+            جزئیات، دوبار روی تابلو بزنید.
+          </p>
+          <a href="/?collection=1">گزیدهٔ آثار گالری‌ها</a>
+        </section>
+        <section>
+          <h2>ارتباط با نورا</h2>
+          <p>برای اجاره، فرم سبک دلخواهتان را برای مدیر گالری بفرستید.</p>
+          <a href="#galleries">انتخاب گالری و ارسال درخواست</a>
+        </section>
+      </footer>
+    </div>
+  )
+}
 
 export function PreviewNotice({ onLive }: { onLive: () => void }) {
   return (

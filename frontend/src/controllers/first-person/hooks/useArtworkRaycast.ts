@@ -102,25 +102,6 @@ function useArtworkRaycast({
       })
     }
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== 'KeyE' || event.repeat || document.pointerLockElement !== gl.domElement) {
-        return
-      }
-
-      // In a Mini the last input may still be waiting for the seated camera update.
-      if (deferInspect) {
-        pending.current = true
-        event.preventDefault()
-        return
-      }
-      const artworkId = hoveredArtworkRef.current
-
-      if (!artworkId) return
-
-      event.preventDefault()
-      onSelect(artworkId)
-    }
-
     // Pointer lock does not reliably emit native dblclick events.
     const handleClick = (event: MouseEvent) => {
       if (event.button !== 0 || document.pointerLockElement !== gl.domElement) return
@@ -132,11 +113,9 @@ function useArtworkRaycast({
       } else click.current = id ? { id, time: event.timeStamp } : null
     }
     window.addEventListener('mousedown', handleClick)
-    window.addEventListener('keydown', handleKeyDown)
 
     return () => {
       window.removeEventListener('mousedown', handleClick)
-      window.removeEventListener('keydown', handleKeyDown)
     }
   }, [deferInspect, enabled, gl.domElement, onSelect, touchInput])
 

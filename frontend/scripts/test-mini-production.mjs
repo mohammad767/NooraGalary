@@ -38,11 +38,16 @@ try {
     await page.goto(base + query)
     const mini = id.startsWith('mini-')
     const menu = page.getByRole('navigation', { name: 'Switch gallery' })
+    if (!id) {
+      await page.locator('[data-gallery=main]').getByText('۶ اتاق و ۲۴ اثر').waitFor()
+      assert.equal(await page.locator('canvas').count(), 0)
+      await page.locator('[data-gallery=main] a').first().click()
+    }
     await menu.waitFor()
     const title = mini ? 'Mini ' + id[5].toUpperCase() + id.slice(6) : 'Main Gallery'
     assert.equal(await menu.locator('[aria-current]').innerText(), title)
     assert.equal(await menu.getByRole('link').count(), 3)
-    if (!mini && id !== 'direct') {
+    if (id === 'invalid') {
       const facts = page.locator('.landing__facts strong')
       await page.getByText('24', { exact: true }).waitFor()
       assert.deepEqual((await facts.allTextContents()).slice(0, 2), ['06', '24'])

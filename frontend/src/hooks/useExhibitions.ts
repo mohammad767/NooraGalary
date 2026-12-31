@@ -6,7 +6,11 @@ import { identifier, integer, record, string } from '../services/catalog/validat
 import type { GalleryCatalog } from '../services/catalog/types'
 
 type Open = GalleryCatalog & { count: number; closes: string | null }
-type Program = { current: Open[]; upcoming: { title: string; opens: string }[] }
+type Program = {
+  featuredId?: string
+  current: Open[]
+  upcoming: { title: string; opens: string }[]
+}
 
 function timestamp(value: unknown) {
   const text = string(value, 'date')
@@ -40,10 +44,18 @@ async function load(signal: AbortSignal) {
       /* Keep the rest of the directory usable if a single layout cannot be decoded. */
     }
   }
-  const upcoming = data.upcoming.map((item) => {
-    const row = record(item, 'announcement')
-    return { title: string(row.title, 'title'), opens: timestamp(row.opens) }
-  })
+  const upcoming: Program['upcoming'] = []
+  for (const item of data.upcoming) {
+    try {
+      const row = record(item, 'announcement')
+      const opens = timestamp(row.opens)
+      if (Date.parse(opens) > now) upcoming.push({ title: string(row.title, 'title'), opens })
+    } catch {
+      /* Ignore a malformed announcement without losing valid exhibitions. */
+    }
+  }
+  if (!current.length && !upcoming.length && (data.current.length || data.upcoming.length))
+    throw Error('No valid entries')
   const boundaries = [
     ...upcoming.map((x) => Date.parse(x.opens)),
     ...current.flatMap((x) => (x.closes ? [Date.parse(x.closes)] : [])),
@@ -58,6 +70,7 @@ async function load(signal: AbortSignal) {
 export function useExhibitions(enabled: boolean) {
   const [program, set] = useState<Program>()
   const [failed, fail] = useState(false)
+  const [offline, setOffline] = useState(false)
   const reload = useRef<() => void>(() => {})
   const [busy, wait] = useState(false)
   useEffect(() => {
@@ -65,6 +78,7 @@ export function useExhibitions(enabled: boolean) {
     let controller: AbortController
     let timer: number
     let poll: number
+    let featuredId: string | undefined
     let previous = ''
     function request(reset = false, background = false) {
       controller?.abort()
@@ -73,11 +87,22 @@ export function useExhibitions(enabled: boolean) {
       controller = new AbortController()
       const { signal } = controller
       if (reset) set(undefined)
+      setOffline(!navigator.onLine)
+      if (!navigator.onLine) {
+        set(undefined)
+        fail(true)
+        wait(false)
+        return
+      }
       if (!background) wait(true)
       fail(false)
       void load(signal)
         .then(({ program, delay }) => {
           if (signal.aborted) return
+          // Retain only the featured ID across checks. Always use newly authorised data.
+          const clients = program.current.filter((row) => row.gallery.id !== 'noora-gallery')
+          featuredId = (clients.find((row) => row.gallery.id === featuredId) ?? clients[0])?.gallery
+            .id
           // Keep the current selection and its detail dialog during passive checks.
           const visible = JSON.stringify([
             program.current.map((row) => [
@@ -88,7 +113,7 @@ export function useExhibitions(enabled: boolean) {
             ]),
             program.upcoming,
           ])
-          if (!background || previous !== visible) set(program)
+          if (!background || previous !== visible) set({ ...program, featuredId })
           previous = visible
           window.clearTimeout(timer)
           timer = window.setTimeout(() => request(true), delay)
@@ -113,6 +138,9 @@ export function useExhibitions(enabled: boolean) {
     function visible() {
       if (!document.hidden) request(true)
     }
+    const connection = () => request(true)
+    window.addEventListener('offline', connection)
+    window.addEventListener('online', connection)
     document.addEventListener('visibilitychange', visible)
     reload.current = () => request()
     request(true)
@@ -121,10 +149,12 @@ export function useExhibitions(enabled: boolean) {
       controller.abort()
       window.clearTimeout(timer)
       window.clearTimeout(poll)
+      window.removeEventListener('offline', connection)
+      window.removeEventListener('online', connection)
       document.removeEventListener('visibilitychange', visible)
       window.removeEventListener('pageshow', restored)
     }
   }, [enabled])
-  return enabled ? { program, busy, failed, reload: () => reload.current() } : undefined
+  return enabled ? { program, busy, failed, offline, reload: () => reload.current() } : undefined
 }
 export type Directory = NonNullable<ReturnType<typeof useExhibitions>>

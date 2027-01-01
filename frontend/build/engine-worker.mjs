@@ -33,7 +33,7 @@ export async function getPiece(piece, options = {}) {
     fetcher = fetch,
     pause = sleep,
     attempts = 4,
-    timeoutMs = 25000,
+    timeoutMs,
     onRetry = () => {},
     preferMirror = false,
     onSourceSuccess = () => {},
@@ -55,21 +55,30 @@ export async function getPiece(piece, options = {}) {
   let failure
   const sources = [url, ...(piece.mirror ? [piece.mirror] : [])]
   if (preferMirror && piece.mirror) sources.reverse()
-  const missing = new Set()
+  // Supabase can return 400 for a missing mirror object. Don't spend a
+  // second retry on a source that doesn't have this release's fragment.
+  let next = 0
   for (let attempt = 1; attempt <= attempts; attempt++) {
     const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), timeoutMs)
+    // Recover quickly from a stalled connection, but let a truly slow link
+    // finish on the later attempts. The deadline covers the body as well.
+    const deadline = timeoutMs ?? [3500, 6500, 12000][attempt - 1] ?? 25000
+    const timeout = setTimeout(() => controller.abort(), deadline)
     try {
-      const source = sources[(attempt - 1) % sources.length]
+      const source = sources[next]
       const response = await fetcher(source, {
         signal: controller.signal,
         cache: attempt === 1 ? 'default' : 'reload',
         credentials: 'omit',
         redirect: 'error',
       })
-      if (response.status === 404 || response.status === 410) {
-        missing.add(source)
-        if (missing.size === sources.length) throw new MissingEnginePiece()
+      if (
+        response.status === 404 ||
+        response.status === 410 ||
+        (source !== url && response.status === 400)
+      ) {
+        sources.splice(next, 1)
+        if (!sources.length) throw new MissingEnginePiece()
         throw new Error('Engine piece not found on this origin')
       }
       const bytes = await validateResponse(response, piece)
@@ -86,8 +95,9 @@ export async function getPiece(piece, options = {}) {
       if (error instanceof MissingEnginePiece) throw error
       failure = error
       if (attempt < attempts) {
-        onRetry(attempt + 1, attempts, sources[attempt % sources.length] !== url)
-        await pause(500 * 2 ** (attempt - 1))
+        next = (next + 1) % sources.length
+        onRetry(attempt + 1, attempts, sources[next] !== url)
+        await pause(200 * 2 ** (attempt - 1))
       }
     } finally {
       clearTimeout(timeout)
@@ -139,7 +149,8 @@ function installWorker(config) {
   const assets = new Map(config.assets.map((asset) => [new URL(asset.url, origin).href, asset]))
   // Keep the entry separate from 3D preparation and its progress counters.
   const startupURL = new URL(config.startup.url, origin).href
-  const limit = createLimiter(2)
+  const limit = createLimiter(5)
+  const resources = new Map(config.resources.map((file) => [new URL(file.url, origin).href, file]))
   const pending = new Map()
   // Keep the content-addressed pieces separately across releases. Physics
   // modules often have identical bytes even when gallery code changes.
@@ -420,10 +431,37 @@ function installWorker(config) {
   }
 
   self.addEventListener('fetch', (event) => {
-    // Never intercept navigation, Django API/admin, images, other origins,
-    // third-party URLs, or non-GET traffic. Only exact emitted module URLs.
+    // Only exact, build-listed same-origin files. Never retry API calls,
+    // documents, admin requests, uploads, partial downloads or writes.
+    if (
+      event.request.method !== 'GET' ||
+      event.request.mode === 'navigate' ||
+      event.request.headers.has('range')
+    )
+      return
+    const file = resources.get(event.request.url)
+    if (file) {
+      const type = file.url.endsWith('.css')
+        ? 'text/css'
+        : file.url.endsWith('.woff2')
+          ? 'font/woff2'
+          : 'text/javascript'
+      event.respondWith(
+        getPiece(file, { origin })
+          .then(
+            (data) =>
+              new Response(data, {
+                headers: { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff' },
+              }),
+          )
+          .catch(
+            () => new Response(null, { status: 503, headers: { 'Cache-Control': 'no-store' } }),
+          ),
+      )
+      return
+    }
     const asset = event.request.url === startupURL ? config.startup : assets.get(event.request.url)
-    if (event.request.method !== 'GET' || !asset) return
+    if (!asset) return
     event.respondWith(
       serve(asset, event.request.url, event.clientId).catch(async (error) => {
         await notify(event.clientId, { file: asset.label, failed: true })

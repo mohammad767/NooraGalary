@@ -182,7 +182,11 @@ def auth_action(request, action, data):
     allowed(role == ("artist" if data.get("change") is True else "guest"))
     email = normalize(data["email"])
     if action == "issue":
-        sent = issue(email, request.META.get("REMOTE_ADDR", ""), artist)
+        from config.admin_security import client_ip
+
+        # Don't share one OTP budget between all visitors behind the Render proxy.
+        address = client_ip(request) or request.META.get("REMOTE_ADDR", "")
+        sent = issue(email, address, artist)
         require(
             sent is not None,
             "ارسال ایمیل در حال حاضر ممکن نیست. لطفاً بعداً دوباره تلاش کنید.",

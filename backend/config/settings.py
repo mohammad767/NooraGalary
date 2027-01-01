@@ -166,7 +166,14 @@ MEDIA_ROOT = BASE_DIR / 'media'
 EMAIL_BACKEND = 'django.core.mail.backends.dummy.EmailBackend'
 OTP_HOURLY_IP = int(os.getenv("NOORA_OTP_HOURLY_IP", "30"))
 OTP_HOURLY_EMAIL = int(os.getenv("NOORA_OTP_HOURLY_EMAIL", "6"))
-if os.getenv('NOORA_SMTP_HOST'):
+BREVO_API_KEY = os.getenv('BREVO_API_KEY', '').strip()
+BREVO_SENDER_EMAIL = os.getenv('BREVO_SENDER_EMAIL', '').strip()
+if BREVO_API_KEY or BREVO_SENDER_EMAIL:
+    # A partial setup must not route private codes through an unintended sender.
+    if BREVO_API_KEY and BREVO_SENDER_EMAIL:
+        EMAIL_BACKEND = 'config.brevo.BrevoEmailBackend'
+        DEFAULT_FROM_EMAIL = BREVO_SENDER_EMAIL
+elif os.getenv('NOORA_SMTP_HOST'):
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
     EMAIL_HOST = os.environ['NOORA_SMTP_HOST']
     EMAIL_PORT = int(os.getenv('NOORA_SMTP_PORT', '587'))

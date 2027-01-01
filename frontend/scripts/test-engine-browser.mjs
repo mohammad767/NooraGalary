@@ -25,6 +25,13 @@ const unavailable = physics.parts[2].url
 const blocked = physics.parts[5].url
 const attempts = new Map()
 const requests = []
+const stalledEntry = release.startup.parts[0].url
+const delayedEntry = { calls: 0 }
+const lazyStyle = release.resources.find(
+  (r) => r.url.startsWith('/assets/GallerySwitcher-') && r.url.endsWith('.css'),
+)
+assert.ok(lazyStyle)
+let styleRequests = 0
 let failPersistently = false
 let denyAllPieces = false
 let simulateMissingPieces = false
@@ -50,6 +57,16 @@ const server = createServer(async (req, res) => {
   for (const [name, value] of Object.entries(headers)) res.setHeader(name, value)
   const path = new URL(req.url, 'http://localhost').pathname
   requests.push(path)
+  if (path === stalledEntry && ++delayedEntry.calls === 1) {
+    // A socket that accepts the request and never sends the body.
+    const timer = setTimeout(() => res.destroy(), 20000)
+    res.once('close', () => clearTimeout(timer))
+    return
+  }
+  if (path === lazyStyle.url && ++styleRequests === 1) {
+    res.writeHead(503)
+    return res.end()
+  }
   if (path === '/api/v1/test' || path === '/admin/test') {
     res.writeHead(200, { 'Content-Type': 'application/json' })
     return res.end('{"original":true}')
@@ -175,7 +192,10 @@ try {
 
   await page.goto(origin)
   assert.equal(attempts.size, 0, 'Landing must not fetch any engine pieces')
-  await page.locator('.home-hero a[data-enter]').first().waitFor()
+  await page.locator('.startup-shell a[href="/dashboard/artist"]').waitFor({ timeout: 2500 })
+  await page.locator('.home-hero a[data-enter]').first().waitFor({ timeout: 15000 })
+  assert.equal(delayedEntry.calls, 2)
+  console.log('PASS: navigation before JS and prompt recovery of a stalled entry piece')
   assert.equal(
     await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL),
     origin + '/' + workerName,
@@ -183,6 +203,7 @@ try {
   assert.ok(!requests.includes(release.startup.url), 'Cold start must avoid the large entry')
   await enter(page)
   await ready(page)
+  assert.ok(styleRequests >= 2, 'Interrupted lazy stylesheet must recover')
   for (const path of [broken, corrupted, unavailable])
     assert.ok(attempts.get(path) >= 2, 'Transient failure was not retried: ' + path)
   assert.equal(directRequests, 0, 'Every engine module must be served by its verified pieces')

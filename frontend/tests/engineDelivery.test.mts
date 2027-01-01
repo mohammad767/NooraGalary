@@ -201,6 +201,26 @@ test('a missing primary still reaches the mirror, and corrupt mirror data is rej
   assert.equal(calls, 4)
 })
 
+test('missing mirror does not consume more than one attempt', async () => {
+  const mirror = 'https://backup.example/missing.js'
+  const calls: string[] = []
+  await getPiece(
+    { ...piece, mirror },
+    {
+      origin,
+      pause,
+      preferMirror: true,
+      fetcher: async (url) => {
+        calls.push(String(url))
+        if (url === mirror) return new Response('missing', { status: 400 })
+        if (calls.length === 2) throw new TypeError('reset')
+        return new Response(expectedBytes)
+      },
+    },
+  )
+  assert.deepEqual(calls, [mirror, origin + piece.url, origin + piece.url])
+})
+
 test('after failover the working mirror can be preferred for remaining pieces', async () => {
   const mirrored = { ...piece, mirror: 'https://backup.example/engine-segment-test.js' }
   const sources: string[] = []

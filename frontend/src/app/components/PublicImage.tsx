@@ -12,6 +12,15 @@ export default function PublicImage({
   const box = useRef<HTMLDivElement>(null)
   const [near, show] = useState(priority || !('IntersectionObserver' in window))
   const [failed, fail] = useState('')
+  const [retry, setRetry] = useState('')
+  useEffect(() => {
+    if (!src || failed !== src || retry === src) return
+    const timer = window.setTimeout(() => {
+      setRetry(src)
+      fail('')
+    }, 900)
+    return () => window.clearTimeout(timer)
+  }, [failed, retry, src])
   useEffect(() => {
     // Native lazy loading may fetch several screens of uncached artwork images.
     if (!box.current || near || !src) return

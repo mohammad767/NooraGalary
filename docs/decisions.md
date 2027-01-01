@@ -518,3 +518,13 @@ Date:
 **Reason:** Preserve the desktop design and make mobile actions easier to select.
 **Consequences:** The mobile layout can use more vertical space. The regression checks horizontal overflow and the desktop control heights.
 **Date:** 2026-12-31.
+
+## Decision — Recover static downloads and deliver artist codes over HTTPS
+
+**Decision:** Bound retries for public assets and send login codes once via Brevo when configured.
+**Context:** Stalled fragments delayed first visits. The static domain lacks the studio token route and the hosted plan restricts SMTP.
+**Options:** Retry whole pages or recover individual assets. Use SMTP or a transactional HTTP API.
+**Chosen Option:** Verify smaller sets of startup fragments, retry manifest-listed resources and keep public counts separate from session endpoints. Require both Brevo settings and a delivery request receipt.
+**Reason:** Reuse verified downloads without replaying writes, sharing session cookies across origins or exposing mail credentials to the client.
+**Consequences:** Per-tab counts are approximate. Browser retries require a reachable origin. Backend cold starts and provider delivery still depend on external services. See [the studio guide](api/phase-11-studio.md).
+**Date:** 2027-01-01.

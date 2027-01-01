@@ -72,4 +72,20 @@ button:disabled {
 .startup-shell a {
   color: #354d3e;
   text-decoration: underline;
+  text-underline-offset: 0.3em;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.startup-shell nav {
+  margin-top: 1.2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  max-width: 86vw;
+  font-weight: 600;
+}
+.startup-shell p {
+  color: #625e56;
+  font-size: 0.9rem;
 }

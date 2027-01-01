@@ -161,21 +161,30 @@ def private_image(request, gid, key):
 @csrf_protect
 @transaction.atomic
 def visit(request, slug):
+    g = visit_gallery(slug, request.GET.get("demo") == "1")
+    day = timezone.now().astimezone(ZoneInfo("Asia/Tehran")).date()
+    name = f"visit-{g.pk}"
+    if request.session.get(name) != day.isoformat():
+        increment_visit(g, day)
+        request.session[name] = day.isoformat()
+    return HttpResponse(status=204)
+
+
+def visit_gallery(slug, demo):
     from .mini_layout import V1
 
     if (
         slug in {"sample-" + style for style in V1["styles"]}
-        and request.GET.get("demo") == "1"
+        and demo
     ):
         g = get_object_or_404(Gallery, role="template", template__slug=slug[7:] + "-v1")
     else:
         g = get_object_or_404(Gallery, slug=slug, is_published=True)
     if g.role == "commercial":
         active_period(g)
-    day = timezone.now().astimezone(ZoneInfo("Asia/Tehran")).date()
-    name = f"visit-{g.pk}"
-    if request.session.get(name) != day.isoformat():
-        row, _ = Visit.objects.get_or_create(gallery=g, day=day)
-        Visit.objects.filter(pk=row.pk).update(count=F("count") + 1)
-        request.session[name] = day.isoformat()
-    return HttpResponse(status=204)
+    return g
+
+
+def increment_visit(gallery, day):
+    row, _ = Visit.objects.get_or_create(gallery=gallery, day=day)
+    Visit.objects.filter(pk=row.pk).update(count=F("count") + 1)

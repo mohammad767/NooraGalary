@@ -37,7 +37,7 @@ export function resilientEngine(): Plugin {
         for (const module of modules) {
           if (module.type !== 'chunk') continue
           const bytes = readFileSync(join(directory, module.fileName))
-          const pieceBytes = module.isEntry ? 24 * 1024 : PIECE_BYTES
+          const pieceBytes = module.isEntry ? 48 * 1024 : PIECE_BYTES
           const prefix = module.isEntry ? 'startup' : 'engine'
           const parts = []
           for (let offset = 0; offset < bytes.length; offset += pieceBytes) {
@@ -71,10 +71,20 @@ export function resilientEngine(): Plugin {
         }
         if (!startup) this.error('Missing gallery entry module')
         if (assets.length < 3) this.error('Expected three separately built 3D modules')
-        const version = sha256(
-          Buffer.from(JSON.stringify({ assets, startup }) + workerTemplate),
-        ).slice(0, 16)
-        const config = JSON.stringify({ version, assets, startup })
+        // Recover failed dynamic imports and their styles without ever matching
+        // arbitrary user URLs. Use bytes from disk after Vite's final rewrites.
+        const resources = Object.values(bundle)
+          .filter(
+            (entry) =>
+              !modules.includes(entry) && /^assets\/[\w.-]+\.(js|css|woff2)$/.test(entry.fileName),
+          )
+          .map(({ fileName }) => {
+            const bytes = readFileSync(join(directory, fileName))
+            return { url: '/' + fileName, size: bytes.length, sha256: sha256(bytes) }
+          })
+        const manifest = { assets, startup, resources }
+        const version = sha256(Buffer.from(JSON.stringify(manifest) + workerTemplate)).slice(0, 16)
+        const config = JSON.stringify({ version, ...manifest })
         const marker = '/* __NOORA_ENGINE_RELEASE__ */ null'
         if (!workerTemplate.includes(marker)) this.error('Missing engine worker release marker')
         const source = workerTemplate.replace(marker, config).replace(/^export /gm, '')

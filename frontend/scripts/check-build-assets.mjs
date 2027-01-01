@@ -35,6 +35,14 @@ const { createHash } = await import('node:crypto')
 const digest = (data) => createHash('sha256').update(data).digest('hex')
 let partCount = 0
 assert.ok(html.includes(release.startup.url))
+assert.ok(release.startup.parts.length <= 8, 'Initial script must fit in eight pieces')
+assert.ok(release.resources.length > 0)
+for (const resource of release.resources) {
+  assert.match(resource.url, /^\/assets\/[\w.-]+\.(js|css|woff2)$/)
+  const data = readFileSync(new URL('../dist' + resource.url, import.meta.url))
+  assert.equal(data.length, resource.size)
+  assert.equal(digest(data), resource.sha256)
+}
 for (const asset of [...release.assets, release.startup]) {
   const parts = asset.parts.map((part) => {
     const data = readFileSync(new URL('../dist' + part.url, import.meta.url))

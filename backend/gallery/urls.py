@@ -4,6 +4,7 @@ from .views import GallerySnapshotView, availability, mini_image
 from .exhibitions import public_exhibitions
 from .request_views import request_token, submit_request, request_plans
 from . import studio_views as studio
+from .public_visits import PublicVisit
 
 
 app_name = "gallery"
@@ -11,6 +12,7 @@ app_name = "gallery"
 urlpatterns = [
     path("galleries/<slug:gallery_id>/availability/", availability),
     path("exhibitions/", public_exhibitions),
+    path("public-visits/<slug:slug>/", PublicVisit.as_view()),
     path("studio/state/", studio.state),
     path("studio/editor/<int:gid>/", studio.editor),
     path("studio/preview/<int:gid>/", studio.private_preview),

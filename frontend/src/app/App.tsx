@@ -1,4 +1,5 @@
 import { studioOrigin } from '../services/catalog/provider'
+import { recordVisit } from '../services/catalog/recordVisit'
 import {
   lazy,
   Suspense,
@@ -148,19 +149,12 @@ function GalleryApplication({ catalog, onLive }: { catalog: GalleryCatalog; onLi
     )
       return
     counted.current = true
-    void fetch('/api/v1/rental-requests/token/', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then(({ token }) =>
-        fetch(
-          '/api/v1/studio/visit/' +
-            (p.has('sample') ? 'sample-' + catalog.mini + '/?demo=1' : gallery.id + '/'),
-          {
-            method: 'POST',
-            headers: { 'X-CSRFToken': token },
-          },
-        ),
-      )
-      .catch(() => {})
+    const demo = !!catalog.mini && p.has('sample')
+    void recordVisit(
+      studioOrigin(import.meta.env, location.origin),
+      demo ? 'sample-' + catalog.mini : gallery.id,
+      demo,
+    ).catch(() => {})
   }, [state.mode, gallery.id, onLive, catalog.mini])
 
   useEffect(() => {

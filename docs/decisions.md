@@ -519,12 +519,12 @@ Date:
 **Consequences:** The mobile layout can use more vertical space. The regression checks horizontal overflow and the desktop control heights.
 **Date:** 2026-12-31.
 
-## Decision — Recover static downloads and deliver artist codes over HTTPS
+## Decision — Recover static downloads and retain the existing email setup
 
-**Decision:** Bound retries for public assets and send login codes once via Brevo when configured.
+**Decision:** Bound retries for public assets and keep the local Gmail sender.
 **Context:** Stalled fragments delayed first visits. The static domain lacks the studio token route and the hosted plan restricts SMTP.
-**Options:** Retry whole pages or recover individual assets. Use SMTP or a transactional HTTP API.
-**Chosen Option:** Verify smaller sets of startup fragments, retry manifest-listed resources and keep public counts separate from session endpoints. Require both Brevo settings and a delivery request receipt.
+**Options:** Retry whole pages or recover individual assets. Keep local SMTP or add another provider.
+**Chosen Option:** Verify startup fragments, retry manifest-listed resources and keep public counts separate from session endpoints. Split five large bundled sample paintings into 48 KiB pieces on demand and verify each reconstruction. Keep the original files available for fallback. The owner chose to retain the existing sender.
 **Reason:** Reuse verified downloads without replaying writes, sharing session cookies across origins or exposing mail credentials to the client.
-**Consequences:** Per-tab counts are approximate. Browser retries require a reachable origin. Backend cold starts and provider delivery still depend on external services. See [the studio guide](api/phase-11-studio.md).
+**Consequences:** Per-tab counts are approximate. Browser retries require a reachable origin. Hosted artist codes remain unavailable without a supported email transport. See [the studio guide](api/phase-11-studio.md).
 **Date:** 2027-01-01.

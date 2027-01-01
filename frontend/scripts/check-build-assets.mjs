@@ -39,6 +39,19 @@ assert.ok(release.startup.parts.length <= 5, 'Initial script must fit in five pi
 assert.ok(html.includes('rel="preload" as="style"'))
 assert.ok(html.indexOf('rel="stylesheet"') > html.indexOf('</script>'))
 assert.ok(release.resources.length > 0)
+assert.equal(release.samples.length, 5)
+for (const sample of release.samples) {
+  const bytes = Buffer.concat(
+    sample.parts.map((part) => {
+      assert.ok(part.size <= 48 * 1024)
+      const data = readFileSync(new URL('../dist' + part.url, import.meta.url))
+      assert.equal(digest(data), part.sha256)
+      return data
+    }),
+  )
+  assert.equal(digest(bytes), sample.sha256)
+  assert.deepEqual(bytes, readFileSync(new URL('../dist' + sample.url, import.meta.url)))
+}
 for (const resource of release.resources) {
   assert.match(resource.url, /^\/assets\/[\w.-]+\.(js|css|woff2)$/)
   const data = readFileSync(new URL('../dist' + resource.url, import.meta.url))

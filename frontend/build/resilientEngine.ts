@@ -82,7 +82,26 @@ export function resilientEngine(): Plugin {
             const bytes = readFileSync(join(directory, fileName))
             return { url: '/' + fileName, size: bytes.length, sha256: sha256(bytes) }
           })
-        const manifest = { assets, startup, resources }
+        // These large local sample WebPs are already compressed. Keep the
+        // originals for non-worker browsers. Never include uploaded artwork.
+        const samples = Object.values(bundle)
+          .filter((entry) =>
+            /^assets\/(amber|mist|olive|solstice|tide)-[\w-]+\.webp$/.test(entry.fileName),
+          )
+          .map(({ fileName }) => {
+            const bytes = readFileSync(join(directory, fileName))
+            const parts = []
+            const size = 48 * 1024
+            for (let offset = 0; offset < bytes.length; offset += size) {
+              const part = bytes.subarray(offset, offset + size)
+              const hash = sha256(part)
+              const name = 'assets/sample-part-' + hash.slice(0, 24) + '.webp'
+              writeFileSync(join(directory, name), part)
+              parts.push({ url: '/' + name, size: part.length, sha256: hash })
+            }
+            return { url: '/' + fileName, size: bytes.length, sha256: sha256(bytes), parts }
+          })
+        const manifest = { assets, startup, resources, samples }
         const version = sha256(Buffer.from(JSON.stringify(manifest) + workerTemplate)).slice(0, 16)
         const config = JSON.stringify({ version, ...manifest })
         const marker = '/* __NOORA_ENGINE_RELEASE__ */ null'

@@ -27,6 +27,8 @@ const attempts = new Map()
 const requests = []
 const stalledEntry = release.startup.parts[0].url
 const delayedEntry = { calls: 0 }
+const sample = release.samples[0]
+let sampleAttempts = 0
 let releaseStyle
 const styleGate = new Promise((resolve) => {
   releaseStyle = resolve
@@ -62,6 +64,10 @@ const server = createServer(async (req, res) => {
   for (const [name, value] of Object.entries(headers)) res.setHeader(name, value)
   const path = new URL(req.url, 'http://localhost').pathname
   requests.push(path)
+  if (path === sample.parts[0].url && ++sampleAttempts === 1) {
+    res.writeHead(503)
+    return res.end()
+  }
   if (path === '/' + workerName && !bootedBeforeStyle) {
     bootedBeforeStyle = true
     releaseStyle()
@@ -218,6 +224,15 @@ try {
     origin + '/' + workerName,
   )
   assert.ok(!requests.includes(release.startup.url), 'Cold start must avoid the large entry')
+  assert.equal(sampleAttempts, 0)
+  const width = await page.evaluate(async (url) => {
+    const image = new globalThis.Image()
+    image.src = url
+    await image.decode()
+    return image.naturalWidth
+  }, sample.url)
+  assert.ok(width > 0 && sampleAttempts === 2 && !requests.includes(sample.url))
+  console.log('PASS: sample painting decoded after a broken fragment without a full transfer')
   await enter(page)
   await ready(page)
   assert.ok(styleRequests >= 2, 'Interrupted lazy stylesheet must recover')

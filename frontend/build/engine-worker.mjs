@@ -151,6 +151,7 @@ function installWorker(config) {
   const startupURL = new URL(config.startup.url, origin).href
   const limit = createLimiter(5)
   const resources = new Map(config.resources.map((file) => [new URL(file.url, origin).href, file]))
+  const samples = new Map(config.samples.map((file) => [new URL(file.url, origin).href, file]))
   const pending = new Map()
   // Keep the content-addressed pieces separately across releases. Physics
   // modules often have identical bytes even when gallery code changes.
@@ -439,6 +440,15 @@ function installWorker(config) {
       event.request.headers.has('range')
     )
       return
+    const sample = samples.get(event.request.url)
+    if (sample) {
+      event.respondWith(
+        serveSample(sample).catch(
+          () => new Response(null, { status: 503, headers: { 'Cache-Control': 'no-store' } }),
+        ),
+      )
+      return
+    }
     const file = resources.get(event.request.url)
     if (file) {
       const type = file.url.endsWith('.css')
@@ -473,6 +483,33 @@ function installWorker(config) {
       }),
     )
   })
+
+  async function serveSample(sample) {
+    let cache
+    try {
+      cache = await caches.open(cacheName)
+    } catch {
+      // A private window may have no persistent storage.
+    }
+    let data
+    const parts = new Map()
+    try {
+      await Promise.all(
+        sample.parts.map((piece) =>
+          limit(async () => {
+            parts.set(piece, await getPiece(piece, { origin, cache }))
+          }),
+        ),
+      )
+      data = await assembleAsset(sample, (piece) => parts.get(piece))
+    } catch {
+      // Old worker, unavailable part or failing cache. Keep the original usable.
+      data = await getPiece(sample, { origin, attempts: 1, timeoutMs: 18000 })
+    }
+    return new Response(data, {
+      headers: { 'Content-Type': 'image/webp', 'X-Content-Type-Options': 'nosniff' },
+    })
+  }
 }
 
 if (release && typeof self !== 'undefined' && 'skipWaiting' in self) installWorker(release)

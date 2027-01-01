@@ -35,7 +35,9 @@ const { createHash } = await import('node:crypto')
 const digest = (data) => createHash('sha256').update(data).digest('hex')
 let partCount = 0
 assert.ok(html.includes(release.startup.url))
-assert.ok(release.startup.parts.length <= 8, 'Initial script must fit in eight pieces')
+assert.ok(release.startup.parts.length <= 5, 'Initial script must fit in five pieces')
+assert.ok(html.includes('rel="preload" as="style"'))
+assert.ok(html.indexOf('rel="stylesheet"') > html.indexOf('</script>'))
 assert.ok(release.resources.length > 0)
 for (const resource of release.resources) {
   assert.match(resource.url, /^\/assets\/[\w.-]+\.(js|css|woff2)$/)
@@ -48,7 +50,6 @@ for (const asset of [...release.assets, release.startup]) {
     const data = readFileSync(new URL('../dist' + part.url, import.meta.url))
     assert.ok(data.length <= 96 * 1024, 'Network piece is too large')
     if (asset === release.startup) {
-      assert.ok(data.length <= 48 * 1024)
       assert.equal(part.mirror, undefined)
     }
     assert.equal(data.length, part.size)

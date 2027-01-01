@@ -37,7 +37,7 @@ export function resilientEngine(): Plugin {
         for (const module of modules) {
           if (module.type !== 'chunk') continue
           const bytes = readFileSync(join(directory, module.fileName))
-          const pieceBytes = module.isEntry ? 48 * 1024 : PIECE_BYTES
+          const pieceBytes = PIECE_BYTES
           const prefix = module.isEntry ? 'startup' : 'engine'
           const parts = []
           for (let offset = 0; offset < bytes.length; offset += pieceBytes) {
@@ -100,12 +100,23 @@ export function resilientEngine(): Plugin {
         )
         if (html === original) this.error('Cannot defer gallery entry')
         if (!html.includes('</head>')) this.error('Cannot insert engine worker metadata')
+        // Start fetching styles immediately, but let registration run before
+        // a stalled stylesheet can block the inline bootstrap. The regular
+        // stylesheet link also works with scripting disabled.
+        const styles: string[] = []
+        const parallel = html.replace(/<link rel="stylesheet"[^>]*>/g, (tag) => {
+          styles.push(tag)
+          return tag.replace('rel="stylesheet"', 'rel="preload" as="style"')
+        })
+        if (!styles.length || !parallel.includes('</body>')) this.error('Missing gallery styles')
         writeFileSync(
           htmlPath,
-          html.replace(
-            '</head>',
-            `  <meta name="noora-engine-worker" content="/${workerFile}">\n  </head>`,
-          ),
+          parallel
+            .replace('</body>', styles.join('\n') + '\n  </body>')
+            .replace(
+              '</head>',
+              `  <meta name="noora-engine-worker" content="/${workerFile}">\n  </head>`,
+            ),
         )
       },
     },

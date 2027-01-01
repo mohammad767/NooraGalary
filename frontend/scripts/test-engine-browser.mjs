@@ -27,6 +27,11 @@ const attempts = new Map()
 const requests = []
 const stalledEntry = release.startup.parts[0].url
 const delayedEntry = { calls: 0 }
+let releaseStyle
+const styleGate = new Promise((resolve) => {
+  releaseStyle = resolve
+})
+let bootedBeforeStyle = false
 const lazyStyle = release.resources.find(
   (r) => r.url.startsWith('/assets/GallerySwitcher-') && r.url.endsWith('.css'),
 )
@@ -57,6 +62,17 @@ const server = createServer(async (req, res) => {
   for (const [name, value] of Object.entries(headers)) res.setHeader(name, value)
   const path = new URL(req.url, 'http://localhost').pathname
   requests.push(path)
+  if (path === '/' + workerName && !bootedBeforeStyle) {
+    bootedBeforeStyle = true
+    releaseStyle()
+  }
+  if (path.startsWith('/assets/index-') && path.endsWith('.css') && !bootedBeforeStyle) {
+    await styleGate
+  }
+  if (simulateMissingPieces && path === stalledEntry) {
+    res.writeHead(503)
+    return res.end()
+  }
   if (path === stalledEntry && ++delayedEntry.calls === 1) {
     // A socket that accepts the request and never sends the body.
     const timer = setTimeout(() => res.destroy(), 20000)
@@ -190,7 +206,8 @@ try {
     assert.equal(webgl, true, 'Actual 3D scene must have a live WebGL2 context')
   }
 
-  await page.goto(origin)
+  await page.goto(origin, { timeout: 15000 })
+  assert.ok(bootedBeforeStyle, 'Bootstrap must start without waiting for CSS')
   assert.equal(attempts.size, 0, 'Landing must not fetch any engine pieces')
   await page.locator('.startup-shell a[href="/dashboard/artist"]').waitFor({ timeout: 2500 })
   await page.locator('.home-hero a[data-enter]').first().waitFor({ timeout: 15000 })
@@ -313,6 +330,10 @@ try {
   await enter(page3)
   await ready(page3)
   assert.equal(directRequests, release.assets.length)
+  assert.ok(
+    requests.includes(release.startup.url),
+    'An unavailable entry piece must recover via the verified original',
+  )
   console.log(
     'PASS: stale worker with missing release fragments recovers via verified original files',
   )

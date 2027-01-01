@@ -395,10 +395,10 @@ function installWorker(config) {
         )
       }
       const download = assemble().catch(async (error) => {
-        // Old service workers may survive a deployment/rollback. When a
-        // content-hashed fragment is missing, permit exactly one verified
-        // direct-file fallback. Never retry a large file on ordinary outages.
-        if (!(error instanceof MissingEnginePiece)) throw error
+        // If a startup fragment exhausts its retries, give the small entry
+        // one verified direct attempt before asking the user to reload.
+        // Large 3D modules still require evidence of a removed release.
+        if (asset !== config.startup && !(error instanceof MissingEnginePiece)) throw error
         const controller = new AbortController()
         const timeout = setTimeout(() => controller.abort(), 25000)
         try {
